@@ -36,6 +36,8 @@ import { AirLadin } from "./bosses/airLaden";
 import { WingedHussarBoss } from "./bosses/wingedHussarBoss";
 import { NineTailedFox } from "./bosses/nineTailedFox";
 import { isDeathScreenVisible } from "../scenes/deathScreen";
+import { isGameplayPaused } from "../../util/pointerLock";
+import { updateEnemyCompass } from "../../util/battleHUD";
 import { DevConsole } from "../../util/devConsole";
 import { bindSceneListener, getSceneGeneration } from "../../util/sceneCleanup";
 
@@ -823,7 +825,7 @@ export function bindNpcCombatLoop(
     let groundProbeFrame = 0;
 
     const updateHandler = (deltaTime: number) => {
-        if (isDeathScreenVisible()) {
+        if (isDeathScreenVisible() || isGameplayPaused()) {
             return;
         }
         groundProbeFrame += 1;
@@ -841,6 +843,7 @@ export function bindNpcCombatLoop(
         }
 
         syncBattleStatus(battleStatus?.getCameraEntity?.() ?? playerEntity);
+        updateEnemyCompass(playerEntity, npcs);
 
         for (const currentNpc of npcs) {
             if (currentNpc instanceof Boss && playerHealth) {

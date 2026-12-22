@@ -1,0 +1,779 @@
+[
+  {
+    "slug": "npc-afghanisoldier",
+    "modelPath": "models/npc/afghaniSoldier.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-americanrevolutionist",
+    "modelPath": "models/npc/americanRevolutionist.glb",
+    "types": [
+      "americanRevolutionist"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-abel",
+    "modelPath": "models/npc/boss/Abel.glb",
+    "types": [
+      "abel"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-anotherolddude",
+    "modelPath": "models/npc/boss/AnotherOldDude.glb",
+    "types": [
+      "modernishsoldier"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-baybars",
+    "modelPath": "models/npc/boss/Baybars.glb",
+    "types": [
+      "baybars"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-caesar",
+    "modelPath": "models/npc/boss/Caesar.glb",
+    "types": [
+      "caesar"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-caeser",
+    "modelPath": "models/npc/boss/caeser.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-boss-cainorabel",
+    "modelPath": "models/npc/boss/CainOrAbel.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-boss-dragon-king",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "types": [
+      "vietnamDragonKing"
+    ],
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-genghis-khan",
+    "modelPath": "models/npc/boss/genghis_khan.glb",
+    "types": [
+      "genghisKhan"
+    ],
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-georgewashington",
+    "modelPath": "models/npc/boss/GeorgeWashington.glb",
+    "types": [
+      "georgeWashington"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-jesus10k",
+    "modelPath": "models/npc/boss/Jesus10K.glb",
+    "types": [
+      "christ"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-joanofarc",
+    "modelPath": "models/npc/boss/JoanOfArc.glb",
+    "types": [
+      "joanofarc"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-kingerorge",
+    "modelPath": "models/npc/boss/KinGerorge.glb",
+    "types": [
+      "kingGeorgeIII",
+      "kinGerorge"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-kinggeser",
+    "modelPath": "models/npc/boss/KingGeser.glb",
+    "types": [
+      "kingGeser"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-lenin",
+    "modelPath": "models/npc/boss/Lenin.glb",
+    "types": [
+      "lenin"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-moses",
+    "modelPath": "models/npc/boss/Moses.glb",
+    "types": [
+      "moses"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-napolean",
+    "modelPath": "models/npc/boss/Napolean.glb",
+    "types": [
+      "napoleon"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-nine-tailed-fox",
+    "modelPath": "models/npc/boss/nine-tailed_fox.glb",
+    "types": [
+      "nineTailedFox"
+    ],
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-onlycains",
+    "modelPath": "models/npc/boss/onlyCains.glb",
+    "types": [
+      "cainAndAbel",
+      "cain"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-osama-bin-laden",
+    "modelPath": "models/npc/boss/osama_bin_laden.glb",
+    "types": [
+      "binLadin",
+      "airLadin"
+    ],
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-probablyasultan",
+    "modelPath": "models/npc/boss/probablyASultan.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-boss-stalin",
+    "modelPath": "models/npc/boss/stalin.glb",
+    "types": [
+      "stalin"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-throne",
+    "modelPath": "models/npc/boss/throne.glb",
+    "types": [
+      "towerBoss"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      500,
+      500,
+      500
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-unclesam",
+    "modelPath": "models/npc/boss/UncleSam.glb",
+    "types": [
+      "uncleSam"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-boss-unclesamjunk-bomb",
+    "modelPath": "models/npc/boss/UncleSamJunk/bomb.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-boss-unclesamjunk-firework-red-rocket",
+    "modelPath": "models/npc/boss/UncleSamJunk/firework_red_rocket.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-boss-unclesamjunk-one-dollar-bill",
+    "modelPath": "models/npc/boss/UncleSamJunk/one_dollar_bill.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-boss-willieconquer",
+    "modelPath": "models/npc/boss/WillieConquer.glb",
+    "types": [
+      "willieconquer",
+      "williamTheConquerer"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-crusader",
+    "modelPath": "models/npc/Crusader.glb",
+    "types": [
+      "templar"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-frenchsoldierwwi",
+    "modelPath": "models/npc/FrenchSoldierWWI.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-germanlookingsoldier",
+    "modelPath": "models/npc/GermanLookingSoldier.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-horsewomen",
+    "modelPath": "models/npc/horseWomen.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
+    "slug": "npc-italiansoldier",
+    "modelPath": "models/npc/ItalianSoldier.glb",
+    "types": [
+      "italian"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-koreansoldier",
+    "modelPath": "models/npc/KoreanSoldier.glb",
+    "types": [
+      "koreansldier"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-mamluk",
+    "modelPath": "models/npc/Mamluk.glb",
+    "types": [
+      "mamlukIthink"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-modernerfrenchsoldier",
+    "modelPath": "models/npc/ModernerFrenchSoldier.glb",
+    "types": [
+      "modernFrenchSoldier"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-mongolhorseman",
+    "modelPath": "models/npc/MongolHorseman.glb",
+    "types": [
+      "mongol"
+    ],
+    "rotation": [
+      0,
+      -90,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-oldfrenchsoldier",
+    "modelPath": "models/npc/OldFrenchSoldier.glb",
+    "types": [
+      "french",
+      "frenchSoldierOld",
+      "huntingrifledude"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-polish-hussar",
+    "modelPath": "models/npc/polish_hussar.glb",
+    "types": [
+      "polishHussar",
+      "wingedHussarBoss"
+    ],
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      4,
+      4,
+      4
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-russiansoldier",
+    "modelPath": "models/npc/russianSoldier.glb",
+    "types": [
+      "russianSoldier"
+    ],
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-unionsoldier",
+    "modelPath": "models/npc/UnionSoldier.glb",
+    "types": [
+      "unionSoldier"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-vietnamsoldier",
+    "modelPath": "models/npc/VietnamSoldier.glb",
+    "types": [
+      "vietnameseSoldier"
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "source": "preset"
+  },
+  {
+    "slug": "npc-wwisoldier",
+    "modelPath": "models/npc/WWISoldier.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  }
+]

@@ -22,6 +22,11 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 
+# Model orientation screenshots (regenerate with `npm run shots`;
+# keep REPORT.md / manifest.json / index.json as the review record)
+model-shots/*.png
+model-shots/sheets/
+
 # Generated assets from Tower_00001_.7z
 src/assets/models/npc/boss/Tower_00001_.glb
 src/assets/models/npc/boss/.tower_00001_extracted.json

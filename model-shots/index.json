@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "npc-boss-osama-bin-laden",
+    "view": "front",
+    "status": "ok",
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-osama-bin-laden__front.png"
+  },
+  {
+    "slug": "npc-boss-osama-bin-laden",
+    "view": "side",
+    "status": "ok",
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-osama-bin-laden__side.png"
+  },
+  {
+    "slug": "npc-boss-osama-bin-laden",
+    "view": "back",
+    "status": "ok",
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-osama-bin-laden__back.png"
+  }
+]
