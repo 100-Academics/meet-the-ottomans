@@ -139,4 +139,18 @@ describe('Christ holy ray beam alignment', () => {
     const d = end.clone().sub(origin).normalize();
     expect(d.x).toBeGreaterThan(0.9); // still points +x, not flipped
   });
+
+  it('replaceChild destroys previous child entities instead of leaking them', () => {
+    const boss = makeChrist();
+    const root = new Entity('spell-root');
+    const first = new Entity('first');
+    const second = new Entity('second');
+    const destroySpy = vi.spyOn(first, 'destroy');
+
+    (boss as any).replaceChild(root, first);
+    (boss as any).replaceChild(root, second);
+
+    expect(destroySpy).toHaveBeenCalledTimes(1);
+    expect(root.children).toEqual([second]);
+  });
 });

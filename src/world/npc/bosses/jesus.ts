@@ -509,9 +509,11 @@ export class Christ extends Boss {
     }
 
     private replaceChild(root: Entity, child: Entity): void {
-        if (root.children.length > 0) {
+        while (root.children.length > 0) {
+            const previous = root.children[0] as Entity;
             try {
-                root.removeChild(root.children[0] as Entity);
+                root.removeChild(previous);
+                previous.destroy();
             } catch {
                 // ignore
             }
@@ -695,8 +697,17 @@ export class Christ extends Boss {
 
         const explosion = new Entity("explosion");
         explosion.addComponent("render", { type: "sphere" } as any);
+        let explosionMaterial: StandardMaterial | undefined;
         if (explosion.render?.meshInstances?.length) {
-            explosion.render.meshInstances[0].material = this.createHolyGlowMaterial(color, color, 6, 0.95);
+            explosionMaterial = this.createHolyGlowMaterial(color, color, 6, 0.95);
+            explosion.render.meshInstances[0].material = explosionMaterial;
+            explosion.once("destroy", () => {
+                try {
+                    explosionMaterial?.destroy();
+                } catch {
+                    // ignore cleanup races
+                }
+            });
         }
         explosion.setLocalScale(radius, radius, radius);
         explosion.setPosition(position.x, position.y, position.z);

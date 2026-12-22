@@ -39,7 +39,7 @@ import { isDeathScreenVisible } from "../scenes/deathScreen";
 import { isGameplayPaused } from "../../util/pointerLock";
 import { updateEnemyCompass } from "../../util/battleHUD";
 import { DevConsole } from "../../util/devConsole";
-import { bindSceneListener, getSceneGeneration } from "../../util/sceneCleanup";
+import { bindSceneListener, getSceneGeneration, registerSceneCleanup } from "../../util/sceneCleanup";
 
 export type NpcSceneTeam = "friend" | "foe";
 
@@ -727,7 +727,13 @@ export function bindNpcCombatLoop(
  DevConsole.setNpcs(npcs);
 
  const updateKey = options.updateKey ?? "__sceneNpcUpdate";
+    const cleanupKey = `${updateKey}Cleanup`;
     const keyedApp = app as AppBase & Record<string, unknown>;
+
+    const existingCleanup = keyedApp[cleanupKey];
+    if (typeof existingCleanup === "function") {
+        (existingCleanup as () => void)();
+    }
 
     const existingHandler = keyedApp[updateKey];
     if (typeof existingHandler === "function") {
@@ -758,9 +764,161 @@ export function bindNpcCombatLoop(
     const outlineThreshold = battleStatus?.outlineThreshold ?? 0.25;
     const alwaysOutline = battleStatus?.alwaysOutline ?? false;
     const outlineTargets = battleStatus?.outlineTargets ?? "foe";
+    type DestroyableNode = {
+        once?: (event: string, handler: () => void) => unknown;
+        off?: (event: string, handler: () => void) => unknown;
+        _destroying?: boolean;
+    };
+    type OutlineEntry = {
+        entity: Entity;
+        meshInstances: unknown[];
+        detachListeners: Array<() => void>;
+    };
     let outlinedNpcIds = new Set<number>();
+    const outlinedEntries = new Map<number, OutlineEntry>();
+    let cleanedUp = false;
+
+    const removeLayerMeshInstances = (meshInstances: unknown[]) => {
+        if (!outlineLayer || meshInstances.length === 0) {
+            return;
+        }
+        const layerLike = outlineLayer as unknown as {
+            removeMeshInstances?: (instances: unknown[]) => void;
+        };
+        if (typeof layerLike.removeMeshInstances === "function") {
+            layerLike.removeMeshInstances(meshInstances);
+        }
+    };
+
+    const detachEntryListeners = (entry: OutlineEntry) => {
+        while (entry.detachListeners.length > 0) {
+            const detach = entry.detachListeners.pop();
+            detach?.();
+        }
+    };
+
+    const clearOutlines = () => {
+        for (const entry of outlinedEntries.values()) {
+            detachEntryListeners(entry);
+            if (outlineRenderer && !(entry.entity as unknown as DestroyableNode)._destroying) {
+                try {
+                    outlineRenderer.removeEntity(entry.entity, true);
+                } catch {
+                    // Entity or child mesh may already be partially destroyed.
+                }
+            }
+            removeLayerMeshInstances(entry.meshInstances);
+        }
+        outlinedEntries.clear();
+        outlinedNpcIds = new Set<number>();
+        if (outlineRenderer) {
+            outlineRenderer.removeAllEntities();
+        }
+    };
+
+    const addOutlinedNpc = (currentNpc: npc) => {
+        if (!outlineRenderer) {
+            return;
+        }
+        const entity = currentNpc.getEntity();
+        if (!entity || (entity as unknown as DestroyableNode)._destroying) {
+            return;
+        }
+
+        const ownerMeshInstances = new Map<Entity, unknown[]>();
+        const allMeshInstances: unknown[] = [];
+        const deadMeshInstances: unknown[] = [];
+        const addComponentMeshes = (type: "render" | "model") => {
+            const fallbackComp = (entity as unknown as Record<string, { entity?: Entity; meshInstances?: unknown[] } | undefined>)[type];
+            const comps = typeof entity.findComponents === "function"
+                ? (entity.findComponents(type) as Array<{ entity?: Entity; meshInstances?: unknown[] }>)
+                : (fallbackComp ? [fallbackComp] : []);
+            for (const comp of comps) {
+                const instances = comp?.meshInstances;
+                if (!Array.isArray(instances) || instances.length === 0) {
+                    continue;
+                }
+                const liveInstances: unknown[] = [];
+                for (const mi of instances) {
+                    if (!mi) {
+                        continue;
+                    }
+                    const mesh = (mi as { mesh?: unknown }).mesh;
+                    if (mesh === null || mesh === undefined) {
+                        deadMeshInstances.push(mi);
+                    } else {
+                        liveInstances.push(mi);
+                    }
+                }
+                if (liveInstances.length === 0) {
+                    continue;
+                }
+                const owner = comp.entity ?? entity;
+                const bucket = ownerMeshInstances.get(owner) ?? [];
+                bucket.push(...liveInstances);
+                ownerMeshInstances.set(owner, bucket);
+                allMeshInstances.push(...liveInstances);
+            }
+        };
+        addComponentMeshes("render");
+        addComponentMeshes("model");
+
+        if (allMeshInstances.length === 0) {
+            return;
+        }
+
+        outlineRenderer.addEntity(entity, defaultOutlineColor, true);
+        if (deadMeshInstances.length > 0) {
+            removeLayerMeshInstances(deadMeshInstances);
+        }
+
+        const id = currentNpc.getId();
+        const entry: OutlineEntry = {
+            entity,
+            meshInstances: [...allMeshInstances],
+            detachListeners: [],
+        };
+        const registerDestroy = (node: Entity, ownedInstances: unknown[], isRoot: boolean) => {
+            const destroyable = node as unknown as DestroyableNode;
+            if (typeof destroyable.once !== "function") {
+                return;
+            }
+            const onDestroy = () => {
+                if (isRoot) {
+                    detachEntryListeners(entry);
+                    removeLayerMeshInstances(entry.meshInstances);
+                    entry.meshInstances.length = 0;
+                    outlinedEntries.delete(id);
+                    outlinedNpcIds.delete(id);
+                } else {
+                    removeLayerMeshInstances(ownedInstances);
+                    const ownedSet = new Set(ownedInstances);
+                    entry.meshInstances = entry.meshInstances.filter((mi) => !ownedSet.has(mi));
+                }
+            };
+            destroyable.once("destroy", onDestroy);
+            entry.detachListeners.push(() => {
+                if (typeof destroyable.off === "function") {
+                    destroyable.off("destroy", onDestroy);
+                }
+            });
+        };
+
+        for (const [owner, ownedInstances] of ownerMeshInstances.entries()) {
+            registerDestroy(owner, ownedInstances, owner === entity);
+        }
+        if (!ownerMeshInstances.has(entity)) {
+            registerDestroy(entity, entry.meshInstances, true);
+        }
+
+        outlinedEntries.set(id, entry);
+        outlinedNpcIds.add(id);
+    };
 
     const syncBattleStatus = (cameraEntity: Entity | null | undefined) => {
+        if (cleanedUp) {
+            return;
+        }
         const remainingFoes = npcs.filter((currentNpc) => currentNpc.getTeam() === "foe" && currentNpc.isAlive());
         battleStatus?.onRemainingCountChange?.(remainingFoes.length, initialTotal);
 
@@ -775,9 +933,8 @@ export function bindNpcCombatLoop(
             ? outlineCandidates.length > 0
             : (remainingFoes.length > 0 && (remainingFoes.length / initialTotal) < outlineThreshold);
         if (!shouldOutline) {
-            if (outlinedNpcIds.size > 0) {
-                outlineRenderer.removeAllEntities();
-                outlinedNpcIds = new Set<number>();
+            if (outlinedNpcIds.size > 0 || outlinedEntries.size > 0) {
+                clearOutlines();
             }
             return;
         }
@@ -794,15 +951,13 @@ export function bindNpcCombatLoop(
         }
 
         if (changed) {
-            outlineRenderer.removeAllEntities();
-            outlinedNpcIds = new Set<number>();
+            clearOutlines();
             for (const currentNpc of outlineCandidates) {
-                outlineRenderer.addEntity(currentNpc.getEntity(), defaultOutlineColor, true);
-                outlinedNpcIds.add(currentNpc.getId());
+                addOutlinedNpc(currentNpc);
             }
         }
 
-        if (cameraEntity?.camera && outlineLayer) {
+        if (cameraEntity?.camera && !(cameraEntity as unknown as DestroyableNode)._destroying && outlineLayer) {
             outlineRenderer.frameUpdate(cameraEntity, outlineLayer, false);
         }
     };
@@ -1098,15 +1253,32 @@ export function bindNpcCombatLoop(
     const detachLoop = bindSceneListener(app, "update", updateHandler);
 
     const cleanup = () => {
+        if (cleanedUp) {
+            return;
+        }
+        cleanedUp = true;
         detachLoop();
         if (keyedApp[updateKey] === updateHandler) {
             delete keyedApp[updateKey];
         }
+        if (keyedApp[cleanupKey] === cleanup) {
+            delete keyedApp[cleanupKey];
+        }
+
+        clearOutlines();
 
         if (outlineRenderer) {
-            outlineRenderer.destroy();
+            try {
+                outlineRenderer.destroy();
+            } catch {
+                // Already destroyed by engine teardown.
+            }
         }
     };
+
+    keyedApp[updateKey] = updateHandler;
+    keyedApp[cleanupKey] = cleanup;
+    registerSceneCleanup(app, cleanup);
 
     return () => {
         cleanup();
