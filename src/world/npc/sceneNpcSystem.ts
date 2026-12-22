@@ -36,6 +36,8 @@ import { AirLadin } from "./bosses/airLaden";
 import { WingedHussarBoss } from "./bosses/wingedHussarBoss";
 import { NineTailedFox } from "./bosses/nineTailedFox";
 import { isDeathScreenVisible } from "../scenes/deathScreen";
+import { isGameplayPaused } from "../../util/pointerLock";
+import { updateEnemyCompass } from "../../util/battleHUD";
 import { DevConsole } from "../../util/devConsole";
 import { bindSceneListener, getSceneGeneration } from "../../util/sceneCleanup";
 
@@ -152,7 +154,8 @@ function getGroundYAt(
   const absoluteBottom = Math.min(y - probeDepth, y - 200, -500);
   const rayStart = new Vec3(x, absoluteTop, z);
   const rayEnd = new Vec3(x, absoluteBottom, z);
-    console.log(`[GroundProbe] ray Y=${rayStart.y.toFixed(1)}→${rayEnd.y.toFixed(1)}, origin=(${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)})`);
+  // No logging here: this runs for every living NPC on a throttled cadence
+  // (and at spawn), so a log per call floods the console and tanks FPS.
 
     if (typeof rigidbodySystem.raycastAll === "function") {
         const hits = rigidbodySystem.raycastAll(rayStart, rayEnd);
@@ -816,10 +819,16 @@ export function bindNpcCombatLoop(
         return false;
     };
 
+    // Ground re-probing every frame for every NPC is a full-height
+    // raycastAll per NPC per frame. NPCs only move horizontally, so
+    // re-probe on a throttled cadence (~10 Hz at 60 fps) instead.
+    let groundProbeFrame = 0;
+
     const updateHandler = (deltaTime: number) => {
-        if (isDeathScreenVisible()) {
+        if (isDeathScreenVisible() || isGameplayPaused()) {
             return;
         }
+        groundProbeFrame += 1;
 
         const nowSeconds = Date.now() / 1000;
         const playerEntity = getPlayerEntity();
@@ -834,6 +843,7 @@ export function bindNpcCombatLoop(
         }
 
         syncBattleStatus(battleStatus?.getCameraEntity?.() ?? playerEntity);
+        updateEnemyCompass(playerEntity, npcs);
 
         for (const currentNpc of npcs) {
             if (currentNpc instanceof Boss && playerHealth) {
@@ -1029,7 +1039,7 @@ export function bindNpcCombatLoop(
             });
         }
 
-        if (groundCollisionEnabled && rigidbodySystem) {
+        if (groundCollisionEnabled && rigidbodySystem && groundProbeFrame % 6 === 0) {
             for (const currentNpc of npcs) {
                 if (!currentNpc.isAlive()) {
                     continue;

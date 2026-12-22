@@ -64,4 +64,24 @@ describe('Gun tracer', () => {
     expect(gun.shoot(app, new Vec3(0, 0, 0), new Vec3(0, 0, 0))).toBe(true);
     expect(app.root.children.length).toBe(1);
   });
+
+  it('enforces a 0.25s fire-rate gate on immediate re-shoots', () => {
+    const app = makeFakeApp();
+    const gun = new Gun(10, 100, 0);
+    expect(gun.shoot(app, new Vec3(0, 0, 0), new Vec3(0, 0, -1))).toBe(true);
+    expect(gun.shoot(app, new Vec3(0, 0, 0), new Vec3(0, 0, -1))).toBe(false);
+    expect(app.root.children.length).toBe(1); // no second tracer
+    vi.advanceTimersByTime(250);
+    expect(gun.shoot(app, new Vec3(0, 0, 0), new Vec3(0, 0, -1))).toBe(true);
+  });
+
+  it('gives the musket a slow 1s cooldown', () => {
+    const app = makeFakeApp();
+    const musket = new Gun(15, 60, 6, 'Musket');
+    expect(musket.shoot(app, new Vec3(0, 0, 0), new Vec3(0, 0, -1))).toBe(true);
+    vi.advanceTimersByTime(999);
+    expect(musket.shoot(app, new Vec3(0, 0, 0), new Vec3(0, 0, -1))).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(musket.shoot(app, new Vec3(0, 0, 0), new Vec3(0, 0, -1))).toBe(true);
+  });
 });

@@ -12,6 +12,8 @@ import {
   CULLFACE_FRONT,
   KEY_1,
   KEY_2,
+  KEY_3,
+  KEY_4,
 } from "playcanvas";
 
 import { createBattleHUD, removeBattleHUD, updateBattleHUD } from "../../util/battleHUD";
@@ -24,13 +26,13 @@ import { bindNpcCombatLoop, spawnSceneNpcs, type NpcSpawnPoint } from "../npc/sc
 import { CONSTANTINOPLE_BOSS_SPAWN_POINT, CONSTANTINOPLE_NPC_SPAWN_POINTS, DEFAULT_BATTLE_NPC_SPAWN_OPTIONS, DEFAULT_CHRIST_BOSS_SPAWN_OPTIONS } from "../npc/sceneNpcPresets";
 import { triggerVictory } from "../../App";
 import { Smoke } from "../doSmoke";
-import { getScreenCenter } from "../../util/battleSceneHelpers";
 import { bindSceneListener } from "../../util/sceneCleanup";
 import { bossActuallySpawned } from "../../util/victoryCheck";
 import {
   ensureBattleApp,
   enterBattleScene,
   loadBattleEnvAtlas,
+  wireBattleAttackAndPause,
   loadBattleGround,
   attachCollisionContactLogger,
   getRigidbodySystem,
@@ -536,29 +538,16 @@ export async function siegeOfConstantinopleScene(
 		} else if (event.key === KEY_2) {
 			player.equipWeapon(4);
 			updateBattleHUD(player);
+		} else if (event.key === KEY_3) {
+			player.equipWeapon(3);
+			updateBattleHUD(player);
+		} else if (event.key === KEY_4) {
+			player.equipWeapon(4);
+			updateBattleHUD(player);
 		}
 	});
 
-	app.mouse?.on('mousedown', (event: { x: number; y: number; button: number }) => {
-		if (isDeathScreenVisible()) {
-			return;
-		}
-
-		if (event.button !== 0) {
-			return;
-		}
-
-		const { x: targetX, y: targetY } = getScreenCenter(app);
-		const hitNpc = cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
-		player.attack(hitNpc ?? null);
-		if (hitNpc instanceof Boss) {
-			hitNpc.updateHealthBar();
-		}
-		updateBattleHUD(player);
-		if (hitNpc) {
-			console.log(`Hit NPC`);
-		}
-	});
+	wireBattleAttackAndPause(app, player, npcs);
 
 	new Smoke(new Vec3 (215, 46.49, -304), new Vec3 (2, 2, 2), app);
 	new Smoke(new Vec3 (-184, 47, -314), new Vec3 (2, 2, 2), app);
