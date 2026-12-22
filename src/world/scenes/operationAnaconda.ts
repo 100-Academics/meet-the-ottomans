@@ -12,6 +12,8 @@ SphereGeometry,
 CULLFACE_FRONT,
 KEY_1,
 KEY_2,
+KEY_3,
+KEY_4,
 } from "playcanvas";
 
 import { loadModel } from "../../util/loadModel";
@@ -44,6 +46,7 @@ attachCollisionContactLogger,
 getRigidbodySystem,
 createBossSpawnState,
 spawnSceneBoss,
+wireBattleAttackAndPause,
 } from "../../util/battleSceneSetup";
 
 const groundModelPath = "/world/battlefields/Shahikot.glb";
@@ -553,30 +556,15 @@ updateBattleHUD(player);
 } else if (event.key === KEY_2) {
 player.equipWeapon(2);
 updateBattleHUD(player);
+} else if (event.key === KEY_3) {
+player.equipWeapon(3);
+updateBattleHUD(player);
+} else if (event.key === KEY_4) {
+player.equipWeapon(4);
+updateBattleHUD(player);
 }
 });
-app.mouse?.on(
-"mousedown",
-(event: { x: number; y: number; button: number }) => {
-if (isDeathScreenVisible()) return;
-if (event.button !== 0) return;
-const { x: targetX, y: targetY } = getScreenCenter(app);
-const hitNpc = cameraController?.getClickedNpcInRange(
-targetX,
-targetY,
-npcs,
-player.getAttackRange(),
-);
-player.attack(hitNpc ?? null);
-if (hitNpc instanceof Boss) {
-hitNpc.updateHealthBar();
-}
-updateBattleHUD(player);
-if (hitNpc) {
-console.log(`Hit NPC`);
-}
-},
-);
+wireBattleAttackAndPause(app, player, npcs);
 bindNpcCombatLoop(app, npcs, () => player.getCameraEntity(), {
 updateKey: "__anacondaNpcUpdate",
 getPlayerHealth: () => ({
