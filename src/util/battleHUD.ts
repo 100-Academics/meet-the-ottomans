@@ -1,4 +1,8 @@
+import type { Entity } from 'playcanvas';
 import { Player } from '../player/player';
+import { Gun } from '../player/weapon/gun';
+import type { npc } from '../world/npc/npc';
+import { clearCombatFeedbackOverlays } from './combatFeedback';
 
 type DebugState = ReturnType<Player['getDebugState']> & {
   remainingNpcs?: number;
@@ -6,6 +10,7 @@ type DebugState = ReturnType<Player['getDebugState']> & {
 
 let debugOverlayInitialized = false;
 let debugOverlayVisible = false;
+let lastViewmodelWeapon = '';
 
 function ensureDebugOverlay(): HTMLElement {
   let overlay = document.getElementById('debug-overlay') as HTMLElement | null;
@@ -80,6 +85,39 @@ function ensureDebugToggleListener(): void {
   });
 }
 
+function getWeaponViewmodelSvg(weaponName: string): string {
+  switch (weaponName) {
+    case 'Gun':
+      return `<svg viewBox="0 0 160 110" aria-hidden="true">
+        <rect x="38" y="34" width="96" height="18" rx="3" fill="#4b535e" stroke="#1e2228" stroke-width="3"/>
+        <rect x="20" y="38" width="22" height="10" rx="2" fill="#2e343c"/>
+        <polygon points="88,52 114,52 106,96 80,96" fill="#3a2c20" stroke="#1c150f" stroke-width="3"/>
+        <rect x="64" y="52" width="18" height="14" rx="2" fill="#343a42"/>
+      </svg>`;
+    case 'Musket':
+      return `<svg viewBox="0 0 180 110" aria-hidden="true">
+        <rect x="14" y="38" width="120" height="12" rx="2" fill="#6b727d" stroke="#22262c" stroke-width="2.5"/>
+        <polygon points="90,48 164,62 158,82 86,58" fill="#6e4524" stroke="#2b190b" stroke-width="3"/>
+        <rect x="108" y="32" width="10" height="12" rx="1" fill="#d4a759"/>
+      </svg>`;
+    case 'Bow':
+      return `<svg viewBox="0 0 140 160" aria-hidden="true">
+        <path d="M 88 12 Q 26 80 88 148" fill="none" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/>
+        <line x1="88" y1="14" x2="88" y2="146" stroke="#e8dcc4" stroke-width="2"/>
+        <line x1="34" y1="80" x2="112" y2="80" stroke="#d4b483" stroke-width="3.5"/>
+        <polygon points="24,80 38,73 38,87" fill="#c7d0d9"/>
+      </svg>`;
+    case 'Sword':
+    default:
+      return `<svg viewBox="0 0 140 160" aria-hidden="true">
+        <path d="M 108 14 Q 68 58 64 112 L 78 114 Q 84 66 118 22 Z" fill="#cfd8e3" stroke="#39414a" stroke-width="2.5"/>
+        <rect x="46" y="108" width="48" height="10" rx="4" fill="#d4a759" stroke="#5c4114" stroke-width="2"/>
+        <rect x="63" y="118" width="14" height="30" rx="3" fill="#5c3317" stroke="#2a1507" stroke-width="2"/>
+        <circle cx="70" cy="150" r="7" fill="#d4a759" stroke="#5c4114" stroke-width="2"/>
+      </svg>`;
+  }
+}
+
 export function createBattleHUD() {
   if (document.getElementById('battle-hud')) {
     ensureDebugToggleListener();
@@ -103,6 +141,20 @@ export function createBattleHUD() {
         <span class="hud-label">NPCs left:</span>
         <span class="hud-value" id="hud-npcs">--</span>
       </div>
+      <div class="hud-row">
+        <span class="hud-label">Dash:</span>
+        <span class="hud-dashes" id="hud-dashes" aria-label="Dash charges">
+          <span class="hud-dash-pip ready"></span>
+          <span class="hud-dash-pip ready"></span>
+        </span>
+      </div>
+      <div class="hud-meter-wrap" id="hud-weapon-meter-wrap" style="display:none;">
+        <span class="hud-meter-label" id="hud-weapon-meter-label">Heat</span>
+        <div class="hud-meter-track">
+          <div class="hud-meter-fill" id="hud-weapon-meter-fill"></div>
+        </div>
+      </div>
+      <div class="hud-hint">ESC Pause &middot; 1-4 Weapons</div>
     </div>
   `;
   document.body.appendChild(hud);
@@ -113,6 +165,29 @@ export function createBattleHUD() {
     const crosshair = document.createElement('div');
     crosshair.id = 'battle-crosshair';
     document.body.appendChild(crosshair);
+  }
+
+  if (!document.getElementById('hud-bow-charge')) {
+    const bowCharge = document.createElement('div');
+    bowCharge.id = 'hud-bow-charge';
+    bowCharge.innerHTML = `<div id="hud-bow-charge-fill"></div>`;
+    document.body.appendChild(bowCharge);
+  }
+
+  if (!document.getElementById('hud-enemy-compass')) {
+    const compass = document.createElement('div');
+    compass.id = 'hud-enemy-compass';
+    compass.style.display = 'none';
+    compass.innerHTML = `<span id="hud-compass-arrow">▲</span><span id="hud-compass-dist">--</span>`;
+    document.body.appendChild(compass);
+  }
+
+  if (!document.getElementById('hud-weapon-viewmodel')) {
+    const vm = document.createElement('div');
+    vm.id = 'hud-weapon-viewmodel';
+    vm.innerHTML = getWeaponViewmodelSvg('Sword');
+    lastViewmodelWeapon = 'Sword';
+    document.body.appendChild(vm);
   }
 }
 
@@ -127,6 +202,12 @@ export function removeBattleHUD() {
     crosshair.remove();
   }
 
+  document.getElementById('hud-bow-charge')?.remove();
+  document.getElementById('hud-enemy-compass')?.remove();
+  document.getElementById('hud-weapon-viewmodel')?.remove();
+  lastViewmodelWeapon = '';
+  clearCombatFeedbackOverlays();
+
   setDebugOverlayVisible(false);
 }
 
@@ -134,14 +215,21 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
   const weaponEl = document.getElementById('hud-weapon');
   const healthEl = document.getElementById('hud-health');
   const npcCountEl = document.getElementById('hud-npcs');
+  const weaponName = player.getEquippedWeaponName();
 
   if (weaponEl) {
-    weaponEl.textContent = player.getEquippedWeaponName();
+    weaponEl.textContent = weaponName;
+  }
+
+  const vm = document.getElementById('hud-weapon-viewmodel');
+  if (vm && lastViewmodelWeapon !== weaponName) {
+    vm.innerHTML = getWeaponViewmodelSvg(weaponName);
+    lastViewmodelWeapon = weaponName;
   }
 
   if (healthEl) {
     const health = player.getHealth();
-    const maxHealth = 100;
+    const maxHealth = typeof (player as any).getMaxHealth === 'function' ? (player as any).getMaxHealth() : 100;
 
     // Remove all status classes
     healthEl.classList.remove('critical', 'warning');
@@ -152,7 +240,7 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
     } else if (health <= 50) {
       healthEl.classList.add('warning');
     }
-    
+
     healthEl.textContent = `${health}/${maxHealth}`;
   }
 
@@ -160,8 +248,118 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
     npcCountEl.textContent = `${Math.max(0, Math.floor(remainingNpcs))}`;
   }
 
+  // Update dash pips when cameraController exposes dash state
+  const dashWrap = document.getElementById('hud-dashes');
+  const camCtrl = typeof (player as any).getCameraController === 'function' ? (player as any).getCameraController() : undefined;
+  if (dashWrap && camCtrl && typeof camCtrl.getDashCharges === 'function') {
+    const charges = camCtrl.getDashCharges();
+    const maxCharges = typeof camCtrl.getMaxDashCharges === 'function' ? camCtrl.getMaxDashCharges() : 2;
+    const pips = dashWrap.querySelectorAll('.hud-dash-pip');
+    if (pips.length !== maxCharges) {
+      dashWrap.innerHTML = '';
+      for (let i = 0; i < maxCharges; i++) {
+        const pip = document.createElement('span');
+        pip.className = i < charges ? 'hud-dash-pip ready' : 'hud-dash-pip';
+        dashWrap.appendChild(pip);
+      }
+    } else {
+      pips.forEach((pip, idx) => {
+        pip.classList.toggle('ready', idx < charges);
+      });
+    }
+  }
+
+  // Update Gun heat meter
+  const meterWrap = document.getElementById('hud-weapon-meter-wrap');
+  const meterFill = document.getElementById('hud-weapon-meter-fill');
+  const meterLabel = document.getElementById('hud-weapon-meter-label');
+  const equipped = typeof (player as any).getEquippedWeapon === 'function' ? (player as any).getEquippedWeapon() : undefined;
+  if (meterWrap && meterFill && meterLabel) {
+    if (equipped instanceof Gun && equipped.getName() === 'Gun') {
+      const heat = equipped.getHeat();
+      const overheated = equipped.isOverheated();
+      meterWrap.style.display = heat > 1 || overheated ? 'flex' : 'none';
+      meterFill.style.width = `${Math.min(100, Math.max(0, heat)).toFixed(0)}%`;
+      meterFill.classList.toggle('overheated', overheated);
+      meterLabel.textContent = overheated ? 'OVERHEAT' : 'Heat';
+    } else {
+      meterWrap.style.display = 'none';
+    }
+  }
+
+  // Update Bow charge bar under crosshair
+  const bowChargeEl = document.getElementById('hud-bow-charge');
+  const bowChargeFill = document.getElementById('hud-bow-charge-fill');
+  if (bowChargeEl && bowChargeFill) {
+    const charging = typeof (player as any).isBowCharging === 'function' && (player as any).isBowCharging();
+    if (charging) {
+      const ratio = typeof (player as any).getBowChargeRatio === 'function' ? (player as any).getBowChargeRatio() : 0;
+      bowChargeEl.classList.add('visible');
+      bowChargeFill.style.width = `${Math.round(ratio * 100)}%`;
+      bowChargeFill.classList.toggle('full', ratio >= 0.95);
+    } else {
+      bowChargeEl.classList.remove('visible');
+      bowChargeFill.style.width = '0%';
+      bowChargeFill.classList.remove('full');
+    }
+  }
+
   updateDebugOverlayContent({
     ...player.getDebugState(),
     remainingNpcs,
   });
+}
+
+/**
+ * Update the subtle top-center enemy compass pointing toward the nearest
+ * living hostile NPC so players never play hide-and-seek on large maps.
+ */
+export function updateEnemyCompass(playerEntity: Entity | null | undefined, npcs: npc[]): void {
+  if (typeof document === 'undefined') return;
+  const compass = document.getElementById('hud-enemy-compass');
+  if (!compass) return;
+
+  if (!playerEntity) {
+    compass.style.display = 'none';
+    return;
+  }
+
+  const pPos = playerEntity.getPosition();
+  let nearest: npc | null = null;
+  let nearestDist = Number.POSITIVE_INFINITY;
+
+  for (const candidate of npcs) {
+    if (!candidate || !candidate.isAlive() || candidate.getTeam() !== 'foe') continue;
+    const pos = candidate.getEntity().getPosition();
+    const d = Math.hypot(pos.x - pPos.x, pos.z - pPos.z);
+    if (d < nearestDist) {
+      nearestDist = d;
+      nearest = candidate;
+    }
+  }
+
+  if (!nearest) {
+    compass.style.display = 'none';
+    return;
+  }
+
+  const tPos = nearest.getEntity().getPosition();
+  const dx = tPos.x - pPos.x;
+  const dz = tPos.z - pPos.z;
+  const len = Math.max(0.0001, Math.hypot(dx, dz));
+  const fwd = playerEntity.forward;
+  const right = playerEntity.right;
+  const fwdDot = (dx / len) * fwd.x + (dz / len) * fwd.z;
+  const rightDot = (dx / len) * right.x + (dz / len) * right.z;
+  const angleDeg = (Math.atan2(rightDot, fwdDot) * 180) / Math.PI;
+
+  const arrowEl = document.getElementById('hud-compass-arrow');
+  const distEl = document.getElementById('hud-compass-dist');
+  compass.style.display = 'flex';
+  if (arrowEl) {
+    arrowEl.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
+  }
+  if (distEl) {
+    distEl.textContent = `${Math.round(nearestDist)}m`;
+  }
 }

@@ -8,6 +8,21 @@ import { Gun } from './weapon/gun';
 import { Sword } from './weapon/sword';
 import { Bow } from './weapon/bow';
 import { Boss } from '../world/npc/bosses/boss';
+import {
+    applyNpcKnockback,
+    computeAttackerDirectionDeg,
+    flashCrosshairHit,
+    flashNpcHit,
+    flashPlayerDamage,
+    spawnFloatingCombatText,
+    triggerWeaponViewmodelAction,
+} from '../util/combatFeedback';
+import {
+    playHeal,
+    playHitConfirm,
+    playPlayerHurt,
+    playSwordSwing,
+} from '../util/soundEffects';
 
 /**
  * Player — the first-person player character.
@@ -17,7 +32,8 @@ import { Boss } from '../world/npc/bosses/boss';
  * There is no physics body on the player.
  *
  * Weapons are pre-constructed and swapped by number-key slot:
- *   1 = Sword, 2 = Gun, 3 = Bow, 4 = old Musket (weak early-era gun).
+ *   1 = Sword (cleave + melee-kill heal), 2 = Gun (rapid + heat),
+ *   3 = Bow (hold-to-charge arced arrow), 4 = Musket (high-damage handcannon).
  *
  * Death flow: takeDamage → die → showDeathScreen (with a boss taunt if a boss is
  * active) → quiz to revive or back to map. A hasDied latch prevents the screen
@@ -28,6 +44,9 @@ import { Boss } from '../world/npc/bosses/boss';
  * import between player.ts and util/devConsole.ts. Do not convert to an import.
  */
 
+const MELEE_KILL_HEAL_AMOUNT = 15;
+const DASH_STRIKE_MULTIPLIER = 1.5;
+const MIDAIR_SHOT_MULTIPLIER = 1.25;
 
 export class Player{
  private cameraEntity: Entity;
@@ -36,10 +55,10 @@ export class Player{
  private maxHealth = 100;
  private health = this.maxHealth;
  private team = 'friend'; // Player is always on the 'friend' team
- private readonly swordWeapon = new Sword(4, 25);
+ private readonly swordWeapon = new Sword(5.5, 25);
  private readonly gunWeapon = new Gun(50, 1000, 6);
  private readonly bowWeapon = new Bow(50, 1000, 20, 250);
- private readonly oldGunWeapon = new Gun(15, 60, 6, "Musket"); // Weaker gun for early time periods
+ private readonly oldGunWeapon = new Gun(65, 90, 6, "Musket", 1.2); // High-damage, slow-reload early handcannon
  private equippedWeapon: Weapon = this.swordWeapon;
  private deathQuizTimePeriod = -1;
  private restartBattle: (() => void) | undefined;
@@ -92,6 +111,10 @@ export class Player{
         return this.health;
     }
 
+    public getMaxHealth(): number {
+        return this.maxHealth;
+    }
+
     public getTeam(): string {
         return this.team;
     }
@@ -101,7 +124,22 @@ export class Player{
         this.restartBattle = restartBattle;
     }
 
-    public takeDamage(damage: number): void {
+    /** Restore player health up to maxHealth; returns the actual HP restored. */
+    public heal(amount: number): number {
+        if (!this.isAlive() || !Number.isFinite(amount) || amount <= 0) {
+            return 0;
+        }
+        const before = this.health;
+        this.health = Math.min(this.maxHealth, Math.round(this.health + amount));
+        const restored = this.health - before;
+        if (restored > 0) {
+            playHeal();
+            spawnFloatingCombatText(`+${restored} HP`, 'heal');
+        }
+        return restored;
+    }
+
+    public takeDamage(damage: number, attackerPos?: Vec3): void {
     if (!this.isAlive()) {
     return;
     }
@@ -118,10 +156,28 @@ export class Player{
     return;
     }
 
+    // Dash i-frames: brief invulnerability window when dashing through attacks
+    if (this.cameraController?.isDashInvulnerable?.()) {
+    return;
+    }
+
     this.health -= damage;
     if(!this.isAlive()) {
     this.health = 0; // prevent negative health
     }
+
+    const dirDeg = attackerPos
+        ? computeAttackerDirectionDeg(
+            this.cameraEntity.getPosition(),
+            this.cameraEntity.forward,
+            this.cameraEntity.right,
+            attackerPos,
+        )
+        : undefined;
+    playPlayerHurt();
+    flashPlayerDamage(dirDeg);
+    this.cameraController?.triggerCameraKick?.(-3.2, (Math.random() - 0.5) * 3.5);
+
     this.die(this.isAlive()); // checks for death
     }
 
@@ -207,6 +263,9 @@ export class Player{
     }
 
     public equipWeapon(slot: 1 | 2 | 3 | 4): void {
+        if (this.equippedWeapon instanceof Bow) {
+            this.equippedWeapon.cancelDraw();
+        }
         if (slot === 1) {
             this.equippedWeapon = this.swordWeapon;
         } else if (slot === 2) {
@@ -219,28 +278,172 @@ export class Player{
         console.log(`Equipped ${this.equippedWeapon.getName()}`);
     }
 
-    public attack(target?: npc | null): void {
+    public isBowEquipped(): boolean {
+        return this.equippedWeapon instanceof Bow;
+    }
+
+    public isBowCharging(): boolean {
+        return this.equippedWeapon instanceof Bow && this.equippedWeapon.isCharging();
+    }
+
+    public getBowChargeRatio(): number {
+        return this.equippedWeapon instanceof Bow ? this.equippedWeapon.getChargeRatio() : 0;
+    }
+
+    /** Start charging a bow shot on mousedown. */
+    public beginBowCharge(): boolean {
+        if (!(this.equippedWeapon instanceof Bow)) {
+            return false;
+        }
+        return this.equippedWeapon.startDraw();
+    }
+
+    /** Release a charged bow shot on mouseup. */
+    public releaseBowCharge(target?: npc | null, foes?: npc[]): boolean {
+        if (!(this.equippedWeapon instanceof Bow)) {
+            return false;
+        }
+        const isAirborne = !!this.cameraController?.isAirborne?.();
+        const multiplier = isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1;
+        const fired = this.equippedWeapon.releaseDraw(
+            this.app,
+            () => ({
+                origin: this.cameraEntity.getPosition().clone(),
+                direction: this.cameraEntity.forward.clone(),
+            }),
+            foes,
+            target ?? null,
+            Date.now(),
+            {
+                damageMultiplier: multiplier,
+                onHitNpc: (hit, dmg, killed) => {
+                    this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false);
+                },
+            },
+        );
+        if (fired) {
+            triggerWeaponViewmodelAction('release');
+        }
+        return fired;
+    }
+
+    private handleNpcHitFeedback(
+        hit: npc,
+        damage: number,
+        killed: boolean,
+        isBonus: boolean,
+        applyMeleeHeal: boolean,
+    ): void {
+        flashNpcHit(hit.getEntity());
+        flashCrosshairHit(killed || isBonus);
+        playHitConfirm(killed || isBonus);
+        spawnFloatingCombatText(
+            isBonus ? `-${damage}!` : `-${damage}`,
+            isBonus ? 'bonus' : 'damage',
+        );
+        try {
+            if (hit instanceof Boss) {
+                hit.updateHealthBar();
+            }
+        } catch {
+            // ignore
+        }
+        if (killed && applyMeleeHeal) {
+            this.heal(MELEE_KILL_HEAL_AMOUNT);
+        }
+    }
+
+    public attack(target?: npc | null, foes?: npc[]): void {
         if (this.equippedWeapon instanceof Bow) {
-            this.equippedWeapon.shoot(this.app, this.cameraEntity.getPosition(), this.cameraEntity.forward, target ?? null);
+            const isAirborne = !!this.cameraController?.isAirborne?.();
+            const multiplier = isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1;
+            // Resolve origin/direction at fire time (after the draw delay),
+            // not at click time, so the arrow leaves from where the player
+            // actually is when it releases.
+            this.equippedWeapon.shoot(
+                this.app,
+                undefined,
+                undefined,
+                target ?? null,
+                foes,
+                () => ({
+                    origin: this.cameraEntity.getPosition().clone(),
+                    direction: this.cameraEntity.forward.clone(),
+                }),
+                {
+                    damageMultiplier: multiplier,
+                    onHitNpc: (hit, dmg, killed) => {
+                        this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false);
+                    },
+                },
+            );
+            triggerWeaponViewmodelAction('release');
             return;
         }
-
-        let canDealDamage = true;
 
         if (this.equippedWeapon instanceof Gun) {
-            canDealDamage = this.equippedWeapon.shoot(this.app, this.cameraEntity.getPosition(), this.cameraEntity.forward);
-        }
+            // Gun.shoot owns its fire-rate gate and heat lockout.
+            const fired = this.equippedWeapon.shoot(this.app, this.cameraEntity.getPosition(), this.cameraEntity.forward);
+            if (!fired) {
+                return;
+            }
+            triggerWeaponViewmodelAction('recoil');
+            const isMusket = this.equippedWeapon.getName() === 'Musket';
+            this.cameraController?.triggerCameraKick?.(isMusket ? 3.2 : 1.0, 0);
 
-        if (!target || !canDealDamage) {
+            if (!target) {
+                return;
+            }
+            if (target.getTeam() !== 'foe') {
+                console.log('Attempted to deal damage to a friendly NPC. No damage applied.');
+                return;
+            }
+            const isAirborne = !!this.cameraController?.isAirborne?.();
+            const damage = Math.round(this.getDamageAmount() * (isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1));
+            const killed = target.takeDamage(damage);
+            if (!killed) {
+                applyNpcKnockback(target, this.cameraEntity.getPosition(), isMusket ? 2.6 : 0.9);
+            }
+            this.handleNpcHitFeedback(target, damage, killed, isAirborne, false);
             return;
         }
 
-        if (target.getTeam() !== 'foe') {
-            console.log('Attempted to deal damage to a friendly NPC. No damage applied.');
+        // Sword (and any other melee Weapon): swing cooldown gate + forward cleave.
+        if (!this.equippedWeapon.tryConsumeAttack()) {
+            return;
+        }
+        playSwordSwing();
+        triggerWeaponViewmodelAction('swing');
+
+        const candidates = foes && foes.length > 0 ? foes : (target ? [target] : []);
+        const cleaveTargets = Weapon.getMeleeCleaveTargets(
+            this.cameraEntity,
+            candidates,
+            this.equippedWeapon.getRange(),
+        );
+        // Ensure a direct raycast-clicked foe is always included.
+        if (target && target.isAlive() && target.getTeam() === 'foe' && !cleaveTargets.includes(target)) {
+            cleaveTargets.unshift(target);
+        }
+
+        if (cleaveTargets.length === 0) {
+            if (target && target.getTeam() !== 'foe') {
+                console.log('Attempted to deal damage to a friendly NPC. No damage applied.');
+            }
             return;
         }
 
-        target.takeDamage(this.getDamageAmount());
+        const isDashStrike = !!this.cameraController?.isDashStrikeActive?.();
+        const damage = Math.round(this.getDamageAmount() * (isDashStrike ? DASH_STRIKE_MULTIPLIER : 1));
+        const playerPos = this.cameraEntity.getPosition();
+
+        for (const foe of cleaveTargets) {
+            const killed = foe.takeDamage(damage);
+            if (!killed) {
+                applyNpcKnockback(foe, playerPos, isDashStrike ? 3.4 : 2.1);
+            }
+            this.handleNpcHitFeedback(foe, damage, killed, isDashStrike, true);
+        }
     }
 
     public dealDamage(npc: npc): void {
