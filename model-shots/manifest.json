@@ -52,24 +52,6 @@
     "source": "preset"
   },
   {
-    "slug": "npc-boss-anotherolddude",
-    "modelPath": "models/npc/boss/AnotherOldDude.glb",
-    "types": [
-      "modernishsoldier"
-    ],
-    "rotation": [
-      0,
-      0,
-      0
-    ],
-    "scale": [
-      2,
-      2,
-      2
-    ],
-    "source": "preset"
-  },
-  {
     "slug": "npc-boss-baybars",
     "modelPath": "models/npc/boss/Baybars.glb",
     "types": [
@@ -104,22 +86,6 @@
       4
     ],
     "source": "preset"
-  },
-  {
-    "slug": "npc-boss-caeser",
-    "modelPath": "models/npc/boss/caeser.glb",
-    "types": [],
-    "rotation": [
-      0,
-      0,
-      0
-    ],
-    "scale": [
-      1,
-      1,
-      1
-    ],
-    "source": "unreferenced"
   },
   {
     "slug": "npc-boss-cainorabel",
@@ -377,18 +343,20 @@
   {
     "slug": "npc-boss-probablyasultan",
     "modelPath": "models/npc/boss/probablyASultan.glb",
-    "types": [],
+    "types": [
+      "probablyASultan"
+    ],
     "rotation": [
       0,
-      0,
+      90,
       0
     ],
     "scale": [
-      1,
-      1,
-      1
+      2,
+      2,
+      2
     ],
-    "source": "unreferenced"
+    "source": "preset"
   },
   {
     "slug": "npc-boss-stalin",
@@ -427,6 +395,22 @@
     "source": "preset"
   },
   {
+    "slug": "npc-boss-tower-00001",
+    "modelPath": "models/npc/boss/Tower_00001_.glb",
+    "types": [],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "source": "unreferenced"
+  },
+  {
     "slug": "npc-boss-unclesam",
     "modelPath": "models/npc/boss/UncleSam.glb",
     "types": [
@@ -463,34 +447,38 @@
   {
     "slug": "npc-boss-unclesamjunk-firework-red-rocket",
     "modelPath": "models/npc/boss/UncleSamJunk/firework_red_rocket.glb",
-    "types": [],
+    "types": [
+      "uncleSamFireworkRocket"
+    ],
     "rotation": [
-      0,
+      -90,
       0,
       0
     ],
     "scale": [
-      1,
-      1,
-      1
+      2,
+      2,
+      2
     ],
-    "source": "unreferenced"
+    "source": "preset"
   },
   {
     "slug": "npc-boss-unclesamjunk-one-dollar-bill",
     "modelPath": "models/npc/boss/UncleSamJunk/one_dollar_bill.glb",
-    "types": [],
+    "types": [
+      "uncleSamDollarBill"
+    ],
     "rotation": [
       0,
       0,
-      0
+      180
     ],
     "scale": [
-      1,
-      1,
-      1
+      2,
+      2,
+      2
     ],
-    "source": "unreferenced"
+    "source": "preset"
   },
   {
     "slug": "npc-boss-willieconquer",
@@ -532,38 +520,6 @@
   {
     "slug": "npc-frenchsoldierwwi",
     "modelPath": "models/npc/FrenchSoldierWWI.glb",
-    "types": [],
-    "rotation": [
-      0,
-      0,
-      0
-    ],
-    "scale": [
-      1,
-      1,
-      1
-    ],
-    "source": "unreferenced"
-  },
-  {
-    "slug": "npc-germanlookingsoldier",
-    "modelPath": "models/npc/GermanLookingSoldier.glb",
-    "types": [],
-    "rotation": [
-      0,
-      0,
-      0
-    ],
-    "scale": [
-      1,
-      1,
-      1
-    ],
-    "source": "unreferenced"
-  },
-  {
-    "slug": "npc-horsewomen",
-    "modelPath": "models/npc/horseWomen.glb",
     "types": [],
     "rotation": [
       0,
@@ -673,7 +629,8 @@
     "types": [
       "french",
       "frenchSoldierOld",
-      "huntingrifledude"
+      "huntingrifledude",
+      "modernishsoldier"
     ],
     "rotation": [
       0,

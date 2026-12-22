@@ -1,20 +1,56 @@
 [
   {
-    "slug": "npc-boss-osama-bin-laden",
+    "slug": "npc-boss-probablyasultan",
     "view": "front",
     "status": "ok",
-    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-osama-bin-laden__front.png"
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-probablyasultan__front.png"
   },
   {
-    "slug": "npc-boss-osama-bin-laden",
+    "slug": "npc-boss-probablyasultan",
     "view": "side",
     "status": "ok",
-    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-osama-bin-laden__side.png"
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-probablyasultan__side.png"
   },
   {
-    "slug": "npc-boss-osama-bin-laden",
+    "slug": "npc-boss-probablyasultan",
     "view": "back",
     "status": "ok",
-    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-osama-bin-laden__back.png"
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-probablyasultan__back.png"
+  },
+  {
+    "slug": "npc-boss-unclesamjunk-firework-red-rocket",
+    "view": "front",
+    "status": "ok",
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-unclesamjunk-firework-red-rocket__front.png"
+  },
+  {
+    "slug": "npc-boss-unclesamjunk-firework-red-rocket",
+    "view": "side",
+    "status": "ok",
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-unclesamjunk-firework-red-rocket__side.png"
+  },
+  {
+    "slug": "npc-boss-unclesamjunk-firework-red-rocket",
+    "view": "back",
+    "status": "ok",
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-unclesamjunk-firework-red-rocket__back.png"
+  },
+  {
+    "slug": "npc-boss-unclesamjunk-one-dollar-bill",
+    "view": "front",
+    "status": "ok",
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-unclesamjunk-one-dollar-bill__front.png"
+  },
+  {
+    "slug": "npc-boss-unclesamjunk-one-dollar-bill",
+    "view": "side",
+    "status": "ok",
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-unclesamjunk-one-dollar-bill__side.png"
+  },
+  {
+    "slug": "npc-boss-unclesamjunk-one-dollar-bill",
+    "view": "back",
+    "status": "ok",
+    "file": "C:\\Users\\steve\\.coord\\repos\\35187fdf-3e39-45f3-a212-a7749ee297ab\\meet-the-ottomans\\model-shots\\npc-boss-unclesamjunk-one-dollar-bill__back.png"
   }
 ]

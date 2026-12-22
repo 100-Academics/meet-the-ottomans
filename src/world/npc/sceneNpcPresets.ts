@@ -16,7 +16,7 @@ const NPC_MODEL_PATHS = {
   willieconquer: "models/npc/boss/WillieConquer.glb",
   koreansldier: "models/npc/KoreanSoldier.glb",
   mamlukIthink: "models/npc/Mamluk.glb",
-  modernishsoldier: "models/npc/boss/AnotherOldDude.glb",
+  modernishsoldier: "models/npc/OldFrenchSoldier.glb",
   genghisKhan: "models/npc/boss/genghis_khan.glb",
   kingGeser: "models/npc/boss/KingGeser.glb",
   christ: "models/npc/boss/Jesus10K.glb",
@@ -36,14 +36,17 @@ const NPC_MODEL_PATHS = {
   lenin: "models/npc/boss/Lenin.glb",
   stalin: "models/npc/boss/stalin.glb",
   unionSoldier: "models/npc/UnionSoldier.glb",
-  germanLookingSoldier: "models/npc/GermanLookingSoldier.glb",
+  russianSoldier: "models/npc/russianSoldier.glb",
   towerBoss: "models/npc/boss/throne.glb",
   polishHussar: "models/npc/polish_hussar.glb",
   wingedHussarBoss: "models/npc/polish_hussar.glb",
   moses: "models/npc/boss/Moses.glb",
   nineTailedFox: "models/npc/boss/nine-tailed_fox.glb",
   cain: "models/npc/boss/onlyCains.glb",
-  abel: "models/npc/boss/Abel.glb"
+  abel: "models/npc/boss/Abel.glb",
+  probablyASultan: "models/npc/boss/probablyASultan.glb",
+  uncleSamDollarBill: "models/npc/boss/UncleSamJunk/one_dollar_bill.glb",
+  uncleSamFireworkRocket: "models/npc/boss/UncleSamJunk/firework_red_rocket.glb"
 };
 
 // Boss-specific defaults. These override size/rotation/offset for each boss model.
@@ -363,13 +366,16 @@ export const NPC_TYPE_MODEL_PATHS: Record<string, string> = {
   lenin: NPC_MODEL_PATHS.lenin,
   stalin: NPC_MODEL_PATHS.stalin,
   unionSoldier: NPC_MODEL_PATHS.unionSoldier,
-  russianSoldier: NPC_MODEL_PATHS.germanLookingSoldier,
+  russianSoldier: NPC_MODEL_PATHS.russianSoldier,
   towerBoss: NPC_MODEL_PATHS.towerBoss,
   airLadin: NPC_MODEL_PATHS.airLadin,
   italian: "models/npc/ItalianSoldier.glb",
   polishHussar: NPC_MODEL_PATHS.polishHussar,
   wingedHussarBoss: NPC_MODEL_PATHS.wingedHussarBoss,
-  nineTailedFox: "models/npc/boss/nine-tailed_fox.glb"
+  nineTailedFox: "models/npc/boss/nine-tailed_fox.glb",
+  probablyASultan: NPC_MODEL_PATHS.probablyASultan,
+  uncleSamDollarBill: NPC_MODEL_PATHS.uncleSamDollarBill,
+  uncleSamFireworkRocket: NPC_MODEL_PATHS.uncleSamFireworkRocket
 };
 
 const MONGOL_SPAWN_OVERRIDES: NpcSpawnOverrides = {
@@ -379,11 +385,32 @@ const MONGOL_SPAWN_OVERRIDES: NpcSpawnOverrides = {
   facingYawOffsetDegrees: 0
 };
 
-// modernishsoldier (AnotherOldDude.glb) had no override entry, so it
-// fell back to the spawn system's (-90,0,0) and spawned lying on its
-// back. It is Y-up like the other (0,0,0) soldiers.
+// modernishsoldier reuses OldFrenchSoldier.glb (AnotherOldDude.glb was a
+// byte-identical duplicate). Without an override it fell back to (-90,0,0)
+// and spawned lying on its back; it is Y-up like the other (0,0,0) soldiers.
 const MODERNISH_SOLDIER_SPAWN_OVERRIDES: NpcSpawnOverrides = {
   modelRotation: new Vec3(0, 0, 0),
+  facingYawOffsetDegrees: 0
+};
+
+// Raw probablyASultan.glb faces -X (looking left in the +Z front view).
+// (0,90,0) rotates him to face +Z. Verified in model-shots/.
+const PROBABLY_A_SULTAN_SPAWN_OVERRIDES: NpcSpawnOverrides = {
+  modelRotation: new Vec3(0, 90, 0),
+  facingYawOffsetDegrees: 0
+};
+
+// Raw one_dollar_bill.glb is upside down in the X/Y plane on both faces.
+// (0,0,180) turns it right-side up while keeping front facing +Z.
+const UNCLE_SAM_DOLLAR_BILL_SPAWN_OVERRIDES: NpcSpawnOverrides = {
+  modelRotation: new Vec3(0, 0, 180),
+  facingYawOffsetDegrees: 0
+};
+
+// Raw firework_red_rocket.glb lies horizontally with its nose pointing +Z.
+// (-90,0,0) stands it upright with the nose pointing +Y.
+const UNCLE_SAM_FIREWORK_ROCKET_SPAWN_OVERRIDES: NpcSpawnOverrides = {
+  modelRotation: new Vec3(-90, 0, 0),
   facingYawOffsetDegrees: 0
 };
 
@@ -434,7 +461,10 @@ export const NPC_TYPE_SPAWN_OVERRIDES: Record<string, NpcSpawnOverrides> = {
   polishHussar: POLISH_HUSSAR_SPAWN_OVERRIDES,
   wingedHussarBoss: WINGED_HUSSAR_BOSS_SPAWN_OVERRIDES,
   nineTailedFox: NINE_TAILED_FOX_BOSS_SPAWN_OVERRIDES,
-  moses: MOSES_BOSS_SPAWN_OVERRIDES
+  moses: MOSES_BOSS_SPAWN_OVERRIDES,
+  probablyASultan: PROBABLY_A_SULTAN_SPAWN_OVERRIDES,
+  uncleSamDollarBill: UNCLE_SAM_DOLLAR_BILL_SPAWN_OVERRIDES,
+  uncleSamFireworkRocket: UNCLE_SAM_FIREWORK_ROCKET_SPAWN_OVERRIDES
 };
 
 // Shared battle options applied in scenes.
