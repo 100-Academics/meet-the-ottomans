@@ -6,6 +6,9 @@ export class Weapon {
     private name: string;
     private damage: number;
     private range: number;
+    /** Minimum seconds between attacks. 0 = no fire-rate gate (Bow uses its draw time). */
+    protected cooldownSeconds = 0;
+    private lastAttackAtMs = -Infinity;
 
     constructor(name: string,
                 damage: number,
@@ -13,6 +16,25 @@ export class Weapon {
         this.name = name;
         this.damage = damage;
         this.range = range;
+    }
+
+    public getCooldownSeconds(): number {
+        return this.cooldownSeconds;
+    }
+
+    /**
+     * Fire-rate gate: returns true (and records the shot) only when at least
+     * `cooldownSeconds` have elapsed since the last consumed shot.
+     */
+    public tryConsumeAttack(nowMs: number = Date.now()): boolean {
+        if (this.cooldownSeconds <= 0) {
+            return true;
+        }
+        if (nowMs - this.lastAttackAtMs < this.cooldownSeconds * 1000) {
+            return false;
+        }
+        this.lastAttackAtMs = nowMs;
+        return true;
     }
 
     public getName(): string {
