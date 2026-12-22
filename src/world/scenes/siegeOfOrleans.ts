@@ -23,8 +23,8 @@ import {
   loadBattleGround,
   attachCollisionContactLogger,
   getRigidbodySystem,
+  wireBattleAttackAndPause,
 } from "../../util/battleSceneSetup";
-import { getScreenCenter } from "../../util/battleSceneHelpers";
 import { bindVictoryCheck, bossActuallySpawned } from "../../util/victoryCheck";
 import { Player } from "../../player/player";
 import type { Battle } from "../Battle";
@@ -226,26 +226,7 @@ export async function siegeOfOrleansScene(
     }
   });
 
-  app.mouse?.on('mousedown', (event: { x: number; y: number; button: number }) => {
-    if (isDeathScreenVisible()) {
-      return;
-    }
-
-    if (event.button !== 0) {
-      return;
-    }
-
-    const { x: targetX, y: targetY } = getScreenCenter(app);
-    const hitNpc = cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
-    player.attack(hitNpc ?? null);
-    if (hitNpc instanceof Boss) {
-      hitNpc.updateHealthBar();
-    }
-    updateBattleHUD(player);
-    if (hitNpc) {
-      console.log(`Hit NPC`);
-    }
-  });
+  wireBattleAttackAndPause(app, player, npcs);
 
   bindNpcCombatLoop(app, npcs, () => player.getCameraEntity(), {
     updateKey: '__orleansNpcUpdate',

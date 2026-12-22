@@ -61,6 +61,9 @@ import { createBattleHUD, updateBattleHUD } from "./battleHUD";
 import { bindSceneListener, bumpSceneGeneration, registerSceneCleanup, runSceneCleanupHandlers } from "./sceneCleanup";
 import { bossActuallySpawned } from "./victoryCheck";
 import { isDeathScreenVisible } from "../world/scenes/deathScreen";
+import { isGameplayPaused } from "./pointerLock";
+import { bindPauseMenuKey } from "./pauseMenu";
+import { playBossSpawn } from "./soundEffects";
 import { Boss } from "../world/npc/bosses/boss";
 import type { npc as NpcType } from "../world/npc/npc";
 import { spawnSceneNpcs, bindNpcCombatLoop, type NpcSpawnPoint } from "../world/npc/sceneNpcSystem";
@@ -502,6 +505,78 @@ export interface WireBattleInputOpts {
 }
 
 /**
+ * Shared mousedown + mouseup combat wiring + Escape pause menu + live HUD
+ * refresh (dash pips, gun heat, bow charge). Used by `wireBattleInput` and
+ * the multi-wave scenes that wire their own weapon keys.
+ */
+export function wireBattleAttackAndPause(
+  app: AppBase,
+  player: any,
+  npcs: NpcType[],
+): void {
+  const cameraController = player.getCameraController();
+
+  bindPauseMenuKey(app, {
+    app,
+    getCameraController: () => player.getCameraController(),
+  });
+
+  app.mouse?.on("mousedown", (event: { x: number; y: number; button: number }) => {
+    if (isDeathScreenVisible() || isGameplayPaused()) {
+      return;
+    }
+    if (event.button !== 0) {
+      return;
+    }
+    if (typeof player.isBowEquipped === "function" && player.isBowEquipped() && typeof player.beginBowCharge === "function") {
+      player.beginBowCharge();
+      updateBattleHUD(player);
+      return;
+    }
+    const { x: targetX, y: targetY } = getScreenCenter(app);
+    const hitNpc = cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
+    // Pass the full foe list so melee cleave and bow check every living foe.
+    player.attack(hitNpc ?? null, npcs);
+    updateBattleHUD(player);
+    if (hitNpc) {
+      console.log(`Hit NPC`);
+      try {
+        if ((hitNpc as any) instanceof Boss) {
+          (hitNpc as unknown as Boss).updateHealthBar();
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+  });
+
+  app.mouse?.on("mouseup", (event: { x: number; y: number; button: number }) => {
+    if (event.button !== 0) {
+      return;
+    }
+    if (typeof player.isBowCharging === "function" && player.isBowCharging() && typeof player.releaseBowCharge === "function") {
+      if (isDeathScreenVisible() || isGameplayPaused()) {
+        return;
+      }
+      const { x: targetX, y: targetY } = getScreenCenter(app);
+      const hitNpc = cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
+      player.releaseBowCharge(hitNpc ?? null, npcs);
+      updateBattleHUD(player);
+    }
+  });
+
+  // Live HUD sync so dash recharge pips, gun heat decay, and bow charge bar stay smooth.
+  let hudTickAccum = 0;
+  bindSceneListener(app, "update", (dt: number) => {
+    hudTickAccum += dt;
+    if (hudTickAccum >= 0.05) {
+      hudTickAccum = 0;
+      updateBattleHUD(player);
+    }
+  });
+}
+
+/**
  * #6 — Wire keyboard weapon switching, the mousedown hit-test, and the NPC
  * combat loop for the standard single-wave battles. Multi-wave scenes
  * (Constantinople, Northwood) keep their own richer wiring.
@@ -515,7 +590,7 @@ export function wireBattleInput(
   const extras: Record<string, unknown> = { ...(opts.combatLoopExtras ?? {}) };
   if (!opts.noWeaponKeys) {
     app.keyboard?.on("keydown", (event: { key: number | null }) => {
-      if (isDeathScreenVisible()) {
+      if (isDeathScreenVisible() || isGameplayPaused()) {
         return;
       }
       // Slots: 1 = Sword, 2 = Gun, 3 = Bow, 4 = Musket. KEY_3/KEY_4 are
@@ -533,31 +608,7 @@ export function wireBattleInput(
     });
   }
 
-  const cameraController = player.getCameraController();
-
-  app.mouse?.on("mousedown", (event: { x: number; y: number; button: number }) => {
-    if (isDeathScreenVisible()) {
-      return;
-    }
-    if (event.button !== 0) {
-      return;
-    }
-    const { x: targetX, y: targetY } = getScreenCenter(app);
-    const hitNpc = cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
-    // Pass the full foe list so the bow checks every living foe in flight.
-    player.attack(hitNpc ?? null, npcs);
-    updateBattleHUD(player);
-    if (hitNpc) {
-      console.log(`Hit NPC`);
-      try {
-        if ((hitNpc as any) instanceof Boss) {
-          (hitNpc as unknown as Boss).updateHealthBar();
-        }
-      } catch (e) {
-        // ignore
-      }
-    }
-  });
+  wireBattleAttackAndPause(app, player, npcs);
 
   const extraBattleStatus = (extras.battleStatus as Record<string, unknown> | undefined) ?? {};
   delete extras.battleStatus;
@@ -583,7 +634,8 @@ export function wireBattleInput(
       console.log(`NPC ${attacker.getId()} (${attacker.getTeam()}) hit NPC ${target.getId()} for ${damage}.`);
     },
     onPlayerAttack: (attacker: any, damage: number) => {
-      player.takeDamage(damage);
+      const attackerPos = attacker?.getEntity?.()?.getPosition?.();
+      player.takeDamage(damage, attackerPos);
       updateBattleHUD(player);
       console.log(`Player hit by NPC ${attacker.getId()} for ${damage}, health now ${player.getHealth()}`);
     },
@@ -626,6 +678,7 @@ export function createBossSpawnState(): BossSpawnStateMachine {
           if (s instanceof Boss) {
             s.drawHealthBar();
             Boss.setActiveBoss(s);
+            playBossSpawn();
           }
         }
         spawned = bossActuallySpawned(result as any[]);

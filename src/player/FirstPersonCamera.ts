@@ -34,7 +34,10 @@ import {
 import { npc } from '../world/npc/npc';
 import { Weapon } from './weapon/weapon';
 import { registerSceneCleanup } from '../util/sceneCleanup';
-import { isEndGameScreenVisible } from '../util/pointerLock';
+import { isGameplayPaused } from '../util/pointerLock';
+import { playDash } from '../util/soundEffects';
+
+const SENSITIVITY_STORAGE_KEY = 'ottomans-mouse-sensitivity';
 
 export class FirstPersonCamera extends ScriptType {
     public eulers = new Vec3();
@@ -96,6 +99,11 @@ export class FirstPersonCamera extends ScriptType {
     private dashCharges = PLAYER_MAX_DASHES;
     private dashRechargeTimer = 0;
     private dashTimeRemaining = 0;
+    private dashIframeRemaining = 0;
+    private dashStrikeWindowRemaining = 0;
+    private isCurrentlyAirborne = false;
+    private cameraKickPitch = 0;
+    private cameraKickRoll = 0;
     private dashDirection = new Vec3();
     private wasJumpHeld = false;
     private wasDashHeld = false;
@@ -143,6 +151,48 @@ export class FirstPersonCamera extends ScriptType {
         this.movementBoundsMaxX = minX <= maxX ? maxX : (bounds.minX + bounds.maxX) * 0.5;
         this.movementBoundsMinZ = minZ <= maxZ ? minZ : (bounds.minZ + bounds.maxZ) * 0.5;
         this.movementBoundsMaxZ = minZ <= maxZ ? maxZ : (bounds.minZ + bounds.maxZ) * 0.5;
+    }
+
+    public isDashInvulnerable(): boolean {
+        return this.dashIframeRemaining > 0;
+    }
+
+    public isDashStrikeActive(): boolean {
+        return this.dashStrikeWindowRemaining > 0;
+    }
+
+    public isAirborne(): boolean {
+        return this.isCurrentlyAirborne;
+    }
+
+    public getDashCharges(): number {
+        return this.dashCharges;
+    }
+
+    public getMaxDashCharges(): number {
+        return this.maxDashes;
+    }
+
+    public getDashRechargeProgress(): number {
+        if (this.dashCharges >= this.maxDashes || this.dashRechargeTime <= 0) {
+            return 1;
+        }
+        return math.clamp(this.dashRechargeTimer / this.dashRechargeTime, 0, 1);
+    }
+
+    public triggerCameraKick(pitchDeg: number, rollDeg = 0): void {
+        if (Number.isFinite(pitchDeg)) {
+            this.cameraKickPitch = math.clamp(this.cameraKickPitch + pitchDeg, -10, 10);
+        }
+        if (Number.isFinite(rollDeg)) {
+            this.cameraKickRoll = math.clamp(this.cameraKickRoll + rollDeg, -8, 8);
+        }
+    }
+
+    public setMouseSensitivity(value: number): void {
+        if (Number.isFinite(value) && value >= 0.04 && value <= 1.0) {
+            this.lookSpeed = value;
+        }
     }
 
     public setMovementLocked(locked: boolean): void {
@@ -276,6 +326,21 @@ export class FirstPersonCamera extends ScriptType {
         this.dashCharges = this.maxDashes;
         this.dashRechargeTimer = 0;
         this.dashTimeRemaining = 0;
+        this.dashIframeRemaining = 0;
+        this.dashStrikeWindowRemaining = 0;
+        this.isCurrentlyAirborne = false;
+        this.cameraKickPitch = 0;
+        this.cameraKickRoll = 0;
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const stored = Number(localStorage.getItem(SENSITIVITY_STORAGE_KEY));
+                if (Number.isFinite(stored) && stored >= 0.04 && stored <= 1.0) {
+                    this.lookSpeed = stored;
+                }
+            }
+        } catch {
+            // Ignore storage errors in restricted contexts.
+        }
         this.wallRunActive = false;
         this.wallRunTimeRemaining = 0;
         this.wallRunCooldownTimer = 0;
@@ -307,9 +372,7 @@ export class FirstPersonCamera extends ScriptType {
                 // overlays that need a free cursor. The PlayCanvas Mouse is
                 // attached to document.body, so clicks on quiz buttons would
                 // otherwise re-lock the pointer and trap the cursor.
-                const isDead = typeof (globalThis as any).__isDeathScreenVisible === 'function'
-                    && (globalThis as any).__isDeathScreenVisible();
-                if (isDead || isEndGameScreenVisible()) {
+                if (isGameplayPaused()) {
                     return;
                 }
                 if (Mouse.isPointerLocked()) {
@@ -828,21 +891,29 @@ export class FirstPersonCamera extends ScriptType {
     update(dt: number) {
         const app = this.app;
 
-        // Pause the game while the death screen is up: no WASD / jump / dash /
-        // gravity / mouse-look. Prevents respawning somewhere the player
-        // "unknowingly" moved to while clicking through the quiz.
-        // NOTE: checked via globalThis to avoid a circular import between
-        // player/FirstPersonCamera.ts and world/scenes/deathScreen.ts.
-        const isDead = typeof (globalThis as any).__isDeathScreenVisible === 'function'
-            && (globalThis as any).__isDeathScreenVisible();
-        if (isDead) {
+        // Pause the game while an endgame screen or pause menu is up: no WASD /
+        // jump / dash / gravity / mouse-look.
+        if (isGameplayPaused()) {
             // Zero out velocity so nothing drifts, and lift the latch so held
-            // WASD doesn't retrigger jump/dash-edge events on revive.
+            // WASD doesn't retrigger jump/dash-edge events on resume/revive.
             this.velocity.set(0, 0, 0);
             this.wasJumpHeld = true;
             this.wasDashHeld = true;
             return;
         }
+
+        if (this.dashIframeRemaining > 0) {
+            this.dashIframeRemaining = Math.max(0, this.dashIframeRemaining - dt);
+        }
+        if (this.dashStrikeWindowRemaining > 0) {
+            this.dashStrikeWindowRemaining = Math.max(0, this.dashStrikeWindowRemaining - dt);
+        }
+        // Smoothly decay transient recoil / hurt camera kicks.
+        const kickDecay = Math.exp(-16 * Math.max(0, dt));
+        this.cameraKickPitch *= kickDecay;
+        this.cameraKickRoll *= kickDecay;
+        if (Math.abs(this.cameraKickPitch) < 0.01) this.cameraKickPitch = 0;
+        if (Math.abs(this.cameraKickRoll) < 0.01) this.cameraKickRoll = 0;
 
         const forward = this.entity.forward;
         const right = this.entity.right;
@@ -931,10 +1002,12 @@ export class FirstPersonCamera extends ScriptType {
         if (onGround) {
             this.airJumpsRemaining = this.maxAirJumps;
             this.coyoteTimer = this.coyoteTimeDuration;
+            this.isCurrentlyAirborne = false;
             // Only zero horizontal/downward velocity when truly hitting the ground plane, 
             // not when just within the slope grace distance, to let gravity work properly downhill
         } else {
             this.coyoteTimer -= dt;
+            this.isCurrentlyAirborne = true;
         }
 
         if (this.wallRunCooldownTimer > 0) {
@@ -1037,7 +1110,11 @@ export class FirstPersonCamera extends ScriptType {
             if (this.dashDirection.lengthSq() > 0) {
                 this.dashCharges -= 1;
                 this.dashTimeRemaining = this.dashDuration;
+                // Brief i-frame window during dash + post-dash grace, plus dash-strike bonus window.
+                this.dashIframeRemaining = this.dashDuration + 0.15;
+                this.dashStrikeWindowRemaining = 0.35;
                 this.dashRechargeTimer = 0;
+                playDash();
             }
         }
 
@@ -1190,7 +1267,11 @@ export class FirstPersonCamera extends ScriptType {
 
         this.clampToMovementBounds(finalPos);
 
-        this.entity.setLocalEulerAngles(this.eulers.x, this.eulers.y, this.eulers.z);
+        this.entity.setLocalEulerAngles(
+            math.clamp(this.eulers.x + this.cameraKickPitch, -90, 90),
+            this.eulers.y,
+            this.eulers.z + this.cameraKickRoll,
+        );
         this.entity.setPosition(finalPos);
     }
 }
