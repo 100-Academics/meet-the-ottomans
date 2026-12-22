@@ -219,16 +219,33 @@ export class Player{
         console.log(`Equipped ${this.equippedWeapon.getName()}`);
     }
 
-    public attack(target?: npc | null): void {
+    public attack(target?: npc | null, foes?: npc[]): void {
         if (this.equippedWeapon instanceof Bow) {
-            this.equippedWeapon.shoot(this.app, this.cameraEntity.getPosition(), this.cameraEntity.forward, target ?? null);
+            // Resolve origin/direction at fire time (after the draw delay),
+            // not at click time, so the arrow leaves from where the player
+            // actually is when it releases.
+            this.equippedWeapon.shoot(
+                this.app,
+                undefined,
+                undefined,
+                target ?? null,
+                foes,
+                () => ({
+                    origin: this.cameraEntity.getPosition().clone(),
+                    direction: this.cameraEntity.forward.clone(),
+                }),
+            );
             return;
         }
 
         let canDealDamage = true;
 
         if (this.equippedWeapon instanceof Gun) {
+            // Gun.shoot owns its fire-rate gate and returns false on cooldown.
             canDealDamage = this.equippedWeapon.shoot(this.app, this.cameraEntity.getPosition(), this.cameraEntity.forward);
+        } else if (!this.equippedWeapon.tryConsumeAttack()) {
+            // Sword (and any other melee Weapon): swing cooldown gate.
+            return;
         }
 
         if (!target || !canDealDamage) {
