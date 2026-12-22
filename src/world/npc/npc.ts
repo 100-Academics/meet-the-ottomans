@@ -1,6 +1,14 @@
-import { AppBase, Entity, Vec3 } from "playcanvas";
+import { AppBase, Entity, Quat, Vec3 } from "playcanvas";
 import { getOrCloneEntityStandardMaterials, pushMaterialEmissiveOverride } from "../../util/combatFeedback";
+import { bindSceneListener } from "../../util/sceneCleanup";
 import { spawnDeathBurst, spawnDustRing } from "../../util/vfx";
+import {
+    applyProceduralPose,
+    evaluateProceduralClip,
+    measureEntityVerticalMetrics,
+    PROCEDURAL_ANIM_CLIPS,
+    type ProceduralAnimClipId,
+} from "./npcProceduralAnim";
 
 /**
  * npc — base class for all non-player characters (troops and bosses).
@@ -54,7 +62,7 @@ export class npc {
     private lastAttackTime = -Infinity;
     private windupRemaining = 0;
     private windupDuration = 0;
-    private windupBaseScale: Vec3 | null = null;
+    private windupProgress = 0;
     private windupEmissiveReleases: Array<() => void> = [];
     private wanderDirection = new Vec3(1, 0, 0);
     private wanderTimeRemaining = 0;
@@ -65,6 +73,25 @@ export class npc {
     private spawnCenterSynced = false;
     private hitboxRadius = 1.1;
     protected useBossDeathVfx = false;
+
+    // Procedural animation state (orientation-agnostic, composed over base transform).
+    private animActive = false;
+    private animPhaseSeconds = 0;
+    private animCurrentClip: ProceduralAnimClipId = "idle";
+    private animModelHeight: number | null = null;
+    private animPivotToFeetY = 0;
+    private animBaseRotation: Quat | null = null;
+    private animBaseScale: Vec3 | null = null;
+    private animForwardX = 0;
+    private animForwardZ = 1;
+    private appliedAnimOffsetX = 0;
+    private appliedAnimOffsetY = 0;
+    private appliedAnimOffsetZ = 0;
+    private movedThisFrame = false;
+    private lastMoveSpeed = 0;
+    private strikeRemaining = 0;
+    private recoilRemaining = 0;
+    private recoilVariantSign = 1;
 
     protected aiConfig: NpcAiConfig = {
         idleMoveSpeed: 0.8,
@@ -87,6 +114,8 @@ export class npc {
         const initialRotation = this.entity.getLocalEulerAngles();
         this.basePitchDegrees = initialRotation.x;
         this.baseRollDegrees = initialRotation.z;
+        // Desynchronize idle/walk cycles across squads deterministically.
+        this.animPhaseSeconds = ((id * 1.6180339) % 1) * 2.4;
 
         this.spawnCenter.copy(this.entity.getPosition());
     }
@@ -144,6 +173,144 @@ export class npc {
 
     public isWindingUp(): boolean {
         return this.windupRemaining > 0;
+    }
+
+    public getProceduralAnimClip(): ProceduralAnimClipId {
+        return this.animCurrentClip;
+    }
+
+    /** Trigger the snappy forward lunge pose (called on melee/ranged attacks). */
+    public triggerAttackStrike(): void {
+        if (!this.isAlive()) return;
+        this.strikeRemaining = PROCEDURAL_ANIM_CLIPS["attack-strike"].durationSeconds;
+        this.animCurrentClip = "attack-strike";
+    }
+
+    /** Trigger the sharp knock-back flinch pose (called on non-lethal damage). */
+    public triggerHitRecoil(): void {
+        if (!this.isAlive()) return;
+        this.recoilVariantSign = this.recoilVariantSign > 0 ? -1 : 1;
+        this.recoilRemaining = PROCEDURAL_ANIM_CLIPS["hit-recoil"].durationSeconds;
+        this.animCurrentClip = "hit-recoil";
+    }
+
+    /**
+     * Undo last frame's procedural visual offsets so AI, collision, and ground
+     * raycasts operate on the NPC's pure logical transform. Preserves external
+     * position edits such as knockback.
+     */
+    public restoreBaseTransform(): void {
+        this.movedThisFrame = false;
+        this.lastMoveSpeed = 0;
+        if (!this.animActive) {
+            return;
+        }
+        this.animActive = false;
+        try {
+            if (this.appliedAnimOffsetX !== 0 || this.appliedAnimOffsetY !== 0 || this.appliedAnimOffsetZ !== 0) {
+                const pos = this.entity.getPosition();
+                this.entity.setPosition(
+                    pos.x - this.appliedAnimOffsetX,
+                    pos.y - this.appliedAnimOffsetY,
+                    pos.z - this.appliedAnimOffsetZ,
+                );
+                this.appliedAnimOffsetX = 0;
+                this.appliedAnimOffsetY = 0;
+                this.appliedAnimOffsetZ = 0;
+            }
+            if (this.animBaseRotation) {
+                this.entity.setLocalRotation(this.animBaseRotation);
+            }
+            if (this.animBaseScale) {
+                this.entity.setLocalScale(this.animBaseScale);
+            }
+        } catch {
+            // Entity may already be destroyed.
+        }
+    }
+
+    /**
+     * Advance and apply the active procedural animation pose on top of the
+     * entity's current base transform. Call once per frame after AI, hitbox
+     * separation, and ground-snap passes.
+     */
+    public updateProceduralAnimation(deltaTime: number): void {
+        if (!this.isAlive()) {
+            return;
+        }
+        const dt = Math.max(0, Math.min(deltaTime, 0.05));
+        this.animPhaseSeconds += dt;
+
+        if (this.strikeRemaining > 0) {
+            this.strikeRemaining = Math.max(0, this.strikeRemaining - dt);
+        }
+        if (this.recoilRemaining > 0) {
+            this.recoilRemaining = Math.max(0, this.recoilRemaining - dt);
+        }
+
+        if (this.animModelHeight === null) {
+            const metrics = measureEntityVerticalMetrics(this.entity, 2.0);
+            this.animModelHeight = metrics.height;
+            this.animPivotToFeetY = metrics.pivotToFeetY;
+        }
+
+        // Snapshot current logical rotation/scale right before overlaying the pose.
+        this.animBaseRotation = this.entity.getLocalRotation().clone();
+        if (!this.animBaseScale) {
+            this.animBaseScale = this.entity.getLocalScale().clone();
+        }
+        const basePos = this.entity.getPosition().clone();
+
+        let clipId: ProceduralAnimClipId;
+        let progress: number;
+        if (this.windupRemaining > 0) {
+            clipId = "attack-windup";
+            progress = this.windupProgress;
+        } else if (this.recoilRemaining > 0) {
+            clipId = "hit-recoil";
+            const dur = PROCEDURAL_ANIM_CLIPS["hit-recoil"].durationSeconds;
+            progress = 1 - this.recoilRemaining / dur;
+        } else if (this.strikeRemaining > 0) {
+            clipId = "attack-strike";
+            const dur = PROCEDURAL_ANIM_CLIPS["attack-strike"].durationSeconds;
+            progress = 1 - this.strikeRemaining / dur;
+        } else if (this.aiConfig.chaseMoveSpeed <= 0 && this.aiConfig.idleMoveSpeed <= 0) {
+            clipId = "immovable-idle";
+            const dur = PROCEDURAL_ANIM_CLIPS["immovable-idle"].durationSeconds;
+            progress = (this.animPhaseSeconds % dur) / dur;
+        } else if (this.movedThisFrame) {
+            const isFast = this.lastMoveSpeed >= Math.max(this.aiConfig.idleMoveSpeed * 1.4, 2.0);
+            clipId = isFast ? "chase" : "walk";
+            const dur = PROCEDURAL_ANIM_CLIPS[clipId].durationSeconds;
+            progress = (this.animPhaseSeconds % dur) / dur;
+        } else {
+            clipId = "idle";
+            const dur = PROCEDURAL_ANIM_CLIPS.idle.durationSeconds;
+            progress = (this.animPhaseSeconds % dur) / dur;
+        }
+
+        this.animCurrentClip = clipId;
+        const pose = evaluateProceduralClip(clipId, progress, this.animModelHeight, this.recoilVariantSign);
+        try {
+            applyProceduralPose(
+                this.entity,
+                {
+                    position: basePos,
+                    rotation: this.animBaseRotation,
+                    scale: this.animBaseScale,
+                    forwardX: this.animForwardX,
+                    forwardZ: this.animForwardZ,
+                },
+                pose,
+            );
+            const appliedPos = this.entity.getPosition();
+            this.appliedAnimOffsetX = appliedPos.x - basePos.x;
+            this.appliedAnimOffsetY = appliedPos.y - basePos.y;
+            this.appliedAnimOffsetZ = appliedPos.z - basePos.z;
+            this.animActive = true;
+        } catch {
+            // Headless-safe.
+        }
     }
 
     public setFacingYawOffsetDegrees(offsetDegrees: number): void {
@@ -243,16 +410,85 @@ export class npc {
         if (this.kill()) {
             return true;
         }
+        if (damage > 0 && this.isAlive()) {
+            this.triggerHitRecoil();
+        }
         return false;
+    }
+
+    private playDeathToppleAndDestroy(sceneApp: any): void {
+        const entity = this.entity;
+        const dur = PROCEDURAL_ANIM_CLIPS["death-topple"].durationSeconds;
+        const basePos = entity.getPosition().clone();
+        const baseRot = (this.animBaseRotation ?? entity.getLocalRotation()).clone();
+        const baseScale = (this.animBaseScale ?? entity.getLocalScale()).clone();
+        const fallbackMetrics = this.animModelHeight === null
+            ? measureEntityVerticalMetrics(entity, 2.0)
+            : { height: this.animModelHeight, pivotToFeetY: this.animPivotToFeetY };
+        const modelHeight = fallbackMetrics.height;
+        const pivotToFeetY = fallbackMetrics.pivotToFeetY;
+        const forwardX = this.animForwardX;
+        const forwardZ = this.animForwardZ;
+        const variantSign = this.id % 2 === 0 ? 1 : -1;
+
+        // Disable physics while toppling so the falling corpse never blocks shots/movement.
+        try {
+            if (entity.collision) entity.collision.enabled = false;
+            if (entity.rigidbody) entity.rigidbody.enabled = false;
+        } catch {
+            // Ignore missing/mock components.
+        }
+
+        let elapsed = 0;
+        let finished = false;
+        let detach = () => {};
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            detach();
+            try {
+                if (!(entity as unknown as { _destroying?: boolean })._destroying) {
+                    entity.destroy();
+                }
+            } catch {
+                // Already destroyed by scene teardown.
+            }
+        };
+
+        detach = bindSceneListener(sceneApp, "update", (dt: number) => {
+            if (finished || (entity as unknown as { _destroying?: boolean })._destroying || !entity.parent) {
+                finish();
+                return;
+            }
+            elapsed += Math.max(0, Math.min(dt, 0.05));
+            const progress = Math.min(1, elapsed / dur);
+            try {
+                const pose = evaluateProceduralClip("death-topple", progress, modelHeight, variantSign, pivotToFeetY);
+                applyProceduralPose(
+                    entity,
+                    { position: basePos, rotation: baseRot, scale: baseScale, forwardX, forwardZ },
+                    pose,
+                );
+            } catch {
+                finish();
+                return;
+            }
+            if (progress >= 1) {
+                finish();
+            }
+        });
     }
 
     public kill(): boolean {
         if (this.health <= 0 && this.aiState !== "dead") {
+            this.restoreBaseTransform();
             this.aiState = "dead";
+            this.animCurrentClip = "death-topple";
             this.clearAttackWindupVisual();
+            let sceneApp: any;
             try {
                 const entityAny = this.entity as unknown as { app?: any; _app?: any };
-                const sceneApp = entityAny?.app ?? entityAny?._app ?? (globalThis as any)?.app;
+                sceneApp = entityAny?.app ?? entityAny?._app ?? (globalThis as any)?.app;
                 if (sceneApp?.root && !this.useBossDeathVfx) {
                     const pos = this.entity.getPosition();
                     spawnDeathBurst(sceneApp, new Vec3(pos.x, pos.y + 0.8, pos.z), { isBoss: false });
@@ -260,12 +496,15 @@ export class npc {
             } catch {
                 // Headless-safe.
             }
-            // Deferred destruction: any code still holding a reference to this
-            // NPC (the update loop iterating `npcs`, hit-scan fallbacks, HUD
-            // handles) gets at least one more frame where the entity is still
-            // valid, instead of immediately reading a destroyed transform.
-            // queueMicrotask keeps the timing tight for tests that check
-            // "the model is gone" synchronously after calling kill().
+
+            // In a live WebGL browser scene, play the short death-topple animation
+            // before destroying the entity. In headless unit tests (no graphicsDevice),
+            // preserve microtask destruction so existing cleanup tests stay exact.
+            if (sceneApp?.root && sceneApp?.graphicsDevice && typeof sceneApp?.on === "function") {
+                this.playDeathToppleAndDestroy(sceneApp);
+                return true;
+            }
+
             queueMicrotask(() => {
                 try {
                     this.entity.destroy();
@@ -331,6 +570,7 @@ export class npc {
                 this.lastAttackTime = currentTimeSeconds;
                 // Target can dodge out of melee reach during the telegraph window.
                 if (distance <= profile.attackRange * 1.35 && onAttack) {
+                    this.triggerAttackStrike();
                     onAttack(this);
                 }
             }
@@ -349,6 +589,7 @@ export class npc {
                 this.startAttackWindup(windupSec);
             } else {
                 this.lastAttackTime = currentTimeSeconds;
+                this.triggerAttackStrike();
                 if (onAttack) {
                     onAttack(this);
                 }
@@ -359,7 +600,7 @@ export class npc {
     private startAttackWindup(durationSeconds: number): void {
         this.windupDuration = durationSeconds;
         this.windupRemaining = durationSeconds;
-        this.windupBaseScale = this.entity.getLocalScale().clone();
+        this.windupProgress = 0;
         this.windupEmissiveReleases = [];
 
         try {
@@ -385,26 +626,13 @@ export class npc {
     }
 
     private updateAttackWindupVisual(progress: number): void {
-        if (!this.windupBaseScale) return;
-        const swell = 1 + Math.max(0, Math.min(1, progress)) * 0.16;
-        this.entity.setLocalScale(
-            this.windupBaseScale.x * swell,
-            this.windupBaseScale.y * swell,
-            this.windupBaseScale.z * swell,
-        );
+        this.windupProgress = Math.max(0, Math.min(1, progress));
     }
 
     private clearAttackWindupVisual(): void {
         this.windupRemaining = 0;
         this.windupDuration = 0;
-        if (this.windupBaseScale) {
-            try {
-                this.entity.setLocalScale(this.windupBaseScale);
-            } catch {
-                // Entity may already be destroyed.
-            }
-            this.windupBaseScale = null;
-        }
+        this.windupProgress = 0;
         if (this.windupEmissiveReleases.length > 0) {
             for (const release of this.windupEmissiveReleases) {
                 release();
@@ -455,6 +683,12 @@ export class npc {
         // Normalize direction so movement speed stays constant regardless of vector length.
         const nx = dirX / magnitude;
         const nz = dirZ / magnitude;
+        this.animForwardX = nx;
+        this.animForwardZ = nz;
+        if (speed > 0.0001) {
+            this.movedThisFrame = true;
+            this.lastMoveSpeed = speed;
+        }
         const currentPos = this.entity.getPosition();
         const nextPos = new Vec3(
             currentPos.x + (nx * speed * deltaTime),

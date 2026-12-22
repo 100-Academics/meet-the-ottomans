@@ -1,6 +1,6 @@
 # Animation preview GIFs
 
-33 animation(s) discovered (33 GIF(s) rebuilt from frames).
+40 animation(s) discovered (40 GIF(s) rebuilt from frames).
 Generated via `npm run anims` (embedded GLB clips + `src/tools/animationRegistry.ts`).
 
 | Slug | Clip | Source | Time span | Frames | GIF | Filmstrip | Notes |
@@ -37,4 +37,11 @@ Generated via `npm run anims` (embedded GLB clips + `src/tools/animationRegistry
 | test-armored-king | Player_Sneak_Root | glb | 0.00–3.33s (3.33s) | 24 | [gif](test-armored-king__player-sneak-root.gif) (337 KB) | [strip](sheets/test-armored-king.png) |  |
 | test-armored-king | run_player_Root | glb | 0.00–1.83s (1.83s) | 18 | [gif](test-armored-king__run-player-root.gif) (251 KB) | [strip](sheets/test-armored-king.png) |  |
 | test-armored-king | WALK_player_Root | glb | 0.00–3.00s (3.00s) | 24 | [gif](test-armored-king__walk-player-root.gif) (358 KB) | [strip](sheets/test-armored-king.png) |  |
-| npc-crusader | Attack windup (npc.ts) | procedural | 0.00–0.40s (0.40s) | 10 | [gif](npc-crusader__attack-windup.gif) (124 KB) | [strip](sheets/npc-crusader.png) | Foe melee telegraph: uniform swell to 1.16x with orange emissive tint (0.4s). |
+| npc-crusader | Idle breathing | procedural | 0.00–2.40s (2.40s) | 24 | [gif](npc-crusader__idle.gif) (373 KB) | [strip](sheets/npc-crusader.png) | Gentle chest breathing squash-stretch and subtle side sway while standing still. |
+| npc-boss-throne | Monolith pulse (immovable) | procedural | 0.00–3.20s (3.20s) | 24 | [gif](npc-boss-throne__immovable-idle.gif) (398 KB) | [strip](sheets/npc-boss-throne.png) | Slow ominous breathing pulse for immovable bosses (e.g. TowerBoss). |
+| npc-crusader | Walk bob & waddle | procedural | 0.00–0.72s (0.72s) | 10 | [gif](npc-crusader__walk.gif) (146 KB) | [strip](sheets/npc-crusader.png) | Two-step stride bob, alternating side roll, mild forward lean, and counter-yaw. |
+| npc-crusader | Chase run | procedural | 0.00–0.44s (0.44s) | 10 | [gif](npc-crusader__chase.gif) (128 KB) | [strip](sheets/npc-crusader.png) | Faster, punchier run cycle with deeper forward lean, stronger stride hop, and squash-stretch. |
+| npc-crusader | Attack windup (npc.ts) | procedural | 0.00–0.40s (0.40s) | 10 | [gif](npc-crusader__attack-windup.gif) (103 KB) | [strip](sheets/npc-crusader.png) | Foe melee telegraph: uniform swell to 1.16x with orange emissive tint (0.4s). |
+| npc-crusader | Attack lunge strike | procedural | 0.00–0.28s (0.28s) | 10 | [gif](npc-crusader__attack-strike.gif) (128 KB) | [strip](sheets/npc-crusader.png) | Snappy forward melee lunge with pitch snap and recovery back to stance. |
+| npc-crusader | Hit recoil | procedural | 0.00–0.22s (0.22s) | 10 | [gif](npc-crusader__hit-recoil.gif) (136 KB) | [strip](sheets/npc-crusader.png) | Sharp backward flinch, alternating side twist, and horizontal squash on damage. |
+| npc-crusader | Death topple | procedural | 0.00–0.55s (0.55s) | 10 | [gif](npc-crusader__death-topple.gif) (107 KB) | [strip](sheets/npc-crusader.png) | Forward fall with small bounce on impact and subtle ground settle. |

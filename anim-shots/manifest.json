@@ -832,6 +832,110 @@
     "description": ""
   },
   {
+    "key": "npc-crusader__idle",
+    "slug": "npc-crusader",
+    "clipSlug": "idle",
+    "clipName": "Idle breathing",
+    "proceduralId": "idle",
+    "source": "procedural",
+    "modelPath": "models/npc/Crusader.glb",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 2.4,
+    "span": 2.4,
+    "frameCount": 24,
+    "frameDelayMs": 100,
+    "description": "Gentle chest breathing squash-stretch and subtle side sway while standing still."
+  },
+  {
+    "key": "npc-boss-throne__immovable-idle",
+    "slug": "npc-boss-throne",
+    "clipSlug": "immovable-idle",
+    "clipName": "Monolith pulse (immovable)",
+    "proceduralId": "immovable-idle",
+    "source": "procedural",
+    "modelPath": "models/npc/boss/throne.glb",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      500,
+      500,
+      500
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 3.2,
+    "span": 3.2,
+    "frameCount": 24,
+    "frameDelayMs": 133,
+    "description": "Slow ominous breathing pulse for immovable bosses (e.g. TowerBoss)."
+  },
+  {
+    "key": "npc-crusader__walk",
+    "slug": "npc-crusader",
+    "clipSlug": "walk",
+    "clipName": "Walk bob & waddle",
+    "proceduralId": "walk",
+    "source": "procedural",
+    "modelPath": "models/npc/Crusader.glb",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 0.72,
+    "span": 0.72,
+    "frameCount": 10,
+    "frameDelayMs": 72,
+    "description": "Two-step stride bob, alternating side roll, mild forward lean, and counter-yaw."
+  },
+  {
+    "key": "npc-crusader__chase",
+    "slug": "npc-crusader",
+    "clipSlug": "chase",
+    "clipName": "Chase run",
+    "proceduralId": "chase",
+    "source": "procedural",
+    "modelPath": "models/npc/Crusader.glb",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 0.44,
+    "span": 0.44,
+    "frameCount": 10,
+    "frameDelayMs": 60,
+    "description": "Faster, punchier run cycle with deeper forward lean, stronger stride hop, and squash-stretch."
+  },
+  {
     "key": "npc-crusader__attack-windup",
     "slug": "npc-crusader",
     "clipSlug": "attack-windup",
@@ -855,6 +959,84 @@
     "span": 0.4,
     "frameCount": 10,
     "frameDelayMs": 60,
-    "description": "Foe melee telegraph: uniform swell to 1.16x with orange emissive tint (0.4s)."
+    "description": "Foe melee telegraph: coil backward with 1.16x swell and orange emissive tint (0.4s)."
+  },
+  {
+    "key": "npc-crusader__attack-strike",
+    "slug": "npc-crusader",
+    "clipSlug": "attack-strike",
+    "clipName": "Attack lunge strike",
+    "proceduralId": "attack-strike",
+    "source": "procedural",
+    "modelPath": "models/npc/Crusader.glb",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 0.28,
+    "span": 0.28,
+    "frameCount": 10,
+    "frameDelayMs": 60,
+    "description": "Snappy forward melee lunge with pitch snap and recovery back to stance."
+  },
+  {
+    "key": "npc-crusader__hit-recoil",
+    "slug": "npc-crusader",
+    "clipSlug": "hit-recoil",
+    "clipName": "Hit recoil",
+    "proceduralId": "hit-recoil",
+    "source": "procedural",
+    "modelPath": "models/npc/Crusader.glb",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 0.22,
+    "span": 0.22,
+    "frameCount": 10,
+    "frameDelayMs": 60,
+    "description": "Sharp backward flinch, alternating side twist, and horizontal squash on damage."
+  },
+  {
+    "key": "npc-crusader__death-topple",
+    "slug": "npc-crusader",
+    "clipSlug": "death-topple",
+    "clipName": "Death topple",
+    "proceduralId": "death-topple",
+    "source": "procedural",
+    "modelPath": "models/npc/Crusader.glb",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 0.55,
+    "span": 0.55,
+    "frameCount": 10,
+    "frameDelayMs": 60,
+    "description": "Forward fall with small bounce on impact and ground settle (handles feet- or waist-origin pivots)."
   }
 ]

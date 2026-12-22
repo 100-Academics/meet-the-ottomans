@@ -1,8 +1,218 @@
 [
   {
+    "key": "npc-boss-dragon-king__qishilong-attack01",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-attack01",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-attack02",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-attack02",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-cg3-sc01-c03-dh",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-cg3-sc01-c03-dh",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-die",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-die",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-down",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-down",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-down01",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-down01",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-down-dz",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-down-dz",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-fly2",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-fly2",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-sc01c11-b-cg3-dh",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-sc01c11-b-cg3-dh",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill02",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill02",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill05",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill05",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill06",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill06",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill06-dz",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill06-dz",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill07",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill07",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill08",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill08",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill09",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill09",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill10",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill10",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill10-dz",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill10-dz",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill11",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill11",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-stand",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-stand",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-taitou-02-12-dh",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-taitou-02-12-dh",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-turnleft",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-turnleft",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-turnright",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-turnright",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-up",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-up",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-up01",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-up01",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-up-dz",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-up-dz",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-walk",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-walk",
+    "status": "skipped"
+  },
+  {
     "key": "npc-boss-throne__take-001",
     "slug": "npc-boss-throne",
     "clipSlug": "take-001",
+    "status": "skipped"
+  },
+  {
+    "key": "test-armored-king__fightidle-root",
+    "slug": "test-armored-king",
+    "clipSlug": "fightidle-root",
+    "status": "skipped"
+  },
+  {
+    "key": "test-armored-king__player-sneak-root",
+    "slug": "test-armored-king",
+    "clipSlug": "player-sneak-root",
+    "status": "skipped"
+  },
+  {
+    "key": "test-armored-king__run-player-root",
+    "slug": "test-armored-king",
+    "clipSlug": "run-player-root",
+    "status": "skipped"
+  },
+  {
+    "key": "test-armored-king__walk-player-root",
+    "slug": "test-armored-king",
+    "clipSlug": "walk-player-root",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-crusader__idle",
+    "slug": "npc-crusader",
+    "clipSlug": "idle",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-boss-throne__immovable-idle",
+    "slug": "npc-boss-throne",
+    "clipSlug": "immovable-idle",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-crusader__walk",
+    "slug": "npc-crusader",
+    "clipSlug": "walk",
+    "status": "skipped"
+  },
+  {
+    "key": "npc-crusader__chase",
+    "slug": "npc-crusader",
+    "clipSlug": "chase",
     "status": "skipped"
   },
   {
@@ -12,220 +222,22 @@
     "status": "skipped"
   },
   {
-    "key": "npc-boss-dragon-king__qishilong-attack01",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-attack01",
-    "status": "ok",
-    "frames": 24
+    "key": "npc-crusader__attack-strike",
+    "slug": "npc-crusader",
+    "clipSlug": "attack-strike",
+    "status": "skipped"
   },
   {
-    "key": "npc-boss-dragon-king__qishilong-attack02",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-attack02",
-    "status": "ok",
-    "frames": 24
+    "key": "npc-crusader__hit-recoil",
+    "slug": "npc-crusader",
+    "clipSlug": "hit-recoil",
+    "status": "skipped"
   },
   {
-    "key": "npc-boss-dragon-king__qishilong-cg3-sc01-c03-dh",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-cg3-sc01-c03-dh",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-die",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-die",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-down",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-down",
-    "status": "ok",
-    "frames": 18
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-down01",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-down01",
-    "status": "ok",
-    "frames": 18
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-down-dz",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-down-dz",
-    "status": "ok",
-    "frames": 18
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-fly2",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-fly2",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-sc01c11-b-cg3-dh",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-sc01c11-b-cg3-dh",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill02",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill02",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill05",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill05",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill06",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill06",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill06-dz",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill06-dz",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill07",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill07",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill08",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill08",
-    "status": "ok",
-    "frames": 17
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill09",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill09",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill10",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill10",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill10-dz",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill10-dz",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-skill11",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-skill11",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-stand",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-stand",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-taitou-02-12-dh",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-taitou-02-12-dh",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-turnleft",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-turnleft",
+    "key": "npc-crusader__death-topple",
+    "slug": "npc-crusader",
+    "clipSlug": "death-topple",
     "status": "ok",
     "frames": 10
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-turnright",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-turnright",
-    "status": "ok",
-    "frames": 10
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-up",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-up",
-    "status": "ok",
-    "frames": 15
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-up01",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-up01",
-    "status": "ok",
-    "frames": 15
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-up-dz",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-up-dz",
-    "status": "ok",
-    "frames": 15
-  },
-  {
-    "key": "npc-boss-dragon-king__qishilong-walk",
-    "slug": "npc-boss-dragon-king",
-    "clipSlug": "qishilong-walk",
-    "status": "ok",
-    "frames": 17
-  },
-  {
-    "key": "test-armored-king__fightidle-root",
-    "slug": "test-armored-king",
-    "clipSlug": "fightidle-root",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "test-armored-king__player-sneak-root",
-    "slug": "test-armored-king",
-    "clipSlug": "player-sneak-root",
-    "status": "ok",
-    "frames": 24
-  },
-  {
-    "key": "test-armored-king__run-player-root",
-    "slug": "test-armored-king",
-    "clipSlug": "run-player-root",
-    "status": "ok",
-    "frames": 18
-  },
-  {
-    "key": "test-armored-king__walk-player-root",
-    "slug": "test-armored-king",
-    "clipSlug": "walk-player-root",
-    "status": "ok",
-    "frames": 24
   }
 ]

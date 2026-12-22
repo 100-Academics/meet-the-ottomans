@@ -1015,8 +1015,19 @@ export function bindNpcCombatLoop(
             if (!currentNpc.isAlive()) {
                 continue;
             }
+            // Strip last frame's procedural visual offset before AI, collisions, and ground probes.
+            currentNpc.restoreBaseTransform();
             npcPreviousPositions.set(currentNpc, currentNpc.getEntity().getPosition().clone());
         }
+
+        const onNpcAttackWithAnim = (attacker: npc, target: npc, damage: number) => {
+            attacker.triggerAttackStrike();
+            options.onNpcAttack?.(attacker, target, damage);
+        };
+        const onPlayerAttackWithAnim = (attacker: npc, damage: number) => {
+            attacker.triggerAttackStrike();
+            options.onPlayerAttack?.(attacker, damage);
+        };
 
         syncBattleStatus(battleStatus?.getCameraEntity?.() ?? playerEntity);
         updateEnemyCompass(playerEntity, npcs);
@@ -1029,9 +1040,9 @@ export function bindNpcCombatLoop(
                 deltaTime,
                 nowSeconds,
                 npcs,
-                options.onNpcAttack,
+                options.onNpcAttack ? onNpcAttackWithAnim : undefined,
                 playerEntity,
-                options.onPlayerAttack
+                options.onPlayerAttack ? onPlayerAttackWithAnim : undefined
             );
         }
 
@@ -1243,6 +1254,14 @@ export function bindNpcCombatLoop(
                 currentNpc.getEntity().setPosition(groundedPosition);
                 npcLastValidPositions.set(currentNpc, groundedPosition.clone());
             }
+        }
+
+        // Apply orientation-agnostic procedural animation pose last, on top of pure base transforms.
+        for (const currentNpc of npcs) {
+            if (!currentNpc.isAlive()) {
+                continue;
+            }
+            currentNpc.updateProceduralAnimation(deltaTime);
         }
     };
 
