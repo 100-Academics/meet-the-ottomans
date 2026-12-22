@@ -1,5 +1,6 @@
 import { AppBase, Color, Entity, LAYERID_IMMEDIATE, OutlineRenderer, Vec3 } from "playcanvas";
 import { loadModel, type LoadModelOptions, type Model } from "../../util/loadModel";
+import { attachSplitModelAnimation } from "../../util/splitModelAnimation";
 import { npc } from "./npc";
 import { Mongol } from "./troops/mongol";
 import { Mamluk } from "./troops/Mamluk";
@@ -452,6 +453,13 @@ export async function spawnSceneNpcs(
 	} else if (spawn.type === "frenchSoldierOld") {
       console.log(`Spawning Old French Soldier NPC with ID ${spawn.id} at (${spawn.x}, ${spawn.z})`);
       const oldFrenchSoldier = new OldFrenchSoldier(spawn.id, npcModel.modelEntity);
+      // Pilot: split-chunk model gets a walk animation via node transforms
+      // (no-op for regular single-mesh models).
+      try {
+        attachSplitModelAnimation(npcModel.modelEntity);
+      } catch (error) {
+        console.warn(`Split-model animation attach failed for spawn ${spawn.id}`, error);
+      }
       oldFrenchSoldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
       oldFrenchSoldier.setHitboxRadius(hitboxRadius);
       applyMaxHealthOverride(oldFrenchSoldier, spawn.maxHealth);
