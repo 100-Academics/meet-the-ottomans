@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Model Viewer</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #21252f; overflow: hidden; font-family: monospace; }
+      #application-canvas { width: 100vw; height: 100vh; display: block; }
+      #label {
+        position: fixed; left: 12px; top: 12px; z-index: 10;
+        color: #f2f2f2; background: rgba(0, 0, 0, 0.72);
+        padding: 10px 12px; white-space: pre; font-size: 13px; line-height: 1.45;
+        border: 1px solid #666; max-width: 92vw;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="application-canvas"></canvas>
+    <div id="label">loading…</div>
+    <script type="module" src="/src/tools/modelViewer.ts"></script>
+  </body>
+</html>
