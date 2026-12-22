@@ -720,6 +720,7 @@ export class GeorgeWashington extends Boss {
 
     private createEffectMaterial(emissiveColor: Color, diffuseColor: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
         const mat = new StandardMaterial();
+        mat.useLighting = false;
         mat.emissive = emissiveColor;
         mat.emissiveIntensity = emissiveIntensity;
         mat.diffuse = diffuseColor;

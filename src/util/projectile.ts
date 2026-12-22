@@ -1,5 +1,6 @@
-import { AppBase, Entity, Vec3 } from 'playcanvas';
+import { AppBase, Entity, StandardMaterial, Vec3 } from 'playcanvas';
 import { registerSceneCleanup } from './sceneCleanup';
+import { createVfxMaterial, spawnImpactBurst, spawnMuzzleFlash } from './vfx';
 
 /**
  * Shared straight/gravity-arced projectile flight for the player bow and
@@ -46,6 +47,16 @@ export interface SpawnProjectileOptions {
   /** Tracer render type: 'cylinder' for arrows, 'box' for bullets. */
   tracerType?: 'cylinder' | 'box';
   tracerScale?: [number, number, number];
+  /** Glowing emissive RGB color for the projectile tracer (0..1). */
+  color?: [number, number, number];
+  /** Emissive intensity for the projectile tracer. */
+  emissiveIntensity?: number;
+  /** Spawn a crisp muzzle flash burst at `origin` when the projectile fires. */
+  muzzleFlash?: boolean;
+  /** Color of impact sparks on hit/wall collision. */
+  impactColor?: [number, number, number];
+  /** Optional arrow fletching / glow tip for arrows. */
+  arrowFletching?: boolean;
   tickMs?: number;
 }
 
@@ -94,11 +105,55 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
   projectile.setPosition(opts.origin.clone());
   projectile.lookAt(opts.origin.clone().add(velocity));
 
+  const isArrow = (opts.tracerType ?? 'box') === 'cylinder';
+  const tracerColor = opts.color ?? (isArrow ? [1.0, 0.84, 0.42] : [1.0, 0.58, 0.18]);
+  const tracerMat: StandardMaterial | undefined = (() => {
+    try {
+      return createVfxMaterial(tracerColor, {
+        emissiveIntensity: opts.emissiveIntensity ?? (isArrow ? 2.6 : 4.2),
+        opacity: 0.96,
+      });
+    } catch {
+      return undefined;
+    }
+  })();
+
   const tracer = new Entity(`${opts.name} tracer`);
-  tracer.addComponent('render', { type: opts.tracerType ?? 'box' } as any);
+  tracer.addComponent('render', { type: opts.tracerType ?? 'box', ...(tracerMat ? { material: tracerMat } : {}) } as any);
   tracer.setLocalScale(tx, ty, tz);
   projectile.addChild(tracer);
+
+  let tipMat: StandardMaterial | undefined;
+  if (isArrow || opts.arrowFletching) {
+    try {
+      tipMat = createVfxMaterial([1.0, 0.95, 0.72], { emissiveIntensity: 3.4, opacity: 0.95 });
+      const head = new Entity(`${opts.name} head`);
+      head.addComponent('render', { type: 'cone', material: tipMat } as any);
+      head.setLocalPosition(0, 0, -tz * 0.55);
+      head.setLocalEulerAngles(-90, 0, 0);
+      head.setLocalScale(tx * 2.8, tz * 0.25, ty * 2.8);
+      projectile.addChild(head);
+
+      const fletch = new Entity(`${opts.name} fletch`);
+      fletch.addComponent('render', { type: 'box', material: tracerMat ?? tipMat } as any);
+      fletch.setLocalPosition(0, 0, tz * 0.45);
+      fletch.setLocalScale(tx * 5.2, ty * 0.7, tz * 0.22);
+      projectile.addChild(fletch);
+    } catch {
+      // Headless mock safe.
+    }
+  }
+
   app.root.addChild(projectile);
+
+  if (opts.muzzleFlash) {
+    spawnMuzzleFlash(app, opts.origin, velocity, {
+      color: tracerColor,
+      scale: isArrow ? 0.55 : 0.75,
+      smokeCount: isArrow ? 1 : 2,
+      durationSeconds: isArrow ? 0.16 : 0.22,
+    });
+  }
 
   const rigidbodySystem = (app.systems as any)?.rigidbody as {
     raycastFirst?: (start: Vec3, end: Vec3) => { entity?: Entity | null; point?: Vec3 } | null;
@@ -118,6 +173,12 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
       projectile.destroy();
     } catch {
       // Already destroyed by scene teardown.
+    }
+    try {
+      tracerMat?.destroy?.();
+      tipMat?.destroy?.();
+    } catch {
+      // Already destroyed.
     }
   };
 
@@ -153,14 +214,27 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
     if (rigidbodySystem && typeof rigidbodySystem.raycastFirst === 'function') {
       const hit = rigidbodySystem.raycastFirst(prevPos, newPos);
       if (hit?.entity) {
+        const hitPos = hit.point ?? newPos;
         const target = findTargetForHit(hit.entity, opts.targets);
         if (target) {
+          spawnImpactBurst(app, hitPos, {
+            color: opts.impactColor ?? tracerColor,
+            scale: isArrow ? 0.85 : 0.75,
+            sparkCount: 6,
+          });
           target.onHit?.();
           destroy();
           return;
         }
         const ignored = (opts.ignoreEntities ?? []).some((e) => isEntityOrDescendantOf(hit.entity ?? null, e));
         if (!ignored) {
+          spawnImpactBurst(app, hitPos, {
+            color: [0.95, 0.88, 0.72],
+            secondaryColor: [0.7, 0.65, 0.58],
+            scale: 0.55,
+            sparkCount: 4,
+            durationSeconds: 0.24,
+          });
           destroy();
           return;
         }
@@ -175,6 +249,11 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
       const dy = targetPos.y - newPos.y;
       const dz = targetPos.z - newPos.z;
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) <= Math.max(1.0, target.hitRadius ?? 1.0)) {
+        spawnImpactBurst(app, newPos, {
+          color: opts.impactColor ?? tracerColor,
+          scale: isArrow ? 0.85 : 0.75,
+          sparkCount: 6,
+        });
         target.onHit?.();
         destroy();
         return;

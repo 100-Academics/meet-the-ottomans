@@ -36,6 +36,7 @@ import { Weapon } from './weapon/weapon';
 import { registerSceneCleanup } from '../util/sceneCleanup';
 import { isGameplayPaused } from '../util/pointerLock';
 import { playDash } from '../util/soundEffects';
+import { flashScreenVfx, spawnDustRing } from '../util/vfx';
 
 const SENSITIVITY_STORAGE_KEY = 'ottomans-mouse-sensitivity';
 
@@ -879,6 +880,17 @@ export class FirstPersonCamera extends ScriptType {
         this.slideActive = true;
         this.slideSpeedCurrent = this.slideSpeed;
         this.slideTimeRemaining = this.slideDuration;
+        flashScreenVfx('slide', 260);
+        try {
+            const p = this.entity.getPosition();
+            spawnDustRing(this.app, new Vec3(p.x, p.y - this.playerHeight + 0.15, p.z), {
+                color: [0.9, 0.85, 0.72],
+                scale: 0.95,
+                durationSeconds: 0.28,
+            });
+        } catch {
+            // Headless-safe.
+        }
     }
 
     private stopSlide(): void {
@@ -1081,6 +1093,16 @@ export class FirstPersonCamera extends ScriptType {
                 } else if (this.airJumpsRemaining > 0) {
                     this.velocity.y = this.jumpPower;
                     this.airJumpsRemaining -= 1;
+                    flashScreenVfx('doubleJump', 220);
+                    try {
+                        spawnDustRing(this.app, new Vec3(pos.x, pos.y - this.playerHeight * 0.75, pos.z), {
+                            color: [0.75, 0.92, 1.0],
+                            scale: 0.9,
+                            durationSeconds: 0.28,
+                        });
+                    } catch {
+                        // Headless-safe.
+                    }
                 }
             }
         }
@@ -1115,6 +1137,16 @@ export class FirstPersonCamera extends ScriptType {
                 this.dashStrikeWindowRemaining = 0.35;
                 this.dashRechargeTimer = 0;
                 playDash();
+                flashScreenVfx('dash', 240);
+                try {
+                    spawnDustRing(this.app, new Vec3(pos.x, pos.y - this.playerHeight * 0.65, pos.z), {
+                        color: [0.42, 0.85, 1.0],
+                        scale: 1.25,
+                        durationSeconds: 0.3,
+                    });
+                } catch {
+                    // Headless-safe.
+                }
             }
         }
 

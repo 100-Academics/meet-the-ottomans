@@ -1,6 +1,8 @@
 import { AppBase, Entity, Vec3 } from "playcanvas";
 import { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { spawnProjectile } from "../../../util/projectile";
+import { spawnSwordSlashArc } from "../../../util/vfx";
 
 export class Mongol extends npc {
     protected circleRadius: number = 5;
@@ -221,7 +223,7 @@ export class Mongol extends npc {
         return undefined;
     }
 
-    // Spawn a simple kinematic projectile that travels toward `targetEntity` and notifies via `onPlayerAttack` when it hits.
+    // Spawn a glowing arrow projectile using the shared occlusion- and cleanup-safe flight helper.
     protected fireProjectileAt(targetEntity: Entity, damage: number, speed: number = 25, onPlayerAttack?: (attacker: npc, damage: number) => void): void {
         const sceneApp = this.resolveSceneApp(targetEntity);
         if (!sceneApp?.root) {
@@ -230,108 +232,56 @@ export class Mongol extends npc {
 
         const origin = this.getEntity().getPosition().clone();
         const targetPos = targetEntity.getPosition().clone();
-
         const dir = targetPos.clone().sub(origin);
-        const distance = Math.sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+        const distance = dir.length();
         if (distance <= 0.001) return;
-        dir.normalize();
 
-        const projectile = new Entity('mongol arrow');
-        projectile.setPosition(origin);
-        projectile.lookAt(origin.clone().add(dir));
-
-        const tracer = new Entity('mongol arrow tracer');
-        tracer.addComponent('render', { type: 'cylinder' } as any);
-        tracer.setLocalScale(0.04, 0.04, 0.9);
-        projectile.addChild(tracer);
-        sceneApp.root.addChild(projectile);
-
-        let travelled = 0;
-        const maxLife = Math.max(3, distance / speed + 1);
-        const tickMs = 16;
-
-        const interval = window.setInterval(() => {
-            const dt = tickMs / 1000;
-            const move = speed * dt;
-            travelled += move;
-            const newPos = origin.clone().add(dir.clone().mulScalar(travelled));
-            projectile.setPosition(newPos);
-
-            // Recalculate target position (player may move)
-            const currentTargetPos = targetEntity.getPosition();
-            const dx = currentTargetPos.x - newPos.x;
-            const dy = currentTargetPos.y - newPos.y;
-            const dz = currentTargetPos.z - newPos.z;
-            const distToTarget = Math.sqrt((dx * dx) + (dy * dy) + (dz * dz));
-
-            // Simple hit test: if projectile is within hit radius, notify and destroy.
-            const hitRadius = Math.max(1.5, (targetEntity.collision?.radius as number) ?? 1.5);
-            if (distToTarget <= hitRadius) {
-                if (onPlayerAttack) {
-                    onPlayerAttack(this, damage);
-                }
-                projectile.destroy();
-                window.clearInterval(interval);
-                return;
-            }
-
-            // Lifespan check
-            if (travelled >= (distance + 4) || (projectile && !projectile.parent)) {
-                // remove after exceeding range or if parentless
-                try { projectile.destroy(); } catch (e) {}
-                window.clearInterval(interval);
-                return;
-            }
-        }, tickMs);
-
-        // Ensure projectile cleanup after maxLife seconds
-        window.setTimeout(() => {
-            try { projectile.destroy(); } catch (e) {}
-            window.clearInterval(interval);
-        }, maxLife * 1000);
+        spawnProjectile(sceneApp, {
+            name: 'mongol arrow',
+            origin,
+            direction: dir,
+            speed,
+            maxRange: Math.max(8, distance + 12),
+            gravity: 6,
+            targets: [{
+                entity: targetEntity,
+                hitRadius: Math.max(1.5, (targetEntity.collision?.radius as number) ?? 1.5),
+                onHit: () => {
+                    if (onPlayerAttack) onPlayerAttack(this, damage);
+                },
+            }],
+            ignoreEntities: [this.getEntity()],
+            tracerType: 'cylinder',
+            tracerScale: [0.04, 0.04, 0.95],
+            color: [1.0, 0.65, 0.25],
+            emissiveIntensity: 2.8,
+            arrowFletching: true,
+            muzzleFlash: true,
+        });
     }
 
-    // Melee attack option — creates a visible slow arcing weapon strike toward target.
+    // Melee attack option — creates a glowing curved strike arc toward target.
     // Note: this method is intentionally not called anywhere by default.
-    protected performMeleeArcAttack(targetEntity: Entity, damage: number, durationSeconds: number = 0.9, arcHeight: number = 2.0, onHit?: (attacker: npc, target: Entity, damage: number) => void): void {
+    protected performMeleeArcAttack(targetEntity: Entity, damage: number, durationSeconds: number = 0.35, _arcHeight: number = 2.0, onHit?: (attacker: npc, target: Entity, damage: number) => void): void {
         const sceneApp = this.resolveSceneApp(targetEntity);
         if (!sceneApp?.root) return;
 
         const origin = this.getEntity().getPosition().clone();
         const targetStart = targetEntity.getPosition().clone();
         const dir = targetStart.clone().sub(origin);
-        const flatDist = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
-        if (flatDist <= 0.001) return;
+        dir.y = 0;
+        if (dir.lengthSq() <= 0.0001) return;
         dir.normalize();
 
-        const arcEntity = new Entity('mongol melee arc');
-        arcEntity.setPosition(origin);
-
-        const visual = new Entity('melee visual');
-        visual.addComponent('render', { type: 'sphere' } as any);
-        visual.setLocalScale(0.5, 0.5, 0.5);
-        arcEntity.addChild(visual);
-        sceneApp.root.addChild(arcEntity);
-
-        const startTime = Date.now();
-        const tickMs = 16;
-        const interval = window.setInterval(() => {
-            const elapsed = (Date.now() - startTime) / 1000;
-            const t = Math.min(1, elapsed / durationSeconds);
-
-            // Horizontal interpolation
-            const horiz = new Vec3().lerp(origin, targetStart, t);
-            // Vertical arc (slow): sin curve for smooth rise/fall
-            const y = origin.y + (Math.sin(Math.PI * t) * arcHeight);
-            arcEntity.setPosition(horiz.x, y, horiz.z);
-
-            if (t >= 1) {
-                // On hit callback (optional)
-                if (onHit) onHit(this, targetEntity, damage);
-                try { arcEntity.destroy(); } catch (e) {}
-                window.clearInterval(interval);
-            }
-        }, tickMs);
+        spawnSwordSlashArc(sceneApp, origin, dir, {
+            color: [1.0, 0.85, 0.38],
+            accentColor: [0.95, 0.38, 0.14],
+            radius: 3.5,
+            durationSeconds,
+        });
+        window.setTimeout(() => {
+            if (onHit) onHit(this, targetEntity, damage);
+        }, Math.round(durationSeconds * 1000));
     }
 
     protected initFalseRetreat(playerPos: Vec3, playerEntity: Entity, myPos: Vec3, averageHealth: number): boolean {

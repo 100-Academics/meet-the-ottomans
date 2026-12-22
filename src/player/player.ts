@@ -23,6 +23,7 @@ import {
     playPlayerHurt,
     playSwordSwing,
 } from '../util/soundEffects';
+import { flashScreenVfx, spawnImpactBurst, spawnSwordSlashArc } from '../util/vfx';
 
 /**
  * Player — the first-person player character.
@@ -134,6 +135,7 @@ export class Player{
         const restored = this.health - before;
         if (restored > 0) {
             playHeal();
+            flashScreenVfx('heal', 380);
             spawnFloatingCombatText(`+${restored} HP`, 'heal');
         }
         return restored;
@@ -275,6 +277,7 @@ export class Player{
         } else if (slot === 4) {
             this.equippedWeapon = this.oldGunWeapon;
         }
+        flashScreenVfx('weaponSwap', 180);
         console.log(`Equipped ${this.equippedWeapon.getName()}`);
     }
 
@@ -344,6 +347,17 @@ export class Player{
         flashNpcHit(hit.getEntity());
         flashCrosshairHit(killed || isBonus);
         playHitConfirm(killed || isBonus);
+        try {
+            const hitPos = hit.getEntity().getPosition();
+            spawnImpactBurst(this.app, new Vec3(hitPos.x, hitPos.y + 1.0, hitPos.z), {
+                color: killed ? [1.0, 0.25, 0.18] : isBonus ? [1.0, 0.88, 0.25] : [1.0, 0.72, 0.3],
+                secondaryColor: killed ? [1.0, 0.65, 0.2] : [1.0, 0.35, 0.12],
+                scale: killed ? 1.35 : isBonus ? 1.25 : 0.9,
+                sparkCount: killed ? 10 : isBonus ? 9 : 6,
+            });
+        } catch {
+            // Headless-safe.
+        }
         spawnFloatingCombatText(
             isBonus ? `-${damage}!` : `-${damage}`,
             isBonus ? 'bonus' : 'damage',
@@ -421,6 +435,14 @@ export class Player{
         }
         playSwordSwing();
         triggerWeaponViewmodelAction('swing');
+        const isDashStrike = !!this.cameraController?.isDashStrikeActive?.();
+        spawnSwordSlashArc(this.app, this.cameraEntity.getPosition(), this.cameraEntity.forward, {
+            color: isDashStrike ? [1.0, 0.95, 0.62] : [0.95, 0.96, 1.0],
+            accentColor: isDashStrike ? [1.0, 0.28, 0.12] : [1.0, 0.62, 0.2],
+            radius: Math.min(4.8, this.equippedWeapon.getRange() * 0.75),
+            arcDegrees: isDashStrike ? 130 : 105,
+            heavy: isDashStrike,
+        });
 
         const candidates = foes && foes.length > 0 ? foes : (target ? [target] : []);
         const cleaveTargets = Weapon.getMeleeCleaveTargets(
@@ -440,7 +462,6 @@ export class Player{
             return;
         }
 
-        const isDashStrike = !!this.cameraController?.isDashStrikeActive?.();
         const damage = Math.round(this.getDamageAmount() * (isDashStrike ? DASH_STRIKE_MULTIPLIER : 1));
         const playerPos = this.cameraEntity.getPosition();
 

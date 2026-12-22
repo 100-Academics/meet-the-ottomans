@@ -2,6 +2,7 @@ import { AppBase, Entity } from "playcanvas";
 import { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { Sword } from "../../../player/weapon/sword";
+import { spawnSwordSlashArc } from "../../../util/vfx";
 
 export class Templar extends npc {
     private readonly sword = new Sword(4, 18);
@@ -80,31 +81,13 @@ export class Templar extends npc {
         }
         dir.normalize();
 
-        const arcRadius = Math.max(0.5, range);
-        const segmentCount = Math.min(20, Math.max(10, Math.round(arcRadius * 4)));
-        const segmentScale = Math.max(0.08, arcRadius * 0.04);
-        const baseAngle = Math.atan2(dir.x, dir.z);
-        const halfArcRad = (this.arcDegrees * Math.PI / 180) * 0.5;
-        const arcHeight = origin.y + Math.max(0.6, this.getHitboxRadius() * 0.7);
-
-        const arcRoot = new Entity("templar sword arc");
-        sceneApp.root.addChild(arcRoot);
-
-        for (let i = 0; i < segmentCount; i++) {
-            const t = segmentCount === 1 ? 0.5 : i / (segmentCount - 1);
-            const angle = baseAngle - halfArcRad + (t * halfArcRad * 2);
-            const x = origin.x + (arcRadius * Math.sin(angle));
-            const z = origin.z + (arcRadius * Math.cos(angle));
-
-            const segment = new Entity("templar sword arc segment");
-            segment.addComponent("render", { type: "sphere" } as any);
-            segment.setLocalScale(segmentScale, segmentScale, segmentScale);
-            segment.setPosition(x, arcHeight, z);
-            arcRoot.addChild(segment);
-        }
-
-        window.setTimeout(() => {
-            try { arcRoot.destroy(); } catch (e) {}
-        }, this.arcLifetimeMs);
+        spawnSwordSlashArc(sceneApp, origin, dir, {
+            color: [0.82, 0.92, 1.0],
+            accentColor: [0.32, 0.62, 1.0],
+            radius: Math.max(1.2, range),
+            arcDegrees: this.arcDegrees,
+            durationSeconds: this.arcLifetimeMs / 1000,
+            heightOffset: Math.max(0.6, this.getHitboxRadius() * 0.7),
+        });
     }
 }

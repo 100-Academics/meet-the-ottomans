@@ -232,7 +232,10 @@ export class KoreanSoldier extends npc {
             }],
             ignoreEntities: [this.getEntity()],
             tracerType: 'box',
-            tracerScale: [0.06, 0.06, 0.6],
+            tracerScale: [0.07, 0.07, 0.85],
+            color: [1.0, 0.42, 0.22],
+            emissiveIntensity: 4.0,
+            muzzleFlash: true,
         });
     }
 }

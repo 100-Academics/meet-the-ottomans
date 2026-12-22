@@ -1,6 +1,7 @@
-import { AppBase, Entity, Vec3, StandardMaterial, BLEND_ADDITIVE, CULLFACE_NONE, Color } from "playcanvas";
+import { AppBase, Entity, Vec3 } from "playcanvas";
 import { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { spawnBeamStrike, spawnDustRing } from "../../../util/vfx";
 
 export class PolishHussar extends npc {
 	private chargeSpeed = PLAYER_MOVE_SPEED * 2.5;
@@ -19,12 +20,6 @@ export class PolishHussar extends npc {
 	private chargeEndTime = 0;
 	private nextChargeAtSeconds = 0;
 	private nextMeleeAtSeconds = 0;
-
-	private readonly rayBeamMaterial = this.createEffectMaterial(
-		new Color(0.2, 0.6, 1.0), new Color(0.3, 0.7, 1.0), 4.0, 0.9
-	);
-
-	private readonly activeEffects = new Set<Entity>();
 
 	constructor(id: number, modelEntity: Entity = new Entity("polishHussar")) {
 		super(id, 'foe', 100, modelEntity);
@@ -121,44 +116,18 @@ export class PolishHussar extends npc {
 
 		const myPos = this.getEntity().getPosition();
 		const targetPos = target.getPosition();
-		const dir = new Vec3(targetPos.x - myPos.x, 0, targetPos.z - myPos.z).normalize();
-
-		const rayBeam = new Entity("polish-hussar-ray-beam");
-		rayBeam.addComponent("render", { type: "box", material: this.rayBeamMaterial });
-		
-		const distance = Math.sqrt((targetPos.x - myPos.x) ** 2 + (targetPos.z - myPos.z) ** 2);
-		rayBeam.setLocalScale(0.3, 0.3, distance);
-		
-		const midPoint = new Vec3(
-			myPos.x + dir.x * (distance / 2),
-			myPos.y + 1.5,
-			myPos.z + dir.z * (distance / 2)
-		);
-		rayBeam.setPosition(midPoint);
-		
-		const yaw = Math.atan2(dir.x, dir.z) * (180 / Math.PI);
-		rayBeam.setLocalEulerAngles(0, yaw, 0);
-		
-		sceneApp.root.addChild(rayBeam);
-		this.activeEffects.add(rayBeam);
-
-		const startMs = Date.now();
-		const durationMs = 400;
-		const tick = () => {
-			const elapsed = Date.now() - startMs;
-			if (elapsed >= durationMs || !rayBeam.parent) {
-				this.destroyEffect(rayBeam);
-				return;
-			}
-			const t = elapsed / durationMs;
-			const mat = rayBeam.render?.meshInstances?.[0]?.material as StandardMaterial | undefined;
-			if (mat) {
-				mat.opacity = 0.9 * (1 - t);
-				mat.update();
-			}
-			requestAnimationFrame(tick);
-		};
-		requestAnimationFrame(tick);
+		const from = new Vec3(myPos.x, myPos.y + 1.5, myPos.z);
+		const to = new Vec3(targetPos.x, myPos.y + 1.5, targetPos.z);
+		spawnBeamStrike(sceneApp, from, to, {
+			color: [0.3, 0.72, 1.0],
+			width: 0.34,
+			durationSeconds: 0.42,
+		});
+		spawnDustRing(sceneApp, new Vec3(myPos.x, myPos.y + 0.2, myPos.z), {
+			color: [0.55, 0.85, 1.0],
+			scale: 1.5,
+			durationSeconds: 0.4,
+		});
 	}
 
 	private getFlatDistanceTo(target: Entity): number {
@@ -179,25 +148,5 @@ export class PolishHussar extends npc {
 		const globalApp = (globalThis as any)?.app as AppBase | undefined;
 		if (globalApp?.root) return globalApp;
 		return undefined;
-	}
-
-	private createEffectMaterial(emissiveColor: Color, diffuseColor: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
-		const mat = new StandardMaterial();
-		mat.emissive = emissiveColor;
-		mat.emissiveIntensity = emissiveIntensity;
-		mat.diffuse = diffuseColor;
-		mat.opacity = opacity;
-		mat.blendType = BLEND_ADDITIVE;
-		mat.cull = CULLFACE_NONE;
-		mat.depthWrite = false;
-		mat.update();
-		return mat;
-	}
-
-	private destroyEffect(entity: Entity | null | undefined): void {
-		if (!entity) return;
-		this.activeEffects.delete(entity);
-		if (entity.parent) entity.parent.removeChild(entity);
-		entity.destroy();
 	}
 }

@@ -1,5 +1,6 @@
 import { npc } from "../npc";
-import { Entity } from "playcanvas";
+import { Entity, Vec3 } from "playcanvas";
+import { flashScreenVfx, spawnBossArrivalVfx, spawnDeathBurst } from "../../../util/vfx";
 
 type BossTauntPhase = "highHigh" | "bossLowPlayerHigh" | "playerLowBossHigh" | "bothLow";
 
@@ -55,6 +56,7 @@ export class Boss extends npc {
     private nextTauntAtSeconds: number | null = null;
     private lastTauntIndex: number | null = null;
     private lastTauntPhase: BossTauntPhase | null = null;
+    private arrivalVfxPlayed = false;
     private tauntContext: BossTauntContext | null = null;
     private bossLowHealthThreshold = 0.35;
     private playerLowHealthThreshold = 0.35;
@@ -77,6 +79,7 @@ export class Boss extends npc {
 
     constructor(id: number, maxHealth: number, entity: Entity = new Entity("boss"), title?: string) {
         super(id, "foe", maxHealth, entity);
+        this.useBossDeathVfx = true;
         if (title && title.trim()) {
             this.title = title.trim();
         }
@@ -699,7 +702,28 @@ export class Boss extends npc {
             this.statusEl = status;
         }
 
+    private resolveBossSceneApp(): any {
+        const selfAny = this.getEntity() as unknown as { app?: any; _app?: any };
+        return selfAny?.app ?? selfAny?._app ?? (globalThis as any)?.app;
+    }
+
+    protected triggerArrivalVfx(): void {
+        if (this.arrivalVfxPlayed || !this.isAlive()) return;
+        this.arrivalVfxPlayed = true;
+        try {
+            const sceneApp = this.resolveBossSceneApp();
+            if (sceneApp?.root) {
+                const pos = this.getEntity().getPosition();
+                spawnBossArrivalVfx(sceneApp, new Vec3(pos.x, pos.y, pos.z));
+            }
+            flashScreenVfx('bossSpawn', 420);
+        } catch {
+            // Headless-safe.
+        }
+    }
+
     public drawHealthBar(): void {
+            this.triggerArrivalVfx();
             if (this.healthBarEl) {
                 if (!this.titleEl || !this.fillEl) {
                     this.buildHealthBar(this.healthBarEl);
@@ -807,6 +831,16 @@ export class Boss extends npc {
     public kill(): boolean {
         const didKill = super.kill();
         if (didKill) {
+            try {
+                const sceneApp = this.resolveBossSceneApp();
+                if (sceneApp?.root) {
+                    const pos = this.getEntity().getPosition();
+                    spawnDeathBurst(sceneApp, new Vec3(pos.x, pos.y + 1.5, pos.z), { isBoss: true });
+                }
+                flashScreenVfx('bossKill', 650);
+            } catch {
+                // Headless-safe.
+            }
             if (Boss.activeBoss === this) {
                 Boss.activeBoss = null;
             }

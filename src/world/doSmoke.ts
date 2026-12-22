@@ -1,6 +1,6 @@
 import {
   AppBase,
-  BLEND_PREMULTIPLIED,
+  BLEND_NORMAL,
   Color,
   CULLFACE_NONE,
   Mesh,
@@ -8,9 +8,11 @@ import {
   Entity,
   MeshInstance,
   StandardMaterial,
+  type Texture,
   Vec3,
 } from "playcanvas";
 import { bindSceneListener } from "../util/sceneCleanup";
+import { getSmokePuffTexture } from "../util/vfx";
 
 type SmokeBlob = {
   shell: Entity;
@@ -42,20 +44,25 @@ const MAX_PUFFS = 30;
 const MATERIAL_BUCKET_SIZE = 0.03;
 const materialPool = new Map<string, StandardMaterial>();
 
-function getSharedMaterial(shade: number, opacity: number): StandardMaterial {
+function getSharedMaterial(shade: number, opacity: number, smokeTex?: Texture): StandardMaterial {
   const s = Math.round(shade / MATERIAL_BUCKET_SIZE) * MATERIAL_BUCKET_SIZE;
   const o = Math.round(opacity / MATERIAL_BUCKET_SIZE) * MATERIAL_BUCKET_SIZE;
-  const key = `${s.toFixed(3)},${o.toFixed(3)}`;
+  const key = `${s.toFixed(3)},${o.toFixed(3)},${smokeTex ? 'tex' : 'flat'}`;
   let material = materialPool.get(key);
   if (material) return material;
   material = new StandardMaterial();
   material.useLighting = false;
-  material.diffuse = new Color(s, s, s);
-  material.emissive = new Color(s, s, s);
+  // Slightly warmer dark-charcoal gradient so battlefield smoke reads atmospheric instead of flat grey blobs.
+  material.diffuse = new Color(s * 1.05, s * 0.98, s * 0.92);
+  material.emissive = new Color(s * 0.65, s * 0.58, s * 0.52);
   material.opacity = o;
-  material.blendType = BLEND_PREMULTIPLIED;
+  material.blendType = BLEND_NORMAL;
   material.depthWrite = false;
   material.cull = CULLFACE_NONE;
+  if (smokeTex) {
+    material.opacityMap = smokeTex;
+    material.opacityMapChannel = 'a';
+  }
   material.update();
   materialPool.set(key, material);
   return material;
@@ -86,9 +93,10 @@ export class Smoke {
 
     const smokeMesh = Mesh.fromGeometry(this.app.graphicsDevice!, new SphereGeometry({
       radius: 1,
-      latitudeBands: 4,
-      longitudeBands: 4
+      latitudeBands: 8,
+      longitudeBands: 8
     }));
+    const smokeTex = getSmokePuffTexture(this.app.graphicsDevice);
 
     const smokePuffs: SmokePuff[] = [];
 
@@ -98,9 +106,9 @@ export class Smoke {
       const rz = this.radius.z;
       const puffIndex = smokePuffs.length + Math.floor(Math.random() * 1000);
       const pivot = new Entity(`smoke-puff-pivot-${puffIndex}`);
-      const shade = 0.34 + (Math.random() * 0.18);
-      const opacity = 0.10 + (Math.random() * 0.10);
-      const material = getSharedMaterial(shade, opacity);
+      const shade = 0.28 + (Math.random() * 0.22);
+      const opacity = 0.14 + (Math.random() * 0.12);
+      const material = getSharedMaterial(shade, opacity, smokeTex);
 
       const startRadius = rx * (1.6 + Math.random() * 1.1);
       const angle = Math.random() * Math.PI * 2;
@@ -227,7 +235,11 @@ export class Smoke {
         }
 
         const pulse = 0.92 + (Math.sin(t15 + puff.wobblePhase) * 0.07);
-        const puffScale = puff.baseScale * (1.1 + (lifeProgress * 1.45)) * (1 - (ageProgress * 0.12)) * pulse;
+        // Smooth fade-in and fade-out envelope so puffs billow into existence and dissipate cleanly instead of popping.
+        const fadeIn = Math.min(1, puff.age / 1.4);
+        const fadeOut = Math.max(0, Math.min(1, (1 - ageProgress) / 0.28));
+        const envelope = Math.max(0.05, fadeIn * fadeOut);
+        const puffScale = puff.baseScale * (1.05 + (lifeProgress * 1.5)) * envelope * pulse;
         const stretch = 1 + (lifeProgress * 0.8);
 
         for (let blobIndex = 0; blobIndex < puff.blobs.length; blobIndex += 1) {

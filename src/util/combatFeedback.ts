@@ -8,6 +8,7 @@
  */
 import { Color, Entity, StandardMaterial, Vec3 } from 'playcanvas';
 import type { npc } from '../world/npc/npc';
+import { clearScreenVfxOverlays } from './vfx';
 
 let crosshairTimer: number | undefined;
 let vignetteTimer: number | undefined;
@@ -334,4 +335,5 @@ export function clearCombatFeedbackOverlays(): void {
   if (typeof document === 'undefined') return;
   document.getElementById('damage-vignette')?.remove();
   document.getElementById('damage-direction-indicator')?.remove();
+  clearScreenVfxOverlays();
 }

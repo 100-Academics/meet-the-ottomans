@@ -200,7 +200,10 @@ export class UnionSoldier extends npc {
 			}],
 			ignoreEntities: [this.getEntity()],
 			tracerType: 'box',
-			tracerScale: [0.06, 0.06, 0.6],
+			tracerScale: [0.08, 0.08, 0.85],
+			color: [1.0, 0.72, 0.32],
+			emissiveIntensity: 3.8,
+			muzzleFlash: true,
 		});
 	}
 }

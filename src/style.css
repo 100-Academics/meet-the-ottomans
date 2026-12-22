@@ -1628,3 +1628,64 @@ canvas#application-canvas {
   gap: 1rem;
   flex-wrap: wrap;
 }
+
+/* ─── Full-Screen VFX Pulses (heal, dash, slide, jump, overheat, boss) ─── */
+
+.vfx-screen-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 128;
+  opacity: 0;
+  transition: opacity 0.24s ease-out;
+}
+
+.vfx-screen-overlay.active {
+  opacity: 1;
+  transition: opacity 0.04s ease-in;
+}
+
+.vfx-screen-heal {
+  background: radial-gradient(circle at center, transparent 54%, rgba(74, 222, 128, 0.42) 100%);
+}
+
+.vfx-screen-dash {
+  background:
+    radial-gradient(ellipse at center, transparent 48%, rgba(79, 209, 255, 0.34) 100%),
+    repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      rgba(168, 236, 255, 0.0) 0deg 8deg,
+      rgba(168, 236, 255, 0.14) 8.5deg 9.5deg
+    );
+  -webkit-mask-image: radial-gradient(circle at center, transparent 45%, black 85%);
+  mask-image: radial-gradient(circle at center, transparent 45%, black 85%);
+}
+
+.vfx-screen-slide {
+  background: linear-gradient(0deg, rgba(255, 240, 200, 0.24) 0%, transparent 32%);
+}
+
+.vfx-screen-doubleJump {
+  background: radial-gradient(ellipse at 50% 96%, rgba(200, 240, 255, 0.34) 0%, transparent 46%);
+}
+
+.vfx-screen-overheat {
+  background: radial-gradient(circle at 86% 88%, rgba(255, 90, 35, 0.42) 0%, rgba(255, 60, 20, 0.12) 32%, transparent 56%);
+}
+
+.vfx-screen-chargeFull {
+  background: radial-gradient(circle at center, rgba(255, 220, 110, 0.22) 0%, transparent 18%);
+}
+
+.vfx-screen-weaponSwap {
+  background: radial-gradient(circle at 88% 88%, rgba(255, 230, 170, 0.16) 0%, transparent 28%);
+}
+
+.vfx-screen-bossSpawn {
+  background: radial-gradient(circle at center, transparent 44%, rgba(255, 95, 45, 0.42) 100%);
+}
+
+.vfx-screen-bossKill {
+  background:
+    radial-gradient(circle at center, rgba(255, 235, 160, 0.28) 0%, rgba(255, 195, 80, 0.16) 45%, rgba(255, 120, 40, 0.28) 100%);
+}

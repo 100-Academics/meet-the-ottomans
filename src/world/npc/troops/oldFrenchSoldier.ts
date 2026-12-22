@@ -204,7 +204,10 @@ export class OldFrenchSoldier extends npc {
             }],
             ignoreEntities: [this.getEntity()],
             tracerType: 'box',
-            tracerScale: [0.06, 0.06, 0.6],
+            tracerScale: [0.085, 0.085, 0.78],
+            color: [1.0, 0.55, 0.2],
+            emissiveIntensity: 3.6,
+            muzzleFlash: true,
         });
     }
 }

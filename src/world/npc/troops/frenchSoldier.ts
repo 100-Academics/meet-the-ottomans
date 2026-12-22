@@ -204,7 +204,10 @@ export class FrenchSoldier extends npc {
             }],
             ignoreEntities: [this.getEntity()],
             tracerType: 'box',
-            tracerScale: [0.06, 0.06, 0.6],
+            tracerScale: [0.075, 0.075, 0.85],
+            color: [1.0, 0.62, 0.22],
+            emissiveIntensity: 3.8,
+            muzzleFlash: true,
         });
     }
 }

@@ -1,6 +1,7 @@
-import { AppBase, Entity, Vec3 } from 'playcanvas';
+import { AppBase, Entity, StandardMaterial, Vec3 } from 'playcanvas';
 import { Weapon } from "./weapon";
 import { playGunShot, playMusketShot } from '../../util/soundEffects';
+import { createVfxMaterial, flashScreenVfx, getSmokePuffTexture } from '../../util/vfx';
 
 export class Gun extends Weapon {
     // Ammo mechanic removed: guns fire without consuming or tracking rounds.
@@ -116,10 +117,12 @@ export class Gun extends Weapon {
             this.heat = Math.min(100, this.heat + this.heatPerShot);
             if (this.heat >= 100) {
                 this.overheatedUntilMs = nowMs + this.overheatLockoutMs;
+                flashScreenVfx('overheat', 650);
             }
         }
 
-        if (this.getName() === "Musket") {
+        const isMusket = this.getName() === "Musket";
+        if (isMusket) {
             playMusketShot();
         } else {
             playGunShot();
@@ -132,25 +135,87 @@ export class Gun extends Weapon {
         }
         shotDirection.normalize();
 
-        // Tracer is just a visual effect — don't stretch it to the full
-        // weapon range (1000+ units), that makes it look like a solid wall of
-        // geometry floating in front of the camera. A short streak is enough
-        // to sell the shot without obstructing the view.
+        // Single root entity keeps hierarchy compact (and matches tracer lifetime contract).
+        // Contains glowing tracer streak + cross-star muzzle flash + smoke puff wisps.
         const tracerLength = Math.min(this.getRange(), 12);
         const shotMidpoint = shotOrigin.clone().add(shotDirection.clone().mulScalar(tracerLength * 0.5));
         const shotEntity = new Entity(`${this.getName()} shot`);
         shotEntity.setPosition(shotMidpoint);
         shotEntity.lookAt(shotMidpoint.clone().add(shotDirection));
 
-        const tracer = new Entity(`${this.getName()} shot tracer`);
-        tracer.addComponent('render', { type: 'box' } as any);
-        tracer.setLocalScale(0.08, 0.08, tracerLength);
+        const tracerColor: [number, number, number] = isMusket ? [1.0, 0.62, 0.2] : [1.0, 0.88, 0.38];
+        const flashColor: [number, number, number] = isMusket ? [1.0, 0.52, 0.14] : [1.0, 0.9, 0.48];
+        const ownedMats: StandardMaterial[] = [];
 
+        const makeMat = (rgb: [number, number, number], intensity: number, opacity: number, additive = true, useSmokeTex = false) => {
+            try {
+                const tex = useSmokeTex ? getSmokePuffTexture(sceneApp.graphicsDevice) : undefined;
+                const mat = createVfxMaterial(rgb, { emissiveIntensity: intensity, opacity, additive, texture: tex });
+                ownedMats.push(mat);
+                return mat;
+            } catch {
+                return undefined;
+            }
+        };
+
+        const tracerMat = makeMat(tracerColor, isMusket ? 4.8 : 4.2, 0.95);
+        const haloMat = makeMat(flashColor, 2.8, 0.42);
+        const flashMat = makeMat(flashColor, 5.2, 0.95);
+        const smokeMat = makeMat([0.78, 0.74, 0.68], 0.55, isMusket ? 0.55 : 0.32, false, true);
+
+        const tracerWidth = isMusket ? 0.11 : 0.065;
+        const tracer = new Entity(`${this.getName()} shot tracer`);
+        tracer.addComponent('render', { type: 'box', ...(tracerMat ? { material: tracerMat } : {}) } as any);
+        tracer.setLocalScale(tracerWidth, tracerWidth, tracerLength);
         shotEntity.addChild(tracer);
+
+        const tracerHalo = new Entity(`${this.getName()} shot halo`);
+        tracerHalo.addComponent('render', { type: 'box', ...(haloMat ? { material: haloMat } : {}) } as any);
+        tracerHalo.setLocalScale(tracerWidth * 2.8, tracerWidth * 2.8, tracerLength * 0.96);
+        shotEntity.addChild(tracerHalo);
+
+        // Muzzle flash star + core anchored near the barrel end of the tracer.
+        const muzzleZ = tracerLength * 0.5 - 0.85;
+        const flashScale = isMusket ? 1.35 : 0.85;
+        const flashCore = new Entity(`${this.getName()} muzzle core`);
+        flashCore.addComponent('render', { type: 'sphere', ...(flashMat ? { material: flashMat } : {}) } as any);
+        flashCore.setLocalPosition(0, 0, muzzleZ);
+        flashCore.setLocalScale(0.28 * flashScale, 0.28 * flashScale, 0.52 * flashScale);
+        shotEntity.addChild(flashCore);
+
+        const starH = new Entity(`${this.getName()} muzzle star h`);
+        starH.addComponent('render', { type: 'box', ...(flashMat ? { material: flashMat } : {}) } as any);
+        starH.setLocalPosition(0, 0, muzzleZ);
+        starH.setLocalScale(0.75 * flashScale, 0.06 * flashScale, 0.08 * flashScale);
+        shotEntity.addChild(starH);
+
+        const starV = new Entity(`${this.getName()} muzzle star v`);
+        starV.addComponent('render', { type: 'box', ...(flashMat ? { material: flashMat } : {}) } as any);
+        starV.setLocalPosition(0, 0, muzzleZ);
+        starV.setLocalScale(0.06 * flashScale, 0.75 * flashScale, 0.08 * flashScale);
+        shotEntity.addChild(starV);
+
+        const puffCount = isMusket ? 3 : 1;
+        for (let i = 0; i < puffCount; i++) {
+            const puff = new Entity(`${this.getName()} muzzle smoke ${i}`);
+            puff.addComponent('render', { type: 'sphere', ...(smokeMat ? { material: smokeMat } : {}) } as any);
+            const ps = (isMusket ? 0.55 : 0.28) + i * 0.2;
+            puff.setLocalPosition((i - (puffCount - 1) * 0.5) * 0.35, 0.12 + i * 0.12, muzzleZ - i * 0.45);
+            puff.setLocalScale(ps, ps, ps);
+            shotEntity.addChild(puff);
+        }
+
         sceneApp.root.addChild(shotEntity);
 
         window.setTimeout(() => {
             shotEntity.destroy();
+            for (const mat of ownedMats) {
+                try {
+                    mat.destroy?.();
+                } catch {
+                    // Already destroyed.
+                }
+            }
         }, 150);
 
         return true;

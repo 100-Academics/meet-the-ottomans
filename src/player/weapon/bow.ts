@@ -122,7 +122,7 @@ export class Bow extends Gun {
         const arrowSpeed = 28 + chargeRatio * 37;
 
         playBowRelease(chargeRatio);
-        this.launchArrow(sceneApp, resolved, arrowSpeed, scaledDamage, foes, target, options.onHitNpc);
+        this.launchArrow(sceneApp, resolved, arrowSpeed, scaledDamage, foes, target, options.onHitNpc, chargeRatio);
         return true;
     }
 
@@ -164,7 +164,7 @@ export class Bow extends Gun {
             const multiplier = options.damageMultiplier ?? 1;
             const damage = Math.max(1, Math.round(this.getDamage() * multiplier));
             playBowRelease(0.6);
-            this.launchArrow(sceneApp, resolved, 35, damage, foes, target, options.onHitNpc);
+            this.launchArrow(sceneApp, resolved, 35, damage, foes, target, options.onHitNpc, 0.6);
         }, this.drawTimeMs);
 
         // A scene change mid-draw must not leave the bow stuck "drawing"
@@ -193,6 +193,7 @@ export class Bow extends Gun {
         foes?: npc[],
         target?: npc | null,
         onHitNpc?: (hit: npc, damage: number, killed: boolean) => void,
+        chargeRatio = 0.5,
     ): void {
         const targets: ProjectileTarget[] = [];
         const addTarget = (candidate?: npc | null) => {
@@ -216,6 +217,8 @@ export class Bow extends Gun {
         }
         addTarget(target);
 
+        const c = Math.max(0, Math.min(1, chargeRatio));
+        const arrowColor: [number, number, number] = [1.0, 0.78 + c * 0.16, 0.32 + c * 0.38];
         spawnProjectile(sceneApp, {
             name: `${this.getName()} arrow`,
             origin: resolved.origin,
@@ -225,7 +228,11 @@ export class Bow extends Gun {
             gravity: 30,
             targets,
             tracerType: 'cylinder',
-            tracerScale: [0.03, 0.03, 0.9],
+            tracerScale: [0.035 + c * 0.015, 0.035 + c * 0.015, 0.95 + c * 0.25],
+            color: arrowColor,
+            emissiveIntensity: 2.2 + c * 2.4,
+            impactColor: c >= 0.9 ? [1.0, 0.88, 0.3] : [1.0, 0.65, 0.25],
+            arrowFletching: true,
         });
     }
 }

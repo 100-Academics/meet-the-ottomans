@@ -3,6 +3,10 @@ import { Player } from '../player/player';
 import { Gun } from '../player/weapon/gun';
 import type { npc } from '../world/npc/npc';
 import { clearCombatFeedbackOverlays } from './combatFeedback';
+import { flashScreenVfx } from './vfx';
+
+let lastBowChargeFull = false;
+let lastGunOverheated = false;
 
 type DebugState = ReturnType<Player['getDebugState']> & {
   remainingNpcs?: number;
@@ -206,6 +210,8 @@ export function removeBattleHUD() {
   document.getElementById('hud-enemy-compass')?.remove();
   document.getElementById('hud-weapon-viewmodel')?.remove();
   lastViewmodelWeapon = '';
+  lastBowChargeFull = false;
+  lastGunOverheated = false;
   clearCombatFeedbackOverlays();
 
   setDebugOverlayVisible(false);
@@ -278,12 +284,17 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
     if (equipped instanceof Gun && equipped.getName() === 'Gun') {
       const heat = equipped.getHeat();
       const overheated = equipped.isOverheated();
+      if (overheated && !lastGunOverheated) {
+        flashScreenVfx('overheat', 500);
+      }
+      lastGunOverheated = overheated;
       meterWrap.style.display = heat > 1 || overheated ? 'flex' : 'none';
       meterFill.style.width = `${Math.min(100, Math.max(0, heat)).toFixed(0)}%`;
       meterFill.classList.toggle('overheated', overheated);
       meterLabel.textContent = overheated ? 'OVERHEAT' : 'Heat';
     } else {
       meterWrap.style.display = 'none';
+      lastGunOverheated = false;
     }
   }
 
@@ -297,7 +308,12 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
       bowChargeEl.classList.add('visible');
       bowChargeFill.style.width = `${Math.round(ratio * 100)}%`;
       bowChargeFill.classList.toggle('full', ratio >= 0.95);
+      if (ratio >= 0.95 && !lastBowChargeFull) {
+        flashScreenVfx('chargeFull', 220);
+      }
+      lastBowChargeFull = ratio >= 0.95;
     } else {
+      lastBowChargeFull = false;
       bowChargeEl.classList.remove('visible');
       bowChargeFill.style.width = '0%';
       bowChargeFill.classList.remove('full');

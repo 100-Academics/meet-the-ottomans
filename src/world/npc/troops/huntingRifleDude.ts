@@ -200,7 +200,10 @@ export class HuntingRifleDude extends npc {
 			}],
 			ignoreEntities: [this.getEntity()],
 			tracerType: 'box',
-			tracerScale: [0.06, 0.06, 0.6],
+			tracerScale: [0.07, 0.07, 0.95],
+			color: [1.0, 0.78, 0.28],
+			emissiveIntensity: 4.2,
+			muzzleFlash: true,
 		});
 	}
 }

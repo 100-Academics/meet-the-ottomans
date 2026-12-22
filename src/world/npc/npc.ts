@@ -1,5 +1,6 @@
 import { Entity, Vec3 } from "playcanvas";
 import { getOrCloneEntityStandardMaterials, pushMaterialEmissiveOverride } from "../../util/combatFeedback";
+import { spawnDeathBurst, spawnDustRing } from "../../util/vfx";
 
 /**
  * npc — base class for all non-player characters (troops and bosses).
@@ -63,6 +64,7 @@ export class npc {
     private spawnCenter = new Vec3(0, 0, 0);
     private spawnCenterSynced = false;
     private hitboxRadius = 1.1;
+    protected useBossDeathVfx = false;
 
     protected aiConfig: NpcAiConfig = {
         idleMoveSpeed: 0.8,
@@ -231,6 +233,16 @@ export class npc {
         if (this.health <= 0 && this.aiState !== "dead") {
             this.aiState = "dead";
             this.clearAttackWindupVisual();
+            try {
+                const entityAny = this.entity as unknown as { app?: any; _app?: any };
+                const sceneApp = entityAny?.app ?? entityAny?._app ?? (globalThis as any)?.app;
+                if (sceneApp?.root && !this.useBossDeathVfx) {
+                    const pos = this.entity.getPosition();
+                    spawnDeathBurst(sceneApp, new Vec3(pos.x, pos.y + 0.8, pos.z), { isBoss: false });
+                }
+            } catch {
+                // Headless-safe.
+            }
             // Deferred destruction: any code still holding a reference to this
             // NPC (the update loop iterating `npcs`, hit-scan fallbacks, HUD
             // handles) gets at least one more frame where the entity is still
@@ -339,6 +351,16 @@ export class npc {
                 this.windupEmissiveReleases.push(
                     pushMaterialEmissiveOverride(mat, [1, 0.45, 0.08], 1.3),
                 );
+            }
+            const entityAny = this.entity as unknown as { app?: any; _app?: any };
+            const sceneApp = entityAny?.app ?? entityAny?._app ?? (globalThis as any)?.app;
+            if (sceneApp?.root) {
+                const pos = this.entity.getPosition();
+                spawnDustRing(sceneApp, new Vec3(pos.x, pos.y + 0.15, pos.z), {
+                    color: [1, 0.42, 0.08],
+                    scale: 0.9,
+                    durationSeconds: Math.max(0.2, durationSeconds),
+                });
             }
         } catch {
             // Ignore material traversal errors on headless entities.
