@@ -34,6 +34,7 @@ import {
 import { npc } from '../world/npc/npc';
 import { Weapon } from './weapon/weapon';
 import { registerSceneCleanup } from '../util/sceneCleanup';
+import { isEndGameScreenVisible } from '../util/pointerLock';
 
 export class FirstPersonCamera extends ScriptType {
     public eulers = new Vec3();
@@ -260,7 +261,7 @@ export class FirstPersonCamera extends ScriptType {
  }
  }
 
-    private onMouseDownBound: (() => void) | null = null;
+    private onMouseDownBound: ((e: { x: number; y: number }) => void) | null = null;
     private onMouseMoveBound: ((e: { dx: number; dy: number }) => void) | null = null;
     private onKeyDownBound: ((e: KeyboardEvent) => void) | null = null;
     private onKeyUpBound: ((e: KeyboardEvent) => void) | null = null;
@@ -301,7 +302,27 @@ export class FirstPersonCamera extends ScriptType {
             // Scene / weapon handlers subscribe with a named callback; we use
             // our own named handlers so we don't wipe anyone else's by the
             // event-name-only `mouse.off('mousedown')` pattern.
-            this.onMouseDownBound = () => {
+            this.onMouseDownBound = (e: { x: number; y: number }) => {
+                // Endgame screens (death quiz / victory / end-game) are DOM
+                // overlays that need a free cursor. The PlayCanvas Mouse is
+                // attached to document.body, so clicks on quiz buttons would
+                // otherwise re-lock the pointer and trap the cursor.
+                const isDead = typeof (globalThis as any).__isDeathScreenVisible === 'function'
+                    && (globalThis as any).__isDeathScreenVisible();
+                if (isDead || isEndGameScreenVisible()) {
+                    return;
+                }
+                if (Mouse.isPointerLocked()) {
+                    return;
+                }
+                // Only lock when the click actually lands on the canvas, not
+                // on an overlay/HUD element stacked above it.
+                if (typeof document !== 'undefined' && typeof document.elementFromPoint === 'function') {
+                    const canvas = document.querySelector('canvas');
+                    if (canvas && document.elementFromPoint(e.x, e.y) !== canvas) {
+                        return;
+                    }
+                }
                 app.mouse?.enablePointerLock();
                 this.ignoreNextMouseMove = true;
                 window.focus(); // Ensure window gets keyboard focus when clicking
@@ -1116,6 +1137,32 @@ export class FirstPersonCamera extends ScriptType {
         const rollBlend = math.clamp(dt * this.wallRunCameraRollSpeed, 0, 1);
         this.eulers.z = math.lerp(this.eulers.z, wallRollTarget, rollBlend);
 
+        // Ground-support / clip checks run on the physics position `pos`,
+        // BEFORE the visual-only camera offsets (slide drop/pullback,
+        // wall-run offset) are applied below. Checking the offset finalPos
+        // made a sliding camera — lowered by slideCameraDrop — look like it
+        // had clipped into the floor, so x/z snapped back to lastCommittedPos
+        // every frame and the player rubber-banded in place. Reverting `pos`
+        // (and basePosition, which seeds the next frame) is what actually
+        // stops the movement; finalPos stays purely cosmetic.
+        if (!this.hasGroundSupport(pos)) {
+            pos.x = lastCommittedPos.x;
+            pos.z = lastCommittedPos.z;
+            const fallbackGroundHeight = this.sampleGroundHeight(lastCommittedPos, Number.POSITIVE_INFINITY, this.groundHeight);
+            if (this.isFiniteNumber(fallbackGroundHeight)) {
+                this.groundHeight = fallbackGroundHeight;
+                pos.y = Math.max(pos.y, fallbackGroundHeight + this.playerHeight);
+            }
+        } else {
+            const physicsGroundHeight = this.sampleGroundHeight(pos, Number.POSITIVE_INFINITY, this.groundHeight);
+            if (this.isFiniteNumber(physicsGroundHeight) && physicsGroundHeight + this.playerHeight > pos.y + 0.1) {
+                pos.x = lastCommittedPos.x;
+                pos.z = lastCommittedPos.z;
+                pos.y = Math.max(pos.y, physicsGroundHeight + this.playerHeight);
+            }
+        }
+        this.basePosition.copy(pos);
+
         const finalPos = pos.clone();
         if (this.wallRunActive) {
             finalPos.add(this.wallRunNormal.clone().mulScalar(this.wallRunCameraOffset));
@@ -1142,24 +1189,6 @@ export class FirstPersonCamera extends ScriptType {
         }
 
         this.clampToMovementBounds(finalPos);
-
- if (!this.hasGroundSupport(finalPos)) {
- finalPos.x = lastCommittedPos.x;
- finalPos.z = lastCommittedPos.z;
-
- const fallbackGroundHeight = this.sampleGroundHeight(lastCommittedPos, Number.POSITIVE_INFINITY, this.groundHeight);
- if (this.isFiniteNumber(fallbackGroundHeight)) {
- this.groundHeight = fallbackGroundHeight;
- finalPos.y = Math.max(finalPos.y, fallbackGroundHeight + this.playerHeight);
- }
- } else {
- const finalGroundHeight = this.sampleGroundHeight(finalPos, Number.POSITIVE_INFINITY, this.groundHeight);
- if (this.isFiniteNumber(finalGroundHeight) && finalGroundHeight + this.playerHeight > finalPos.y + 0.1) {
- finalPos.x = lastCommittedPos.x;
- finalPos.z = lastCommittedPos.z;
- finalPos.y = Math.max(finalPos.y, finalGroundHeight + this.playerHeight);
- }
- }
 
         this.entity.setLocalEulerAngles(this.eulers.x, this.eulers.y, this.eulers.z);
         this.entity.setPosition(finalPos);
