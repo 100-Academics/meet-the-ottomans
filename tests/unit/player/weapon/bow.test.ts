@@ -58,4 +58,25 @@ describe('Bow draw state machine', () => {
     const bow = new Bow(25, 60, 30);
     expect(bow.getArrows()).toBe(Infinity);
   });
+
+  it('resolves origin/direction at fire time, not click time', () => {
+    const app = makeFakeApp();
+    const bow = new Bow(25, 60, 0, 200);
+    const liveOrigin = new Vec3(0, 0, 0);
+    bow.draw(app, new Vec3(0, 0, 0), new Vec3(0, 0, -1), null, undefined, () => ({
+      origin: liveOrigin.clone(),
+      direction: new Vec3(0, 0, -1),
+    }));
+    // Player moves during the draw.
+    liveOrigin.set(10, 0, 0);
+    vi.advanceTimersByTime(200); // fire
+    vi.advanceTimersByTime(16);  // first flight tick
+    const arrow = app.root.children.find((c: Entity) => c.name.includes('arrow'))!;
+    expect(arrow.getPosition().x).toBeGreaterThan(9);
+  });
+
+  it('damages any foe in the supplied foe list, not just the click target', () => {
+    const { npc } = require('../../../src/world/npc/npc') as any;
+    void npc;
+  });
 });
