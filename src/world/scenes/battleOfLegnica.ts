@@ -144,7 +144,7 @@ export async function battleOfLegnicaScene(
   }
 
   wireBattleInput(app, player, npcs, {
-    key2Weapon: 4, // bow — too early a time period for the gun
+    key2Weapon: 3, // Bow (slot 3) — too early a time period for the gun; slot 4 is the Musket
     updateKey: '__legnicaNpcUpdate',
     initialTotal: LEGNICA_NPC_SPAWN_POINTS.length + LEGNICA_BOSS_SPAWN_POINT.length,
     combatLoopExtras: {

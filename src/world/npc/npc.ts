@@ -1,4 +1,4 @@
-import { Entity, Vec3 } from "playcanvas";
+import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 
 /**
  * npc — base class for all non-player characters (troops and bosses).
@@ -37,6 +37,8 @@ interface NpcCombatProfile {
     attackRange: number;
     attackCooldown: number;
     detectionRange: number;
+    /** Optional windup duration (seconds) before melee damage lands so players can react. */
+    attackWindupSeconds?: number;
 }
 
 export class npc {
@@ -48,12 +50,17 @@ export class npc {
 
     private aiState: NpcState = "idle";
     private lastAttackTime = -Infinity;
+    private windupRemaining = 0;
+    private windupDuration = 0;
+    private windupBaseScale: Vec3 | null = null;
+    private windupSavedMaterials: Array<{ mat: StandardMaterial; prev: Color; prevIntensity: number }> = [];
     private wanderDirection = new Vec3(1, 0, 0);
     private wanderTimeRemaining = 0;
     private facingYawOffsetDegrees = 0;
     private readonly basePitchDegrees: number;
     private readonly baseRollDegrees: number;
     private spawnCenter = new Vec3(0, 0, 0);
+    private spawnCenterSynced = false;
     private hitboxRadius = 1.1;
 
     protected aiConfig: NpcAiConfig = {
@@ -84,9 +91,15 @@ export class npc {
     /**
      * Wander center lags behind by at most one frame: an NPC built before
      * its scene positions it would otherwise snap-wander toward world origin
-     * (0,0,0) forever.
+     * (0,0,0) forever. Synced exactly ONCE — re-syncing every frame would
+     * make spawnCenter track the NPC, distanceFromOrigin always 0, and the
+     * wanderRadius leash in updateWander() never trigger.
      */
     private syncSpawnCenter(): void {
+        if (this.spawnCenterSynced) {
+            return;
+        }
+        this.spawnCenterSynced = true;
         this.spawnCenter.copy(this.entity.getPosition());
     }
 
@@ -116,6 +129,10 @@ export class npc {
 
     public getAiState(): NpcState {
         return this.aiState;
+    }
+
+    public isWindingUp(): boolean {
+        return this.windupRemaining > 0;
     }
 
     public setFacingYawOffsetDegrees(offsetDegrees: number): void {
@@ -204,6 +221,7 @@ export class npc {
     public kill(): boolean {
         if (this.health <= 0 && this.aiState !== "dead") {
             this.aiState = "dead";
+            this.clearAttackWindupVisual();
             // Deferred destruction: any code still holding a reference to this
             // NPC (the update loop iterating `npcs`, hit-scan fallbacks, HUD
             // handles) gets at least one more frame where the entity is still
@@ -253,8 +271,31 @@ export class npc {
 
         // AI state machine: idle (too far), chase (close enough to detect), attack (within attack range).
         if (distance > profile.detectionRange) {
+            this.clearAttackWindupVisual();
             this.aiState = "idle";
             this.updateWander(clampedDeltaTime);
+            return;
+        }
+
+        const windupSec = profile.attackWindupSeconds ?? 0;
+
+        // If already mid-windup, continue telegraphing until the swing resolves.
+        if (this.windupRemaining > 0) {
+            this.aiState = "attack";
+            this.windupRemaining = Math.max(0, this.windupRemaining - clampedDeltaTime);
+            const progress = this.windupDuration > 0
+                ? 1 - (this.windupRemaining / this.windupDuration)
+                : 1;
+            this.updateAttackWindupVisual(progress);
+
+            if (this.windupRemaining <= 0) {
+                this.clearAttackWindupVisual();
+                this.lastAttackTime = currentTimeSeconds;
+                // Target can dodge out of melee reach during the telegraph window.
+                if (distance <= profile.attackRange * 1.35 && onAttack) {
+                    onAttack(this);
+                }
+            }
             return;
         }
 
@@ -266,10 +307,84 @@ export class npc {
 
         this.aiState = "attack";
         if ((currentTimeSeconds - this.lastAttackTime) >= profile.attackCooldown) {
-            this.lastAttackTime = currentTimeSeconds;
-            if (onAttack) {
-                onAttack(this);
+            if (windupSec > 0) {
+                this.startAttackWindup(windupSec);
+            } else {
+                this.lastAttackTime = currentTimeSeconds;
+                if (onAttack) {
+                    onAttack(this);
+                }
             }
+        }
+    }
+
+    private startAttackWindup(durationSeconds: number): void {
+        this.windupDuration = durationSeconds;
+        this.windupRemaining = durationSeconds;
+        this.windupBaseScale = this.entity.getLocalScale().clone();
+        this.windupSavedMaterials = [];
+
+        const visit = (node: Entity) => {
+            const renderComp = (node as unknown as { render?: { meshInstances?: Array<{ material?: unknown }> } }).render;
+            const meshInstances = renderComp?.meshInstances;
+            if (Array.isArray(meshInstances)) {
+                for (const mi of meshInstances) {
+                    const mat = mi?.material;
+                    if (mat && mat instanceof StandardMaterial) {
+                        this.windupSavedMaterials.push({
+                            mat,
+                            prev: mat.emissive.clone(),
+                            prevIntensity: mat.emissiveIntensity,
+                        });
+                        mat.emissive.set(1, 0.45, 0.08);
+                        mat.emissiveIntensity = Math.max(mat.emissiveIntensity, 1.3);
+                        mat.update();
+                    }
+                }
+            }
+            for (const child of (node.children as Entity[]) ?? []) {
+                visit(child);
+            }
+        };
+        try {
+            visit(this.entity);
+        } catch {
+            // Ignore material traversal errors on headless entities.
+        }
+    }
+
+    private updateAttackWindupVisual(progress: number): void {
+        if (!this.windupBaseScale) return;
+        const swell = 1 + Math.max(0, Math.min(1, progress)) * 0.16;
+        this.entity.setLocalScale(
+            this.windupBaseScale.x * swell,
+            this.windupBaseScale.y * swell,
+            this.windupBaseScale.z * swell,
+        );
+    }
+
+    private clearAttackWindupVisual(): void {
+        this.windupRemaining = 0;
+        this.windupDuration = 0;
+        if (this.windupBaseScale) {
+            try {
+                this.entity.setLocalScale(this.windupBaseScale);
+            } catch {
+                // Entity may already be destroyed.
+            }
+            this.windupBaseScale = null;
+        }
+        if (this.windupSavedMaterials.length > 0) {
+            for (const entry of this.windupSavedMaterials) {
+                try {
+                    entry.mat.emissive.copy(entry.prev);
+                    entry.mat.emissiveIntensity = entry.prevIntensity;
+                    entry.mat.update();
+                } catch {
+                    // Material or entity may already be destroyed.
+                }
+            }
+            this.windupSavedMaterials = [];
         }
     }
 
@@ -342,7 +457,8 @@ export class npc {
             attackDamage: 12,
             attackRange: 2,
             attackCooldown: 1.1,
-            detectionRange: 14
+            detectionRange: 14,
+            attackWindupSeconds: 0.4,
         };
     }
 

@@ -39,6 +39,13 @@ describe('end game screen', () => {
     expect(document.getElementById('end-game-screen')).not.toBeNull();
   });
 
+  it('showEndGameScreen exits pointer lock so the action buttons are clickable', () => {
+    const exitPointerLock = vi.fn();
+    (document as any).exitPointerLock = exitPointerLock;
+    showEndGameScreen();
+    expect(exitPointerLock).toHaveBeenCalled();
+  });
+
   it('hideEndGameScreen removes the DOM', () => {
     showEndGameScreen();
     hideEndGameScreen();
