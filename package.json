@@ -11,7 +11,9 @@
     "prepreview": "node ./scripts/extract-tower.cjs",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "shots": "node scripts/screenshot-models.mjs",
+    "shots:sheets": "python3 scripts/build-contact-sheets.py"
   },
   "dependencies": {
     "ammo.js": "^0.0.10",
