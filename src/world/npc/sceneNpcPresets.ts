@@ -147,7 +147,9 @@ const BIN_LADIN_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
 };
 export const AIR_LADIN_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
  modelPath: NPC_MODEL_PATHS.airLadin,
- modelRotation: new Vec3(0, 0, 0),
+ // (0,0,0) spawns him prone/face-down; (-90,0,0) stands him up, as
+ // for binLadin below (same file). Verified in model-shots/.
+ modelRotation: new Vec3(-90, 0, 0),
  modelScale: new Vec3(4, 4, 4),
  // Air Ladin flies at ~50 units up (half the previous 100).
  modelHeightOffset: 12.5,
@@ -157,7 +159,8 @@ export const AIR_LADIN_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
 
 const CAIN_AND_ABEL_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
   modelPath: NPC_MODEL_PATHS.cainAndAbel,
-  modelRotation: new Vec3(-90, 0, 0),
+  // (-90,0,0) lays him on his back; (0,0,0) stands him up facing +Z.
+  modelRotation: new Vec3(0, 0, 0),
   modelScale: new Vec3(4, 4, 4),
   modelHeightOffset: 11,
   facingYawOffsetDegrees: 0,
@@ -168,7 +171,8 @@ const CAIN_AND_ABEL_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
 // Abel.glb ship individually so the scene spawns each brother separately.
 const CAIN_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
   modelPath: NPC_MODEL_PATHS.cain,
-  modelRotation: new Vec3(-90, 0, 0),
+  // (-90,0,0) lays him on his back; (0,0,0) stands him up facing +Z.
+  modelRotation: new Vec3(0, 0, 0),
   modelScale: new Vec3(4, 4, 4),
   modelHeightOffset: 11,
   facingYawOffsetDegrees: 0,
@@ -177,7 +181,8 @@ const CAIN_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
 
 const ABEL_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
   modelPath: NPC_MODEL_PATHS.abel,
-  modelRotation: new Vec3(-90, 0, 0),
+  // (-90,0,0) lays him on his back; (0,0,0) stands him up facing +Z.
+  modelRotation: new Vec3(0, 0, 0),
   modelScale: new Vec3(4, 4, 4),
   modelHeightOffset: 11,
   facingYawOffsetDegrees: 0,
@@ -213,7 +218,8 @@ const LENIN_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
 
 const STALIN_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
   modelPath: NPC_MODEL_PATHS.stalin,
-  modelRotation: new Vec3(-90, 0, 0),
+  // (-90,0,0) lays him on his back; (0,0,0) stands him up facing +Z.
+  modelRotation: new Vec3(0, 0, 0),
   modelScale: new Vec3(4, 4, 4),
   modelHeightOffset: 11,
   facingYawOffsetDegrees: 0,
@@ -232,7 +238,8 @@ export { TOWER_BOSS_SPAWN_OVERRIDES };
 
 const MOSES_BOSS_SPAWN_OVERRIDES: NpcSpawnOverrides = {
   modelPath: NPC_MODEL_PATHS.moses,
-  modelRotation: new Vec3(-90, 0, 0),
+  // (-90,0,0) lays him on his back; (0,0,0) stands him up facing +Z.
+  modelRotation: new Vec3(0, 0, 0),
   modelScale: new Vec3(4, 4, 4),
   modelHeightOffset: 11,
   facingYawOffsetDegrees: 0,
@@ -366,6 +373,16 @@ export const NPC_TYPE_MODEL_PATHS: Record<string, string> = {
 };
 
 const MONGOL_SPAWN_OVERRIDES: NpcSpawnOverrides = {
+  // The raw model faces +X, so at yaw 0 it gallops sideways. (0,-90,0)
+  // turns the horse (and rider) to face +Z. Verified in model-shots/.
+  modelRotation: new Vec3(0, -90, 0),
+  facingYawOffsetDegrees: 0
+};
+
+// modernishsoldier (AnotherOldDude.glb) had no override entry, so it
+// fell back to the spawn system's (-90,0,0) and spawned lying on its
+// back. It is Y-up like the other (0,0,0) soldiers.
+const MODERNISH_SOLDIER_SPAWN_OVERRIDES: NpcSpawnOverrides = {
   modelRotation: new Vec3(0, 0, 0),
   facingYawOffsetDegrees: 0
 };
@@ -385,6 +402,7 @@ const VIETNAMESE_SOLDIER_SPAWN_OVERRIDES: NpcSpawnOverrides = {
 // NPC type -> spawn overrides. Allows the spawn system to accept a type->overrides map.
 export const NPC_TYPE_SPAWN_OVERRIDES: Record<string, NpcSpawnOverrides> = {
   mongol: MONGOL_SPAWN_OVERRIDES,
+  modernishsoldier: MODERNISH_SOLDIER_SPAWN_OVERRIDES,
   templar: TEMPLAR_SPAWN_OVERRIDES,
   french: FRENCH_SPAWN_OVERRIDES,
   frenchSoldierOld: OLD_FRENCH_SOLDIER_SPAWN_OVERRIDES,
