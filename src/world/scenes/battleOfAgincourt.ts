@@ -117,7 +117,7 @@ export async function battleOfAgincourtScene(
   updateBattleHUD(player);
 
   wireBattleInput(app, player, npcs, {
-    key2Weapon: 4,
+    key2Weapon: 3, // Bow (slot 3) — longbowmen; slot 4 is the Musket
     updateKey: "__agincourtNpcUpdate",
     initialTotal: AGINCOURT_NPC_SPAWN_POINTS.length + AGINCOURT_BOSS_SPAWN_POINT.length,
   });

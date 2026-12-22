@@ -12,6 +12,8 @@ SphereGeometry,
 CULLFACE_FRONT,
 KEY_1,
 KEY_2,
+KEY_3,
+KEY_4,
 } from "playcanvas";
 
 import { loadModel } from "../../util/loadModel";
@@ -552,6 +554,12 @@ player.equipWeapon(1);
 updateBattleHUD(player);
 } else if (event.key === KEY_2) {
 player.equipWeapon(2);
+updateBattleHUD(player);
+} else if (event.key === KEY_3) {
+player.equipWeapon(3);
+updateBattleHUD(player);
+} else if (event.key === KEY_4) {
+player.equipWeapon(4);
 updateBattleHUD(player);
 }
 });
