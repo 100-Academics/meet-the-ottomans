@@ -120,6 +120,14 @@ export class npc {
         return this.maxHealth;
     }
 
+    /** Override max health (and refill current health) for preset-level balancing. */
+    public setMaxHealth(maxHealth: number): void {
+        if (Number.isFinite(maxHealth) && maxHealth > 0) {
+            this.maxHealth = maxHealth;
+            this.health = maxHealth;
+        }
+    }
+
     public getEntity(): Entity {
         return this.entity;
     }

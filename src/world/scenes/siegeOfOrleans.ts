@@ -31,7 +31,7 @@ import { Player } from "../../player/player";
 import type { Battle } from "../Battle";
 import { Boss } from "../npc/bosses/boss";
 import { bindNpcCombatLoop, spawnSceneNpcs, type NpcSpawnPoint } from "../npc/sceneNpcSystem";
-import { ORLEANS_NPC_SPAWN_POINTS, DEFAULT_BATTLE_NPC_SPAWN_OPTIONS } from "../npc/sceneNpcPresets";
+import { ORLEANS_BOSS_MAX_HEALTH, ORLEANS_NPC_SPAWN_POINTS, DEFAULT_BATTLE_NPC_SPAWN_OPTIONS } from "../npc/sceneNpcPresets";
 import { triggerVictory } from "../../App";
 
 const groundModelPath = '/world/battlefields/Orleans.glb';
@@ -169,7 +169,7 @@ export async function siegeOfOrleansScene(
           team: 'foe',
           x: playerPosition.x + spawnOffset.x,
           z: playerPosition.z + spawnOffset.z,
-          maxHealth: 240,
+          maxHealth: ORLEANS_BOSS_MAX_HEALTH,
           type: 'joanofarc'
         }
       ];

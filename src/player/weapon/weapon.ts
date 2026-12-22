@@ -49,6 +49,18 @@ export class Weapon {
         return this.range;
     }
 
+    /**
+     * Theoretical maximum sustained single-target DPS for this weapon.
+     * Subclasses with heat/overheat (Gun) or charge-spam curves (Bow) override
+     * this so the Killing Power Index reflects true optimal play.
+     */
+    public getMaxDps(): number {
+        if (this.cooldownSeconds <= 0) {
+            return this.damage;
+        }
+        return this.damage / this.cooldownSeconds;
+    }
+
     private static isEntityOrDescendantOf(entity: Entity | null, root: Entity): boolean {
         let current: Entity | null = entity;
         while (current) {

@@ -27,6 +27,56 @@ export class Gun extends Weapon {
         return Infinity;
     }
 
+    /** Instantaneous burst DPS ignoring barrel heat / overheat lockout. */
+    public getBurstDps(): number {
+        return super.getMaxDps();
+    }
+
+    /**
+     * Sustained maximum single-target DPS accounting for barrel heat, decay,
+     * and overheat lockout. Evaluates candidate cadences from full-auto spam
+     * through feathering (staying just under 100 heat) and returns the best.
+     */
+    public getMaxDps(simulationSeconds = 120): number {
+        const cooldown = Math.max(0.01, this.cooldownSeconds);
+        if (this.heatPerShot <= 0) {
+            return this.getDamage() / cooldown;
+        }
+
+        const simulate = (shotInterval: number): number => {
+            let t = 0;
+            let heat = 0;
+            let lastShot = -Infinity;
+            let overheatEnd = -Infinity;
+            let totalDamage = 0;
+            const lockoutSec = this.overheatLockoutMs / 1000;
+
+            while (t < simulationSeconds) {
+                const nextReady = Math.max(lastShot + shotInterval, overheatEnd, 0);
+                if (nextReady >= simulationSeconds) break;
+                const dt = Math.max(0, nextReady - t);
+                heat = Math.max(0, heat - this.heatDecayPerSec * dt);
+                t = nextReady;
+                totalDamage += this.getDamage();
+                lastShot = t;
+                heat = Math.min(100, heat + this.heatPerShot);
+                if (heat >= 100) {
+                    overheatEnd = t + lockoutSec;
+                }
+            }
+            return totalDamage / simulationSeconds;
+        };
+
+        // Test full-auto spam, intermediate bursts, and heat-neutral feathering.
+        const featherInterval = this.heatPerShot / this.heatDecayPerSec;
+        const candidates = [cooldown, cooldown * 1.2, cooldown * 1.4, cooldown * 1.6, featherInterval];
+        let best = 0;
+        for (const interval of candidates) {
+            best = Math.max(best, simulate(Math.max(cooldown, interval)));
+        }
+        return best;
+    }
+
     private decayHeat(nowMs: number): void {
         if (!Number.isFinite(this.lastHeatUpdateMs)) {
             this.lastHeatUpdateMs = nowMs;

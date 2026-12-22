@@ -137,6 +137,12 @@ function applyDetectionRangeOverride(npcInstance: npc, detectionRangeOverride: n
     }
 }
 
+function applyMaxHealthOverride(npcInstance: npc, maxHealthOverride: number | undefined): void {
+    if (maxHealthOverride !== undefined && Number.isFinite(maxHealthOverride) && maxHealthOverride > 0) {
+        npcInstance.setMaxHealth(maxHealthOverride);
+    }
+}
+
 function getGroundYAt(
   rigidbodySystem: RigidbodyRaycastSystem | undefined,
   x: number,
@@ -408,6 +414,7 @@ export async function spawnSceneNpcs(
                 const mongol = new Mongol(spawn.id, npcModel.modelEntity);
                 mongol.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
                 mongol.setHitboxRadius(hitboxRadius);
+                applyMaxHealthOverride(mongol, spawn.maxHealth);
                 applyDetectionRangeOverride(mongol, detectionRangeOverride);
                 npcs.push(mongol);
     } else if (spawn.type === "templar") {
@@ -415,6 +422,7 @@ export async function spawnSceneNpcs(
       const templar = new Templar(spawn.id, npcModel.modelEntity);
       templar.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
       templar.setHitboxRadius(hitboxRadius);
+      applyMaxHealthOverride(templar, spawn.maxHealth);
       applyDetectionRangeOverride(templar, detectionRangeOverride);
       npcs.push(templar);
     } else if (spawn.type === "mamlukIthink") {
@@ -422,6 +430,7 @@ export async function spawnSceneNpcs(
       const mamluk = new Mamluk(spawn.id, npcModel.modelEntity);
       mamluk.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
       mamluk.setHitboxRadius(hitboxRadius);
+      applyMaxHealthOverride(mamluk, spawn.maxHealth);
       applyDetectionRangeOverride(mamluk, detectionRangeOverride);
       npcs.push(mamluk);
     } else if (spawn.type === "french") {
@@ -429,6 +438,7 @@ export async function spawnSceneNpcs(
       const frenchSoldier = new FrenchSoldier(spawn.id, npcModel.modelEntity);
       frenchSoldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
       frenchSoldier.setHitboxRadius(hitboxRadius);
+      applyMaxHealthOverride(frenchSoldier, spawn.maxHealth);
       applyDetectionRangeOverride(frenchSoldier, detectionRangeOverride);
       npcs.push(frenchSoldier);
 	} else if (spawn.type === "modernFrenchSoldier") {
@@ -436,6 +446,7 @@ export async function spawnSceneNpcs(
       const frenchSoldier = new FrenchSoldier(spawn.id, npcModel.modelEntity);
       frenchSoldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
       frenchSoldier.setHitboxRadius(hitboxRadius);
+      applyMaxHealthOverride(frenchSoldier, spawn.maxHealth);
       applyDetectionRangeOverride(frenchSoldier, detectionRangeOverride);
       npcs.push(frenchSoldier);
 	} else if (spawn.type === "frenchSoldierOld") {
@@ -443,6 +454,7 @@ export async function spawnSceneNpcs(
       const oldFrenchSoldier = new OldFrenchSoldier(spawn.id, npcModel.modelEntity);
       oldFrenchSoldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
       oldFrenchSoldier.setHitboxRadius(hitboxRadius);
+      applyMaxHealthOverride(oldFrenchSoldier, spawn.maxHealth);
       applyDetectionRangeOverride(oldFrenchSoldier, detectionRangeOverride);
       npcs.push(oldFrenchSoldier);
 	} else if (spawn.type === "americanRevolutionist") {
@@ -450,6 +462,7 @@ export async function spawnSceneNpcs(
 		const rev = new AmericanRevolutionist(spawn.id, npcModel.modelEntity);
 		rev.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
 		rev.setHitboxRadius(hitboxRadius);
+		applyMaxHealthOverride(rev, spawn.maxHealth);
 		applyDetectionRangeOverride(rev, detectionRangeOverride);
 		npcs.push(rev);
     } else if (spawn.type === "unionSoldier") {
@@ -457,6 +470,7 @@ export async function spawnSceneNpcs(
         const unionSoldier = new UnionSoldier(spawn.id, npcModel.modelEntity);
         unionSoldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
         unionSoldier.setHitboxRadius(hitboxRadius);
+        applyMaxHealthOverride(unionSoldier, spawn.maxHealth);
         applyDetectionRangeOverride(unionSoldier, detectionRangeOverride);
         npcs.push(unionSoldier);
     } else if (spawn.type === "koreansldier") {
@@ -464,6 +478,7 @@ export async function spawnSceneNpcs(
         const koreanSoldier = new KoreanSoldier(spawn.id, npcModel.modelEntity);
         koreanSoldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
         koreanSoldier.setHitboxRadius(hitboxRadius);
+        applyMaxHealthOverride(koreanSoldier, spawn.maxHealth);
         applyDetectionRangeOverride(koreanSoldier, detectionRangeOverride);
         npcs.push(koreanSoldier);
     } else if (spawn.type === "vietnameseSoldier") {
@@ -471,6 +486,7 @@ export async function spawnSceneNpcs(
         const vietnameseSoldier = new KoreanSoldier(spawn.id, npcModel.modelEntity);
         vietnameseSoldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
         vietnameseSoldier.setHitboxRadius(hitboxRadius);
+        applyMaxHealthOverride(vietnameseSoldier, spawn.maxHealth);
         applyDetectionRangeOverride(vietnameseSoldier, detectionRangeOverride);
         npcs.push(vietnameseSoldier);
     } else if (spawn.type === "russianSoldier") {
@@ -478,6 +494,7 @@ export async function spawnSceneNpcs(
         const russianSoldier = new RussianSoldier(spawn.id, npcModel.modelEntity);
         russianSoldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
         russianSoldier.setHitboxRadius(hitboxRadius);
+        applyMaxHealthOverride(russianSoldier, spawn.maxHealth);
         applyDetectionRangeOverride(russianSoldier, detectionRangeOverride);
         npcs.push(russianSoldier);
 	} else if (spawn.type === "italian") {
@@ -485,6 +502,7 @@ export async function spawnSceneNpcs(
         const italian = new ItalianSoldier(spawn.id, npcModel.modelEntity);
         italian.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
         italian.setHitboxRadius(hitboxRadius);
+        applyMaxHealthOverride(italian, spawn.maxHealth);
         applyDetectionRangeOverride(italian, detectionRangeOverride);
         npcs.push(italian);
 	} else if (spawn.type === "huntingrifledude") {
@@ -492,6 +510,7 @@ export async function spawnSceneNpcs(
         const hunter = new HuntingRifleDude(spawn.id, npcModel.modelEntity);
         hunter.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
         hunter.setHitboxRadius(hitboxRadius);
+        applyMaxHealthOverride(hunter, spawn.maxHealth);
         applyDetectionRangeOverride(hunter, detectionRangeOverride);
         npcs.push(hunter);
 	} else if (spawn.type === "polishHussar") {
@@ -499,6 +518,7 @@ export async function spawnSceneNpcs(
 		const hussar = new PolishHussar(spawn.id, npcModel.modelEntity);
 		hussar.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
 		hussar.setHitboxRadius(hitboxRadius);
+		applyMaxHealthOverride(hussar, spawn.maxHealth);
 		applyDetectionRangeOverride(hussar, detectionRangeOverride);
 		npcs.push(hussar);
 	} else if (spawn.type === "genghisKhan") {
@@ -685,6 +705,7 @@ export async function spawnSceneNpcs(
       const hunter = new HuntingRifleDude(spawn.id, npcModel.modelEntity);
       hunter.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
       hunter.setHitboxRadius(hitboxRadius);
+      applyMaxHealthOverride(hunter, spawn.maxHealth);
       applyDetectionRangeOverride(hunter, detectionRangeOverride ?? 1000);
       npcs.push(hunter);
     }

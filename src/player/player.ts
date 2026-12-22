@@ -5,7 +5,7 @@ import { hideDeathScreen, showDeathScreen } from '../world/scenes/deathScreen';
 import { npc } from '../world/npc/npc';
 import { Weapon } from './weapon/weapon';
 import { Gun } from './weapon/gun';
-import { Sword } from './weapon/sword';
+import { createWeaponForSlot } from './weapon/weaponLoadout';
 import { Bow } from './weapon/bow';
 import { Boss } from '../world/npc/bosses/boss';
 import {
@@ -55,10 +55,10 @@ export class Player{
  private maxHealth = 100;
  private health = this.maxHealth;
  private team = 'friend'; // Player is always on the 'friend' team
- private readonly swordWeapon = new Sword(5.5, 25);
- private readonly gunWeapon = new Gun(50, 1000, 6);
- private readonly bowWeapon = new Bow(50, 1000, 20, 250);
- private readonly oldGunWeapon = new Gun(65, 90, 6, "Musket", 1.2); // High-damage, slow-reload early handcannon
+ private readonly swordWeapon = createWeaponForSlot(1);
+ private readonly gunWeapon = createWeaponForSlot(2);
+ private readonly bowWeapon = createWeaponForSlot(3);
+ private readonly oldGunWeapon = createWeaponForSlot(4); // High-damage, slow-reload early handcannon
  private equippedWeapon: Weapon = this.swordWeapon;
  private deathQuizTimePeriod = -1;
  private restartBattle: (() => void) | undefined;

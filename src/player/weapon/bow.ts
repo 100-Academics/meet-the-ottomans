@@ -15,6 +15,12 @@ export interface BowReleaseOptions {
     onHitNpc?: (hit: npc, damage: number, killed: boolean) => void;
 }
 
+/**
+ * Realistic human rapid click-release interval (5 shots/sec) when spamming
+ * low-charge bow shots at close range.
+ */
+export const BOW_SPAM_TAP_INTERVAL_SECONDS = 0.2;
+
 export class Bow extends Gun {
     private drawTimeMs: number;
     private isDrawing: boolean = false;
@@ -29,6 +35,33 @@ export class Bow extends Gun {
 
     public getArrows(): number {
         return this.getAmmo();
+    }
+
+    /**
+     * Optimal sustained single-target DPS across all hold durations from
+     * close-range rapid spam (`minTapIntervalSeconds`) up to a full draw.
+     * Because charging scales damage only from 0.5x to 1.7x over 0.7s while
+     * `releaseDraw` has no extra cooldown, short rapid shots outperform full
+     * draws for close-range DPS.
+     */
+    public getMaxDps(minTapIntervalSeconds: number = BOW_SPAM_TAP_INTERVAL_SECONDS): number {
+        const minInterval = Math.max(0.05, minTapIntervalSeconds);
+        const maxChargeSec = this.maxChargeMs / 1000;
+        let bestDps = 0;
+        const steps = 100;
+        for (let i = 0; i <= steps; i++) {
+            const chargeRatio = i / steps;
+            const damage = Math.max(1, Math.round(this.getDamage() * (0.5 + chargeRatio * 1.2)));
+            const cycleSeconds = Math.max(minInterval, chargeRatio * maxChargeSec);
+            bestDps = Math.max(bestDps, damage / cycleSeconds);
+        }
+        return bestDps;
+    }
+
+    /** Full-charge single-shot DPS for comparison against spam DPS. */
+    public getFullChargeDps(): number {
+        const damage = Math.max(1, Math.round(this.getDamage() * 1.7));
+        return damage / (this.maxChargeMs / 1000);
     }
 
     /** Begin holding the bowstring to charge power (0..1 over 700ms). */
