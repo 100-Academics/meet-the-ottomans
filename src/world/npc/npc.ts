@@ -54,6 +54,7 @@ export class npc {
     private readonly basePitchDegrees: number;
     private readonly baseRollDegrees: number;
     private spawnCenter = new Vec3(0, 0, 0);
+    private spawnCenterSynced = false;
     private hitboxRadius = 1.1;
 
     protected aiConfig: NpcAiConfig = {
@@ -84,9 +85,15 @@ export class npc {
     /**
      * Wander center lags behind by at most one frame: an NPC built before
      * its scene positions it would otherwise snap-wander toward world origin
-     * (0,0,0) forever.
+     * (0,0,0) forever. Synced exactly ONCE — re-syncing every frame would
+     * make spawnCenter track the NPC, distanceFromOrigin always 0, and the
+     * wanderRadius leash in updateWander() never trigger.
      */
     private syncSpawnCenter(): void {
+        if (this.spawnCenterSynced) {
+            return;
+        }
+        this.spawnCenterSynced = true;
         this.spawnCenter.copy(this.entity.getPosition());
     }
 
