@@ -38,6 +38,13 @@ describe('victory screen', () => {
     expect(document.getElementById('victory-screen')).not.toBeNull();
   });
 
+  it('showVictoryScreen exits pointer lock so the menu button is clickable', () => {
+    const exitPointerLock = vi.fn();
+    (document as any).exitPointerLock = exitPointerLock;
+    showVictoryScreen();
+    expect(exitPointerLock).toHaveBeenCalled();
+  });
+
   it('hideVictoryScreen removes it', () => {
     showVictoryScreen();
     hideVictoryScreen();
