@@ -1,6 +1,7 @@
 import { AppBase, Entity } from "playcanvas";
 import { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { spawnProjectile } from "../../../util/projectile";
 
 type DamageCallback = (damage: number) => void;
 
@@ -178,76 +179,32 @@ export class OldFrenchSoldier extends npc {
         speed: number,
         onHit?: DamageCallback
     ): void {
+        // Shared flight: occlusion raycast vs terrain/walls, death-screen
+        // pause, and scene-cleanup-safe timers (see util/projectile.ts).
         const sceneApp = this.resolveSceneApp(targetEntity);
         if (!sceneApp?.root) {
             return;
         }
-
         const origin = this.getEntity().getPosition().clone();
         const targetPos = targetEntity.getPosition().clone();
-
         const dir = targetPos.clone().sub(origin);
-        const distance = Math.sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-        if (distance <= 0.001) {
+        if (dir.lengthSq() <= 0.000001) {
             return;
         }
-        dir.normalize();
-
-        const projectile = new Entity("old french bullet");
-        projectile.setPosition(origin);
-        projectile.lookAt(origin.clone().add(dir));
-
-        const tracer = new Entity("old french bullet tracer");
-        tracer.addComponent("render", { type: "box" } as any);
-        tracer.setLocalScale(0.06, 0.06, 0.6);
-        projectile.addChild(tracer);
-        sceneApp.root.addChild(projectile);
-
-        let travelled = 0;
-        const maxRange = Math.max(8, this.rangedRange + 8);
-        const tickMs = 16;
-
-        const cleanup = () => {
-            try { projectile.destroy(); } catch (e) {}
-        };
-
-        const interval = window.setInterval(() => {
-            const dt = tickMs / 1000;
-            travelled += speed * dt;
-            const newPos = origin.clone().add(dir.clone().mulScalar(travelled));
-            projectile.setPosition(newPos);
-
-            if (targetEntity.parent) {
-                const currentTargetPos = targetEntity.getPosition();
-                const dx = currentTargetPos.x - newPos.x;
-                const dy = currentTargetPos.y - newPos.y;
-                const dz = currentTargetPos.z - newPos.z;
-                const distToTarget = Math.sqrt((dx * dx) + (dy * dy) + (dz * dz));
-                const hitRadius = targetNpc
-                    ? Math.max(1.0, targetNpc.getHitboxRadius())
-                    : Math.max(1.2, (targetEntity.collision?.radius as number) ?? 1.2);
-
-                if (distToTarget <= hitRadius) {
-                    if (onHit) {
-                        onHit(damage);
-                    }
-                    window.clearInterval(interval);
-                    cleanup();
-                    return;
-                }
-            }
-
-            if (travelled >= maxRange || !projectile.parent) {
-                window.clearInterval(interval);
-                cleanup();
-            }
-        }, tickMs);
-
-        const maxLife = Math.max(2, maxRange / speed + 0.5);
-        window.setTimeout(() => {
-            window.clearInterval(interval);
-            cleanup();
-        }, maxLife * 1000);
+        spawnProjectile(sceneApp, {
+            name: 'old french bullet',
+            origin,
+            direction: dir,
+            speed,
+            maxRange: Math.max(8, this.rangedRange + 8),
+            targets: [{
+                entity: targetEntity,
+                hitRadius: targetNpc ? Math.max(1.0, targetNpc.getHitboxRadius()) : Math.max(1.2, (targetEntity.collision?.radius as number) ?? 1.2),
+                onHit: () => { if ((!targetNpc || targetNpc.isAlive()) && onHit) onHit(damage); },
+            }],
+            ignoreEntities: [this.getEntity()],
+            tracerType: 'box',
+            tracerScale: [0.06, 0.06, 0.6],
+        });
     }
-
 }
