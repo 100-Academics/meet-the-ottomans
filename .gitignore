@@ -1,6 +1,4 @@
 .idea/
-.claude/
-claude/
 # Logs
 logs
 *.log
@@ -36,8 +34,7 @@ public/models/npc/boss/.tower_00001_extracted.json
 *.sln
 *.sw?
 
-AGENTS.md
-claude.md
+
 node_modules/
 notesToSelf.md
 /meet-the-ottomans/docs/ARCHITECTURE.md
