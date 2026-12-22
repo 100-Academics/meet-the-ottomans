@@ -1,6 +1,7 @@
 import { AppBase } from 'playcanvas';
 import { removeBattleHUD } from '../../util/battleHUD';
 import { Question } from '../../util/question';
+import { exitPointerLock } from '../../util/pointerLock';
 
 export function showDeathScreen(options?: {
   app?: AppBase;
@@ -11,6 +12,8 @@ export function showDeathScreen(options?: {
 }) {
 
   if (typeof document === 'undefined') return;
+  // The quiz needs a free cursor; never leave pointer lock on from the battle.
+  exitPointerLock();
   removeBattleHUD();
   document.querySelectorAll('.overlay').forEach((el) => {
     if ((el as HTMLElement).id !== 'death-screen') {

@@ -8,7 +8,7 @@
  *   3. battle-env-atlas load and `app.scene.envAtlas` assignment
  *   4. Ground model load + `ground` tagging + player surface spawn resolution
  *   5. Canvas star dome that follows the camera
- *   6. KEY_1/KEY_2 weapon switch + mousedown hit-test + NPC combat loop
+ *   6. KEY_1–KEY_4 weapon switch + mousedown hit-test + NPC combat loop
  *   7. spawnBoss wrapper around spawnSceneNpcs with UI wiring
  *
  * Those live here now. Scene-specific content (secrets, custom skies,
@@ -48,6 +48,8 @@ import {
   RESOLUTION_AUTO,
   KEY_1,
   KEY_2,
+  KEY_3,
+  KEY_4,
   Mesh,
   SphereGeometry,
   CULLFACE_FRONT,
@@ -56,7 +58,7 @@ import {
 import { unloadAll } from "./unloadall";
 import { loadModel } from "./loadModel";
 import { createBattleHUD, updateBattleHUD } from "./battleHUD";
-import { bindSceneListener } from "./sceneCleanup";
+import { bindSceneListener, bumpSceneGeneration, registerSceneCleanup, runSceneCleanupHandlers } from "./sceneCleanup";
 import { bossActuallySpawned } from "./victoryCheck";
 import { isDeathScreenVisible } from "../world/scenes/deathScreen";
 import { Boss } from "../world/npc/bosses/boss";
@@ -71,7 +73,7 @@ export interface BattlePlayerLike {
   getCameraController(): any;
   getCameraEntity(): Entity;
   getAttackRange(): number;
-  attack(target: unknown | null): void;
+  attack(target: unknown | null, foes?: unknown[]): void;
   equipWeapon(slot: number): void;
 }
 
@@ -144,6 +146,11 @@ export async function ensureBattleApp(
  * Call AFTER the per-scene resetXxxState() — that part stays in the scenes.
  */
 export function enterBattleScene(app: AppBase): Map<HTMLElement, string | null> {
+  // Battle scenes are entered directly from the globe, bypassing
+  // App.changeScene — so run the same teardown changeScene does, or
+  // prior-scene cleanup handlers and bindSceneListener loops leak.
+  runSceneCleanupHandlers(app);
+  bumpSceneGeneration();
   unloadAll(app);
   app.mouse?.off();
   app.keyboard?.off();
@@ -416,18 +423,32 @@ export async function loadBattleGround(
 /** Attach the shared "[Collision Contact]" debug logger to the rigidbody system. */
 export function attachCollisionContactLogger(app: AppBase): void {
   const rigidbodySystem = (app.systems as any).rigidbody;
-  if (rigidbodySystem && typeof rigidbodySystem.on === "function") {
-    rigidbodySystem.on("contact", (contactResult: any) => {
-      const posA = contactResult?.entityA?.getPosition?.();
-      const posB = contactResult?.entityB?.getPosition?.();
-      const nameA = contactResult?.entityA?.name ?? "?";
-      const nameB = contactResult?.entityB?.name ?? "?";
-      const contactPos = posA ?? posB;
-      console.log(`[Collision Contact] "${nameA}" <-> "${nameB}" at (${contactPos?.x?.toFixed(2) ?? "?"}, ${contactPos?.y?.toFixed(2) ?? "?"}, ${contactPos?.z?.toFixed(2) ?? "?"})`);
-    });
-  } else {
+  if (!rigidbodySystem || typeof rigidbodySystem.on !== "function") {
     console.warn("[Collision] rigidbody system not available — contact logging disabled");
+    return;
   }
+  // Idempotent per app: re-entering a battle used to stack a duplicate
+  // listener every time. Detach via scene cleanup when the scene ends.
+  const keyedApp = app as AppBase & Record<string, unknown>;
+  if (keyedApp.__collisionContactLogger) return;
+  const handler = (contactResult: any) => {
+    const posA = contactResult?.entityA?.getPosition?.();
+    const posB = contactResult?.entityB?.getPosition?.();
+    const nameA = contactResult?.entityA?.name ?? "?";
+    const nameB = contactResult?.entityB?.name ?? "?";
+    const contactPos = posA ?? posB;
+    console.log(`[Collision Contact] "${nameA}" <-> "${nameB}" at (${contactPos?.x?.toFixed(2) ?? "?"}, ${contactPos?.y?.toFixed(2) ?? "?"}, ${contactPos?.z?.toFixed(2) ?? "?"})`);
+  };
+  rigidbodySystem.on("contact", handler);
+  keyedApp.__collisionContactLogger = handler;
+  registerSceneCleanup(app, () => {
+    try {
+      rigidbodySystem.off?.("contact", handler);
+    } catch {
+      // System already torn down; nothing to detach.
+    }
+    delete keyedApp.__collisionContactLogger;
+  });
 }
 
 export interface BattleLightingOpts {
@@ -466,7 +487,7 @@ export function getRigidbodySystem(app: AppBase): any {
 }
 
 export interface WireBattleInputOpts {
-  /** Weapon slot bound to KEY_2 (2 = era firearm, 4 = bow). */
+  /** Weapon slot bound to KEY_2 (2 = era firearm, 3 = Bow, 4 = Musket). */
   key2Weapon: number;
   /** Key for the scene's NPC update loop (e.g. "__legnicaNpcUpdate"). */
   updateKey: string;
@@ -476,7 +497,7 @@ export interface WireBattleInputOpts {
   combatLoopExtras?: Record<string, unknown>;
   /** Omit getPlayerHealth (scenes like Ridaniya never provided it; bosses then skip player-health combat context). */
   noPlayerHealth?: boolean;
-  /** Skip the KEY_1/KEY_2 weapon-switch handler (scenes that never had one). */
+  /** Skip the KEY_1–KEY_4 weapon-switch handler (scenes that never had one). */
   noWeaponKeys?: boolean;
 }
 
@@ -497,11 +518,16 @@ export function wireBattleInput(
       if (isDeathScreenVisible()) {
         return;
       }
-      if (event.key === KEY_1) {
-        player.equipWeapon(1);
-        updateBattleHUD(player);
-      } else if (event.key === KEY_2) {
-        player.equipWeapon(opts.key2Weapon);
+      // Slots: 1 = Sword, 2 = Gun, 3 = Bow, 4 = Musket. KEY_3/KEY_4 are
+      // bound directly so the Bow is reachable in every battle, not only
+      // via the era-specific KEY_2 mapping.
+      let slot: number | undefined;
+      if (event.key === KEY_1) slot = 1;
+      else if (event.key === KEY_2) slot = opts.key2Weapon;
+      else if (event.key === KEY_3) slot = 3;
+      else if (event.key === KEY_4) slot = 4;
+      if (slot !== undefined) {
+        player.equipWeapon(slot);
         updateBattleHUD(player);
       }
     });
@@ -518,7 +544,8 @@ export function wireBattleInput(
     }
     const { x: targetX, y: targetY } = getScreenCenter(app);
     const hitNpc = cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
-    player.attack(hitNpc ?? null);
+    // Pass the full foe list so the bow checks every living foe in flight.
+    player.attack(hitNpc ?? null, npcs);
     updateBattleHUD(player);
     if (hitNpc) {
       console.log(`Hit NPC`);
