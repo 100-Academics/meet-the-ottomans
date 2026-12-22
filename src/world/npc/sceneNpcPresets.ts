@@ -9,7 +9,9 @@ import type { NpcSceneSpawnOptions, NpcSpawnOverrides, NpcSpawnPoint } from "./s
 const NPC_MODEL_PATHS = {
   mongolTroop: "models/npc/MongolHorseman.glb",
   templarTroop: "models/npc/Crusader.glb",
-  frenchSoldierOld: "models/npc/OldFrenchSoldier.glb",
+  // Split-chunk variant (scripts/split-model.py): animatable via
+  // util/splitModelAnimation.ts without skinning. See INVENTORY/notes.
+  frenchSoldierOld: "models/npc/OldFrenchSoldier_split.glb",
   modernFrenchSoldier: "models/npc/ModernerFrenchSoldier.glb",
   huntingrifledude: "models/npc/WWISoldier.glb",
   joanofarc: "models/npc/boss/JoanOfArc.glb",

@@ -11,6 +11,7 @@ import {
   LightComponentSystem,
   CollisionComponentSystem,
   RigidBodyComponentSystem,
+  AnimComponentSystem,
   TextureHandler,
   ContainerHandler,
   FILLMODE_FILL_WINDOW,
@@ -258,7 +259,8 @@ async function defaultScene(
       ScriptComponentSystem,
       LightComponentSystem,
       CollisionComponentSystem,
-      RigidBodyComponentSystem
+      RigidBodyComponentSystem,
+      AnimComponentSystem
     ];
     createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
     createOptions.keyboard = new Keyboard(window);

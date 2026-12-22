@@ -36,6 +36,7 @@ import {
   LightComponentSystem,
   CollisionComponentSystem,
   RigidBodyComponentSystem,
+  AnimComponentSystem,
   TextureHandler,
   ContainerHandler,
   Asset,
@@ -109,6 +110,7 @@ export async function ensureBattleApp(
       LightComponentSystem,
       CollisionComponentSystem,
       RigidBodyComponentSystem,
+      AnimComponentSystem,
     ];
     // Asset handlers for textures and container models
     createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
