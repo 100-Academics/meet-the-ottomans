@@ -1,6 +1,7 @@
 import { AppBase } from 'playcanvas';
 import { removeBattleHUD } from '../../util/battleHUD';
 import { unloadAll } from '../../util/unloadall';
+import { exitPointerLock } from '../../util/pointerLock';
 
 export function showVictoryScreen(options?: {
   app?: AppBase;
@@ -8,6 +9,8 @@ export function showVictoryScreen(options?: {
   onMainMenu?: () => void;
   message?: string;
 }) {
+  // The menu button needs a free cursor; never leave pointer lock on.
+  exitPointerLock();
   if (options?.app) {
     unloadAll(options.app);
     options.app.mouse?.off();

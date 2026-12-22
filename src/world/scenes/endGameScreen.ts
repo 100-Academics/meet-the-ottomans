@@ -1,5 +1,6 @@
 import { AppBase } from 'playcanvas';
 import { getCompletedCount, getTotalNonSecretCount } from '../../util/battleProgress';
+import { exitPointerLock } from '../../util/pointerLock';
 
 export function showEndGameScreen(options?: {
   app?: AppBase;
@@ -8,6 +9,8 @@ export function showEndGameScreen(options?: {
   onReturnToMap?: () => void;
 }) {
   if (typeof document === 'undefined') return;
+  // The action buttons need a free cursor; never leave pointer lock on.
+  exitPointerLock();
 
   document.querySelectorAll('.overlay').forEach((el) => {
     if ((el as HTMLElement).id !== 'end-game-screen') {

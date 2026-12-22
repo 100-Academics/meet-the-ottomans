@@ -11,13 +11,14 @@ import {
   CULLFACE_FRONT,
   KEY_1,
   KEY_2,
+  KEY_3,
+  KEY_4,
   Texture,
 } from "playcanvas";
 
 import { createBattleHUD, removeBattleHUD, updateBattleHUD } from "../../util/battleHUD";
-import { getScreenCenter } from "../../util/battleSceneHelpers";
 import { isDeathScreenVisible } from "./deathScreen";
-import { ensureBattleApp, enterBattleScene } from "../../util/battleSceneSetup";
+import { ensureBattleApp, enterBattleScene, wireBattleAttackAndPause } from "../../util/battleSceneSetup";
 import { bindSceneListener } from "../../util/sceneCleanup";
 import { Player } from "../../player/player";
 import type { Battle } from "../Battle";
@@ -292,32 +293,16 @@ export async function battleOfNorthwoodHighScene(
     } else if (event.key === KEY_2) {
       player.equipWeapon(2);
       updateBattleHUD(player);
+    } else if (event.key === KEY_3) {
+      player.equipWeapon(3);
+      updateBattleHUD(player);
+    } else if (event.key === KEY_4) {
+      player.equipWeapon(4);
+      updateBattleHUD(player);
     }
   });
 
-  app.mouse?.on("mousedown", (event: { x: number; y: number; button: number }) => {
-    if (isDeathScreenVisible()) {
-      return;
-    }
-    if (event.button !== 0) {
-      return;
-    }
-
-    const { x: targetX, y: targetY } = getScreenCenter(app);
-    const hitNpc = cameraController?.getClickedNpcInRange(
-      targetX,
-      targetY,
-      npcs,
-      player.getAttackRange(),
-    );
-
-    player.attack(hitNpc ?? null);
-    updateBattleHUD(player);
-
-    if (hitNpc instanceof Boss) {
-      hitNpc.updateHealthBar();
-    }
-  });
+  wireBattleAttackAndPause(app, player, npcs);
 
   bindNpcCombatLoop(app, npcs, () => player.getCameraEntity(), {
     updateKey: "__northwoodHighNpcUpdate",

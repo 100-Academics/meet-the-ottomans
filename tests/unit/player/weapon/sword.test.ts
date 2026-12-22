@@ -16,4 +16,12 @@ describe('Sword', () => {
     expect(s.getDamage()).toBe(60);
     expect(s.getName()).toBe('Sword');
   });
+
+  it('enforces a 0.4s swing cooldown', () => {
+    const s = new Sword();
+    expect(s.getCooldownSeconds()).toBe(0.4);
+    expect(s.tryConsumeAttack(1000)).toBe(true);
+    expect(s.tryConsumeAttack(1200)).toBe(false);
+    expect(s.tryConsumeAttack(1400)).toBe(true);
+  });
 });
