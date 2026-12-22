@@ -115,10 +115,12 @@ export function buildWalkTrack(rootName: string): AnimTrack {
   // Torso bob: down at the two swing extremes, neutral at the crossings.
   addPositionY("torso", [-0.28 - TORSO_BOB, -0.28, -0.28 - TORSO_BOB, -0.28, -0.28 - TORSO_BOB]);
   // Limb stretch, in phase with each limb's swing (forward = stretched).
-  addScaleY("legL", [1.07, 1, 0.93, 1, 1.07]);
-  addScaleY("legR", [0.93, 1, 1.07, 1, 0.93]);
-  addScaleY("armL", [0.93, 1, 1.07, 1, 0.93]);
-  addScaleY("armR", [1.07, 1, 0.93, 1, 1.07]);
+  // Kept strong on purpose: chunk cuts are hard triangle boundaries, so a
+  // subtle stretch does not bridge the joint gaps when the chunk rotates.
+  addScaleY("legL", [1.18, 1, 0.82, 1, 1.18]);
+  addScaleY("legR", [0.82, 1, 1.18, 1, 0.82]);
+  addScaleY("armL", [0.85, 1, 1.15, 1, 0.85]);
+  addScaleY("armR", [1.15, 1, 0.85, 1, 1.15]);
 
   return new AnimTrack("walk", WALK_DURATION_SECONDS, inputs, outputs, curves);
 }

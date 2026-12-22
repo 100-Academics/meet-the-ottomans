@@ -17,6 +17,11 @@ node swings the chunk around the joint. PlayCanvas `anim` curves can then
 drive `localRotation` / `localPosition` on the named chunk nodes directly
 -- no SkinInstance, no per-vertex skinning, no per-frame bone matrices.
 
+Triangles within OVERLAP_MARGIN of a cut plane are duplicated into the
+neighbouring chunk (shifted 2 mm along the cut axis so the duplicate
+surfaces do not z-fight). The chunks therefore interpenetrate at joints
+instead of separating into visible gaps when they swing.
+
 Only models with one mesh, one primitive, POSITION/NORMAL/TEXCOORD_0
 attributes, uint32 indices and embedded images are supported.
 """
@@ -38,6 +43,8 @@ HEAD_Y = 0.62
 HIP_Y = -0.28
 ARM_Y_MIN = -0.05
 ARM_X = 0.26
+OVERLAP_MARGIN = 0.07
+OVERLAP_EPS = 0.002  # 2 mm separation for duplicated overlap triangles
 
 
 def read_glb(path):
@@ -81,24 +88,29 @@ def classify(cx, cy):
 
 
 def build_chunk(gltf, bin_data, chunk_name, pivot, tris, attrs):
-    """tris: list of (i0, i1, i2) original vertex indices."""
-    # Deduplicate vertices within this chunk, preserving original order.
+    """tris: list of ((i0, i1, i2), offset) — original vertex indices plus a
+    small POSITION offset for duplicated overlap triangles (zero otherwise).
+    Vertices are deduplicated per (original index, offset) so the same
+    source vertex can appear both as a primary and as an overlap copy."""
     remap = {}
-    verts = []  # (original index, new index)
+    verts = []  # (original index, offset)
     new_indices = []
-    for tri in tris:
+    for tri, offset in tris:
         for vi in tri:
-            if vi not in remap:
-                remap[vi] = len(verts)
-                verts.append(vi)
-            new_indices.append(remap[vi])
+            key = (vi, offset)
+            if key not in remap:
+                remap[key] = len(verts)
+                verts.append(key)
+            new_indices.append(remap[key])
     out = {}
     for attr_name, (arr, ncomp, _a) in attrs.items():
         values = []
-        for vi in verts:
+        for vi, offset in verts:
             row = arr[vi * ncomp:(vi + 1) * ncomp]
             if attr_name == "POSITION":
-                values.extend([row[0] - pivot[0], row[1] - pivot[1], row[2] - pivot[2]])
+                values.extend([row[0] - pivot[0] + offset[0],
+                               row[1] - pivot[1] + offset[1],
+                               row[2] - pivot[2] + offset[2]])
             else:
                 values.extend(row)
         out[attr_name] = array.array("f", values)
@@ -124,9 +136,22 @@ def main(src, dst):
         tri = (indices[t], indices[t + 1], indices[t + 2])
         cx = sum(pos[3 * v] for v in tri) / 3
         cy = sum(pos[3 * v + 1] for v in tri) / 3
-        by_chunk[classify(cx, cy)].append(tri)
+        primary = classify(cx, cy)
+        # (chunk, offset) pairs for this triangle: always the primary chunk
+        # at zero offset, plus any overlapping neighbour within the margin.
+        targets = {primary: (0.0, 0.0, 0.0)}
+        if primary in ("head", "torso") and HEAD_Y - OVERLAP_MARGIN <= cy <= HEAD_Y + OVERLAP_MARGIN:
+            targets["torso" if primary == "head" else "head"] = (0.0, -OVERLAP_EPS if primary == "head" else OVERLAP_EPS, 0.0)
+        if primary in ("legL", "legR", "torso") and HIP_Y - OVERLAP_MARGIN <= cy <= HIP_Y + OVERLAP_MARGIN:
+            leg = "legL" if cx >= 0 else "legR"
+            targets["torso" if primary != "torso" else leg] = (0.0, -OVERLAP_EPS if primary != "torso" else OVERLAP_EPS, 0.0)
+        if primary in ("armL", "armR", "torso") and ARM_Y_MIN <= cy <= HEAD_Y and ARM_X - OVERLAP_MARGIN <= abs(cx) <= ARM_X + OVERLAP_MARGIN:
+            arm = "armL" if cx > 0 else "armR"
+            targets["torso" if primary != "torso" else arm] = (-OVERLAP_EPS * (1 if cx > 0 else -1) if primary != "torso" else OVERLAP_EPS * (1 if cx > 0 else -1), 0.0, 0.0)
+        for chunk, offset in targets.items():
+            by_chunk[chunk].append((tri, offset))
     total = sum(len(v) for v in by_chunk.values())
-    assert total == len(indices) // 3, f"triangle loss: {total} != {len(indices) // 3}"
+    assert total >= len(indices) // 3, f"triangle loss: {total} < {len(indices) // 3}"
     for name, tris in by_chunk.items():
         assert tris, f"chunk {name} is empty -- thresholds need tuning for this model"
         print(f"  {name}: {len(tris)} tris")

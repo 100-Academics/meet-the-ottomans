@@ -68,10 +68,10 @@ describe('buildWalkTrack', () => {
       }
     }
     // legL is forward at t=0, so it stretches; legR trails, so it compresses.
-    expect(track.outputs[scaleCurve('legL').output].data[1]).toBeCloseTo(1.07, 6);
-    expect(track.outputs[scaleCurve('legR').output].data[1]).toBeCloseTo(0.93, 6);
+    expect(track.outputs[scaleCurve('legL').output].data[1]).toBeCloseTo(1.18, 6);
+    expect(track.outputs[scaleCurve('legR').output].data[1]).toBeCloseTo(0.82, 6);
     // Arms are opposite-phase to the legs on the same side.
-    expect(track.outputs[scaleCurve('armL').output].data[1]).toBeCloseTo(0.93, 6);
+    expect(track.outputs[scaleCurve('armL').output].data[1]).toBeCloseTo(0.85, 6);
   });
 
   it('torso bob preserves the chunk pivot X/Z', () => {
@@ -136,7 +136,7 @@ describe('OldFrenchSoldier_split.glb', () => {
     expect(byName.get('world').children).toHaveLength(SPLIT_CHUNK_NAMES.length);
   });
 
-  it('conserves every triangle from the source model', () => {
+  it('contains every source triangle (plus joint-overlap duplicates)', () => {
     const countTris = (p: string) => {
       const gltf = readGlbJson(join(process.cwd(), p));
       return gltf.meshes.reduce(
@@ -144,8 +144,11 @@ describe('OldFrenchSoldier_split.glb', () => {
         0,
       );
     };
-    expect(countTris('src/assets/models/npc/OldFrenchSoldier_split.glb'))
-      .toBe(countTris('src/assets/models/npc/OldFrenchSoldier.glb'));
+    const split = countTris('src/assets/models/npc/OldFrenchSoldier_split.glb');
+    const orig = countTris('src/assets/models/npc/OldFrenchSoldier.glb');
+    expect(split).toBeGreaterThanOrEqual(orig);
+    // Overlap duplication stays bounded (margin band only, not whole chunks).
+    expect(split).toBeLessThan(orig * 1.4);
   });
 
   it('keeps the original textures and material', () => {
