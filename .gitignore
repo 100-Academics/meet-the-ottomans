@@ -27,6 +27,12 @@ dist-ssr
 model-shots/*.png
 model-shots/sheets/
 
+# Animation preview GIFs and frames (regenerate with `npm run anims`;
+# keep REPORT.md / manifest.json / index.json as the review record)
+anim-shots/*.gif
+anim-shots/_frames/
+anim-shots/sheets/
+
 # Generated assets from Tower_00001_.7z
 src/assets/models/npc/boss/Tower_00001_.glb
 src/assets/models/npc/boss/.tower_00001_extracted.json

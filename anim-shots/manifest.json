@@ -1,0 +1,860 @@
+[
+  {
+    "key": "npc-boss-dragon-king__qishilong-attack01",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-attack01",
+    "clipName": "Qishilong_attack01",
+    "clipIndex": 0,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 6.4,
+    "span": 6.4,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-attack02",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-attack02",
+    "clipName": "Qishilong_attack02",
+    "clipIndex": 1,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 6.4333,
+    "maxTime": 12.9333,
+    "span": 6.5,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-cg3-sc01-c03-dh",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-cg3-sc01-c03-dh",
+    "clipName": "Qishilong_CG3_SC01_C03_DH",
+    "clipIndex": 2,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 12.9667,
+    "maxTime": 18.6333,
+    "span": 5.6667,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-die",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-die",
+    "clipName": "Qishilong_die",
+    "clipIndex": 3,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 18.6667,
+    "maxTime": 26.0667,
+    "span": 7.4,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-down",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-down",
+    "clipName": "Qishilong_down",
+    "clipIndex": 4,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 26.1,
+    "maxTime": 27.9,
+    "span": 1.8,
+    "frameCount": 18,
+    "frameDelayMs": 100,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-down01",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-down01",
+    "clipName": "Qishilong_down01",
+    "clipIndex": 5,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 27.9333,
+    "maxTime": 29.7333,
+    "span": 1.8,
+    "frameCount": 18,
+    "frameDelayMs": 100,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-down-dz",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-down-dz",
+    "clipName": "Qishilong_down_dz",
+    "clipIndex": 6,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 29.7667,
+    "maxTime": 31.5667,
+    "span": 1.8,
+    "frameCount": 18,
+    "frameDelayMs": 100,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-fly2",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-fly2",
+    "clipName": "Qishilong_fly2",
+    "clipIndex": 7,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 31.6,
+    "maxTime": 68.2333,
+    "span": 36.6333,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-sc01c11-b-cg3-dh",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-sc01c11-b-cg3-dh",
+    "clipName": "Qishilong_SC01C11_B_CG3_DH",
+    "clipIndex": 8,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 68.2667,
+    "maxTime": 73.3,
+    "span": 5.0333,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill02",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill02",
+    "clipName": "Qishilong_skill02",
+    "clipIndex": 9,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 73.3333,
+    "maxTime": 79.0333,
+    "span": 5.7,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill05",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill05",
+    "clipName": "Qishilong_skill05",
+    "clipIndex": 10,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 79.0667,
+    "maxTime": 81.9,
+    "span": 2.8333,
+    "frameCount": 24,
+    "frameDelayMs": 118,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill06",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill06",
+    "clipName": "Qishilong_skill06",
+    "clipIndex": 11,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 81.9333,
+    "maxTime": 87.5333,
+    "span": 5.6,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill06-dz",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill06-dz",
+    "clipName": "Qishilong_skill06_dz",
+    "clipIndex": 12,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 87.5667,
+    "maxTime": 93.1667,
+    "span": 5.6,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill07",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill07",
+    "clipName": "Qishilong_skill07",
+    "clipIndex": 13,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 93.2,
+    "maxTime": 96.3333,
+    "span": 3.1333,
+    "frameCount": 24,
+    "frameDelayMs": 131,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill08",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill08",
+    "clipName": "Qishilong_skill08",
+    "clipIndex": 14,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 96.3667,
+    "maxTime": 98.0333,
+    "span": 1.6667,
+    "frameCount": 17,
+    "frameDelayMs": 98,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill09",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill09",
+    "clipName": "Qishilong_skill09",
+    "clipIndex": 15,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 98.0667,
+    "maxTime": 103.6667,
+    "span": 5.6,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill10",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill10",
+    "clipName": "Qishilong_skill10",
+    "clipIndex": 16,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 103.7,
+    "maxTime": 109.3667,
+    "span": 5.6667,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill10-dz",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill10-dz",
+    "clipName": "Qishilong_skill10_dz",
+    "clipIndex": 17,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 109.4,
+    "maxTime": 115.0667,
+    "span": 5.6667,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-skill11",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-skill11",
+    "clipName": "Qishilong_skill11",
+    "clipIndex": 18,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 115.1,
+    "maxTime": 118,
+    "span": 2.9,
+    "frameCount": 24,
+    "frameDelayMs": 121,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-stand",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-stand",
+    "clipName": "Qishilong_stand",
+    "clipIndex": 19,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 118.0333,
+    "maxTime": 121.3667,
+    "span": 3.3333,
+    "frameCount": 24,
+    "frameDelayMs": 139,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-taitou-02-12-dh",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-taitou-02-12-dh",
+    "clipName": "Qishilong_taitou_02_12_DH",
+    "clipIndex": 20,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 121.4,
+    "maxTime": 127.4,
+    "span": 6,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-turnleft",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-turnleft",
+    "clipName": "Qishilong_turnleft",
+    "clipIndex": 21,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 127.4333,
+    "maxTime": 128.4333,
+    "span": 1,
+    "frameCount": 10,
+    "frameDelayMs": 100,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-turnright",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-turnright",
+    "clipName": "Qishilong_turnright",
+    "clipIndex": 22,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 128.4667,
+    "maxTime": 129.4667,
+    "span": 1,
+    "frameCount": 10,
+    "frameDelayMs": 100,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-up",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-up",
+    "clipName": "Qishilong_up",
+    "clipIndex": 23,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 129.5,
+    "maxTime": 131,
+    "span": 1.5,
+    "frameCount": 15,
+    "frameDelayMs": 100,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-up01",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-up01",
+    "clipName": "Qishilong_up01",
+    "clipIndex": 24,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 131.0333,
+    "maxTime": 132.5333,
+    "span": 1.5,
+    "frameCount": 15,
+    "frameDelayMs": 100,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-up-dz",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-up-dz",
+    "clipName": "Qishilong_up_dz",
+    "clipIndex": 25,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 132.5667,
+    "maxTime": 134.0667,
+    "span": 1.5,
+    "frameCount": 15,
+    "frameDelayMs": 100,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-dragon-king__qishilong-walk",
+    "slug": "npc-boss-dragon-king",
+    "clipSlug": "qishilong-walk",
+    "clipName": "Qishilong_walk",
+    "clipIndex": 26,
+    "source": "glb",
+    "modelPath": "models/npc/boss/dragon_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 134.1,
+    "maxTime": 135.8333,
+    "span": 1.7333,
+    "frameCount": 17,
+    "frameDelayMs": 102,
+    "description": ""
+  },
+  {
+    "key": "npc-boss-throne__take-001",
+    "slug": "npc-boss-throne",
+    "clipSlug": "take-001",
+    "clipName": "Take 001",
+    "clipIndex": 0,
+    "source": "glb",
+    "modelPath": "models/npc/boss/throne.glb",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      500,
+      500,
+      500
+    ],
+    "view": "hero",
+    "minTime": 0.715,
+    "maxTime": 9,
+    "span": 8.285,
+    "frameCount": 24,
+    "frameDelayMs": 167,
+    "description": ""
+  },
+  {
+    "key": "test-armored-king__fightidle-root",
+    "slug": "test-armored-king",
+    "clipSlug": "fightidle-root",
+    "clipName": "FIGHTIDLE_Root",
+    "clipIndex": 0,
+    "source": "glb",
+    "modelPath": "test/armored_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 3.25,
+    "span": 3.25,
+    "frameCount": 24,
+    "frameDelayMs": 135,
+    "description": ""
+  },
+  {
+    "key": "test-armored-king__player-sneak-root",
+    "slug": "test-armored-king",
+    "clipSlug": "player-sneak-root",
+    "clipName": "Player_Sneak_Root",
+    "clipIndex": 1,
+    "source": "glb",
+    "modelPath": "test/armored_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 3.3333,
+    "span": 3.3333,
+    "frameCount": 24,
+    "frameDelayMs": 139,
+    "description": ""
+  },
+  {
+    "key": "test-armored-king__run-player-root",
+    "slug": "test-armored-king",
+    "clipSlug": "run-player-root",
+    "clipName": "run_player_Root",
+    "clipIndex": 2,
+    "source": "glb",
+    "modelPath": "test/armored_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 1.8333,
+    "span": 1.8333,
+    "frameCount": 18,
+    "frameDelayMs": 102,
+    "description": ""
+  },
+  {
+    "key": "test-armored-king__walk-player-root",
+    "slug": "test-armored-king",
+    "clipSlug": "walk-player-root",
+    "clipName": "WALK_player_Root",
+    "clipIndex": 3,
+    "source": "glb",
+    "modelPath": "test/armored_king.glb",
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 3,
+    "span": 3,
+    "frameCount": 24,
+    "frameDelayMs": 125,
+    "description": ""
+  },
+  {
+    "key": "npc-crusader__attack-windup",
+    "slug": "npc-crusader",
+    "clipSlug": "attack-windup",
+    "clipName": "Attack windup (npc.ts)",
+    "proceduralId": "attack-windup",
+    "source": "procedural",
+    "modelPath": "models/npc/Crusader.glb",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      2,
+      2
+    ],
+    "view": "hero",
+    "minTime": 0,
+    "maxTime": 0.4,
+    "span": 0.4,
+    "frameCount": 10,
+    "frameDelayMs": 60,
+    "description": "Foe melee telegraph: uniform swell to 1.16x with orange emissive tint (0.4s)."
+  }
+]
