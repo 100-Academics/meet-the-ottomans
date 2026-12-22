@@ -17,9 +17,8 @@ import {
 } from "playcanvas";
 
 import { createBattleHUD, removeBattleHUD, updateBattleHUD } from "../../util/battleHUD";
-import { getScreenCenter } from "../../util/battleSceneHelpers";
 import { isDeathScreenVisible } from "./deathScreen";
-import { ensureBattleApp, enterBattleScene } from "../../util/battleSceneSetup";
+import { ensureBattleApp, enterBattleScene, wireBattleAttackAndPause } from "../../util/battleSceneSetup";
 import { bindSceneListener } from "../../util/sceneCleanup";
 import { Player } from "../../player/player";
 import type { Battle } from "../Battle";
@@ -303,29 +302,7 @@ export async function battleOfNorthwoodHighScene(
     }
   });
 
-  app.mouse?.on("mousedown", (event: { x: number; y: number; button: number }) => {
-    if (isDeathScreenVisible()) {
-      return;
-    }
-    if (event.button !== 0) {
-      return;
-    }
-
-    const { x: targetX, y: targetY } = getScreenCenter(app);
-    const hitNpc = cameraController?.getClickedNpcInRange(
-      targetX,
-      targetY,
-      npcs,
-      player.getAttackRange(),
-    );
-
-    player.attack(hitNpc ?? null);
-    updateBattleHUD(player);
-
-    if (hitNpc instanceof Boss) {
-      hitNpc.updateHealthBar();
-    }
-  });
+  wireBattleAttackAndPause(app, player, npcs);
 
   bindNpcCombatLoop(app, npcs, () => player.getCameraEntity(), {
     updateKey: "__northwoodHighNpcUpdate",
