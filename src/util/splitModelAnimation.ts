@@ -91,6 +91,19 @@ export function buildWalkTrack(rootName: string): AnimTrack {
       INTERPOLATION_LINEAR,
     ));
   };
+  const addScaleY = (chunk: SplitChunkName, scales: number[]) => {
+    // Stretch the chunk along its long axis (local Y, from the pivot) in
+    // phase with the swing: a limb lengthens as it comes forward and
+    // compresses as it trails, so the cut at the joint stays bridged
+    // instead of opening a gap. X/Z stay at 1 to avoid sideways bulging.
+    outputs.push(new AnimData(3, new Float32Array(scales.flatMap((s) => [1, s, 1]))));
+    curves.push(new AnimCurve(
+      [{ entityPath: [rootName, chunk], component: "graph", propertyPath: ["localScale"] }] as any,
+      0,
+      outputs.length - 1,
+      INTERPOLATION_LINEAR,
+    ));
+  };
 
   // Phase A (t=0): left leg forward, right arm forward.
   addRotation("legL", [LEG_SWING, 0, -LEG_SWING, 0, LEG_SWING]);
@@ -101,6 +114,11 @@ export function buildWalkTrack(rootName: string): AnimTrack {
   addRotation("torso", [-TORSO_LEAN, 0, TORSO_LEAN, 0, -TORSO_LEAN]);
   // Torso bob: down at the two swing extremes, neutral at the crossings.
   addPositionY("torso", [-0.28 - TORSO_BOB, -0.28, -0.28 - TORSO_BOB, -0.28, -0.28 - TORSO_BOB]);
+  // Limb stretch, in phase with each limb's swing (forward = stretched).
+  addScaleY("legL", [1.07, 1, 0.93, 1, 1.07]);
+  addScaleY("legR", [0.93, 1, 1.07, 1, 0.93]);
+  addScaleY("armL", [0.93, 1, 1.07, 1, 0.93]);
+  addScaleY("armR", [1.07, 1, 0.93, 1, 1.07]);
 
   return new AnimTrack("walk", WALK_DURATION_SECONDS, inputs, outputs, curves);
 }

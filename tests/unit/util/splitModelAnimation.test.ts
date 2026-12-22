@@ -23,7 +23,8 @@ describe('buildWalkTrack', () => {
     // 0, 0.2, 0.4, 0.6, 0.8 — last keyframe repeats the first for a seamless loop.
     [...track.inputs[0].data].forEach((t, i) => expect(t).toBeCloseTo(i * 0.2, 6));
     expect(track.outputs).toHaveLength(track.curves.length);
-    expect(track.curves).toHaveLength(7);
+    // 6 rotation curves + 1 torso bob + 4 limb-stretch scale curves.
+    expect(track.curves).toHaveLength(11);
   });
 
   it('targets every chunk by root-relative node path', () => {
@@ -35,7 +36,11 @@ describe('buildWalkTrack', () => {
   });
 
   it('swings limbs about the X axis with opposite-phase arm/leg pairs', () => {
-    const byChunk = new Map(track.curves.map((c: any) => [c.paths[0].entityPath[1], c]));
+    const byChunk = new Map(
+      track.curves
+        .filter((c: any) => c.paths[0].propertyPath[0] === 'localRotation')
+        .map((c: any) => [c.paths[0].entityPath[1], c]),
+    );
     const outData = (chunk: string) => track.outputs[(byChunk.get(chunk) as any).output].data as Float32Array;
     const firstQuat = (chunk: string) => outData(chunk).slice(0, 4);
     // Quaternion about X: (sin(a/2), 0, 0, cos(a/2)) — y and z stay zero.
@@ -50,6 +55,23 @@ describe('buildWalkTrack', () => {
     // Final keyframe repeats the first, so the loop closes.
     const last = outData('legL').slice(-4);
     expect([...last]).toEqual([...firstQuat('legL')]);
+  });
+
+  it('limbs stretch along their long axis in phase with the swing', () => {
+    const scaleCurve = (chunk: string) =>
+      track.curves.find((c: any) => c.paths[0].entityPath[1] === chunk && c.paths[0].propertyPath[0] === 'localScale') as any;
+    for (const chunk of ['legL', 'legR', 'armL', 'armR']) {
+      const data = track.outputs[scaleCurve(chunk).output].data as Float32Array;
+      for (let k = 0; k < data.length; k += 3) {
+        expect(data[k]).toBe(1);
+        expect(data[k + 2]).toBe(1);
+      }
+    }
+    // legL is forward at t=0, so it stretches; legR trails, so it compresses.
+    expect(track.outputs[scaleCurve('legL').output].data[1]).toBeCloseTo(1.07, 6);
+    expect(track.outputs[scaleCurve('legR').output].data[1]).toBeCloseTo(0.93, 6);
+    // Arms are opposite-phase to the legs on the same side.
+    expect(track.outputs[scaleCurve('armL').output].data[1]).toBeCloseTo(0.93, 6);
   });
 
   it('torso bob preserves the chunk pivot X/Z', () => {
