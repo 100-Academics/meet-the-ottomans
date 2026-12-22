@@ -81,6 +81,13 @@ describe('death screen', () => {
     expect(document.getElementById('death-screen')).not.toBeNull();
   });
 
+  it('showDeathScreen exits pointer lock so the quiz is clickable', () => {
+    const exitPointerLock = vi.fn();
+    (document as any).exitPointerLock = exitPointerLock;
+    showDeathScreen();
+    expect(exitPointerLock).toHaveBeenCalled();
+  });
+
   it('calling showDeathScreen twice is idempotent (single element)', () => {
     showDeathScreen();
     showDeathScreen();
