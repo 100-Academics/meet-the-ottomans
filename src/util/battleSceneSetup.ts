@@ -48,6 +48,8 @@ import {
   RESOLUTION_AUTO,
   KEY_1,
   KEY_2,
+  KEY_3,
+  KEY_4,
   Mesh,
   SphereGeometry,
   CULLFACE_FRONT,
@@ -56,7 +58,7 @@ import {
 import { unloadAll } from "./unloadall";
 import { loadModel } from "./loadModel";
 import { createBattleHUD, updateBattleHUD } from "./battleHUD";
-import { bindSceneListener } from "./sceneCleanup";
+import { bindSceneListener, bumpSceneGeneration, registerSceneCleanup, runSceneCleanupHandlers } from "./sceneCleanup";
 import { bossActuallySpawned } from "./victoryCheck";
 import { isDeathScreenVisible } from "../world/scenes/deathScreen";
 import { Boss } from "../world/npc/bosses/boss";
@@ -144,6 +146,11 @@ export async function ensureBattleApp(
  * Call AFTER the per-scene resetXxxState() — that part stays in the scenes.
  */
 export function enterBattleScene(app: AppBase): Map<HTMLElement, string | null> {
+  // Battle scenes are entered directly from the globe, bypassing
+  // App.changeScene — so run the same teardown changeScene does, or
+  // prior-scene cleanup handlers and bindSceneListener loops leak.
+  runSceneCleanupHandlers(app);
+  bumpSceneGeneration();
   unloadAll(app);
   app.mouse?.off();
   app.keyboard?.off();
@@ -416,18 +423,32 @@ export async function loadBattleGround(
 /** Attach the shared "[Collision Contact]" debug logger to the rigidbody system. */
 export function attachCollisionContactLogger(app: AppBase): void {
   const rigidbodySystem = (app.systems as any).rigidbody;
-  if (rigidbodySystem && typeof rigidbodySystem.on === "function") {
-    rigidbodySystem.on("contact", (contactResult: any) => {
-      const posA = contactResult?.entityA?.getPosition?.();
-      const posB = contactResult?.entityB?.getPosition?.();
-      const nameA = contactResult?.entityA?.name ?? "?";
-      const nameB = contactResult?.entityB?.name ?? "?";
-      const contactPos = posA ?? posB;
-      console.log(`[Collision Contact] "${nameA}" <-> "${nameB}" at (${contactPos?.x?.toFixed(2) ?? "?"}, ${contactPos?.y?.toFixed(2) ?? "?"}, ${contactPos?.z?.toFixed(2) ?? "?"})`);
-    });
-  } else {
+  if (!rigidbodySystem || typeof rigidbodySystem.on !== "function") {
     console.warn("[Collision] rigidbody system not available — contact logging disabled");
+    return;
   }
+  // Idempotent per app: re-entering a battle used to stack a duplicate
+  // listener every time. Detach via scene cleanup when the scene ends.
+  const keyedApp = app as AppBase & Record<string, unknown>;
+  if (keyedApp.__collisionContactLogger) return;
+  const handler = (contactResult: any) => {
+    const posA = contactResult?.entityA?.getPosition?.();
+    const posB = contactResult?.entityB?.getPosition?.();
+    const nameA = contactResult?.entityA?.name ?? "?";
+    const nameB = contactResult?.entityB?.name ?? "?";
+    const contactPos = posA ?? posB;
+    console.log(`[Collision Contact] "${nameA}" <-> "${nameB}" at (${contactPos?.x?.toFixed(2) ?? "?"}, ${contactPos?.y?.toFixed(2) ?? "?"}, ${contactPos?.z?.toFixed(2) ?? "?"})`);
+  };
+  rigidbodySystem.on("contact", handler);
+  keyedApp.__collisionContactLogger = handler;
+  registerSceneCleanup(app, () => {
+    try {
+      rigidbodySystem.off?.("contact", handler);
+    } catch {
+      // System already torn down; nothing to detach.
+    }
+    delete keyedApp.__collisionContactLogger;
+  });
 }
 
 export interface BattleLightingOpts {
