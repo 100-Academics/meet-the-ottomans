@@ -4,8 +4,12 @@ import { Weapon } from "./weapon";
 export class Gun extends Weapon {
     // Ammo mechanic removed: guns fire without consuming or tracking rounds.
 
-    constructor(damage: number, range: number, _ammo: number, name: string = "Gun") {
+    constructor(damage: number, range: number, _ammo: number, name: string = "Gun", fireCooldownSeconds?: number) {
         super(name, damage, range);
+        // Fire-rate gate (ammo is intentionally still untracked). The modern
+        // gun is a quick 0.25s shot; the early-era musket is a slow 1s
+        // handcannon. Callers can override via fireCooldownSeconds.
+        this.cooldownSeconds = fireCooldownSeconds ?? (name === "Musket" ? 1.0 : 0.25);
     }
 
     public getAmmo(): number {
@@ -15,6 +19,10 @@ export class Gun extends Weapon {
     public shoot(app?: AppBase, origin?: Vec3, direction?: Vec3): boolean {
         const sceneApp = app ?? (globalThis as { app?: AppBase }).app;
         if (!sceneApp?.root) {
+            return false;
+        }
+        // Fire-rate gate: left-click spam no longer deletes bosses.
+        if (!this.tryConsumeAttack()) {
             return false;
         }
 
