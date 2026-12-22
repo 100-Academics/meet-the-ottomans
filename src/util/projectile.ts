@@ -58,7 +58,7 @@ export function isEndGameScreenUp(): boolean {
     }
   }
   if (typeof document !== 'undefined') {
-    return ['death-screen', 'victory-screen', 'end-game-screen'].some(
+    return ['death-screen', 'victory-screen', 'end-game-screen', 'pause-menu'].some(
       (id) => document.getElementById(id) !== null,
     );
   }
