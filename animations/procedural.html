@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Procedural effects — Meet the Ottomans</title>
+<style>
+body{margin:0;background:#10131c;color:#e8e6df;font-family:system-ui,sans-serif}
+header{padding:2rem;text-align:center;border-bottom:1px solid #333}
+h1{margin:.2em 0;font-family:Georgia,serif} .note{color:#b9c2d8;max-width:860px;margin:.5em auto;line-height:1.5}
+section{padding:1rem 2rem} h2{color:#f3d59b}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+figure{margin:0;background:#161a26;border:1px solid #2c3348;border-radius:10px;overflow:hidden}
+figure img{width:100%;display:block;image-rendering:auto}
+figcaption{padding:.6rem .8rem;font-size:.85rem;line-height:1.45} figcaption span{color:#9aa7bd}
+footer{padding:2rem;text-align:center;color:#9aa7bd}
+.cards{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;padding:2rem}
+.card{display:block;background:#161a26;border:1px solid #2c3348;border-radius:12px;padding:1.5rem 2rem;color:inherit;text-decoration:none;min-width:220px}
+.card b{color:#f3d59b;font-size:1.2rem} .card p{color:#9aa7bd;margin:.5em 0 0}
+</style>
+</head><body><header><h1>Procedural effects — schematics (42)</h1><p class='note'>2D schematics encoding the motion math found in the code (durations, speeds, easing, scale/opacity ranges). Source files and parameters are listed under each GIF and in INVENTORY.md. Effects with no visible motion at all (static shield, instant toggles, star-dome camera lock) have no GIF — see the 'No GIF' table in INVENTORY.md. <a href='index.html'>&larr; All animations</a></p></header><section><h2></h2><p class="note"></p><div class="grid">
+<figure><img src="procedural/01_straight_projectile.gif" alt="Straight-line projectile + tracer">
+<figcaption><strong>Straight-line projectile + tracer</strong>
+<br><span>8 rifle troops (fireProjectileAt, setInterval 16 ms, fixed direction, speed 60-70); BinLaden/AirLaden bullets speed 50; Baybars arrow (wobble variant)</span>
+</figcaption></figure>
+<figure><img src="procedural/02_arcing_projectile.gif" alt="Arcing projectile">
+<figcaption><strong>Arcing projectile</strong>
+<br><span>GeorgeWashington cannonball (y += 8 sin(pi t), 1200 ms); KingGeorge volley; Genghis melee arc (y += 2.2 sin(pi t), 0.7 s)</span>
+</figcaption></figure>
+<figure><img src="procedural/03_telegraph_pulse_strike.gif" alt="Telegraph pulse -&gt; strike">
+<figcaption><strong>Telegraph pulse -&gt; strike</strong>
+<br><span>Baybars / Joan / KingGeser / Tower / Jesus: pulsing disc, then sky bolt (flicker 0.7+0.3 sin) or spike</span>
+</figcaption></figure>
+<figure><img src="procedural/04_expanding_ring.gif" alt="Expanding cylinder ring">
+<figcaption><strong>Expanding cylinder ring</strong>
+<br><span>Genghis shockwave, William shockwave, Tower resonance/rift/shockwave — radius linear, no opacity change</span>
+</figcaption></figure>
+<figure><img src="procedural/05_fade_only_ring.gif" alt="Fade-only torus ring">
+<figcaption><strong>Fade-only torus ring</strong>
+<br><span>spawnRingEffect in 10 boss files — fixed scale, opacity fades only (350-1000 ms)</span>
+</figcaption></figure>
+<figure><img src="procedural/06_ground_spike_rise.gif" alt="Ground spike / block rise">
+<figcaption><strong>Ground spike / block rise</strong>
+<br><span>Baybars spikes (180-300 ms ease-out cubic), Caesar blocks, Washington monument, Tower pillar, IED craters</span>
+</figcaption></figure>
+<figure><img src="procedural/07_charge_up_orb_beam.gif" alt="Charge-up orb -&gt; beam">
+<figcaption><strong>Charge-up orb -&gt; beam</strong>
+<br><span>Joan / Napoleon / KingGeser: orb pulse + growth over 0.8 s windup, smoothstep beam over 260-280 ms</span>
+</figcaption></figure>
+<figure><img src="procedural/08_segmented_ground_wave.gif" alt="Segmented ground-wave arc">
+<figcaption><strong>Segmented ground-wave arc</strong>
+<br><span>Genghis (220 deg, speed 52), William (300 deg, 44), KingGeser (160 deg, 58) — sphere segments + halos</span>
+</figcaption></figure>
+<figure><img src="procedural/09_dash_and_trail.gif" alt="Dash + trail">
+<figcaption><strong>Dash + trail</strong>
+<br><span>14 bosses dash at 2.2-4.0x; trail box behind or ghost sphere/box spawned per frame (NineTailedFox, Cain, KingGeorge)</span>
+</figcaption></figure>
+<figure><img src="procedural/10_smoke_puff.gif" alt="Smoke puff (doSmoke)">
+<figcaption><strong>Smoke puff (doSmoke)</strong>
+<br><span>doSmoke.ts: puff rises, grows (1.1+life*1.45), pulses 0.92+-0.07 sin, billboarded wobbling blobs; used in siegeOfConstantinople</span>
+</figcaption></figure>
+<figure><img src="procedural/11_fire_patch_and_glow.gif" alt="Fire patch / ground glow hazard">
+<figcaption><strong>Fire patch / ground glow hazard</strong>
+<br><span>Joan/Napoleon fire patches (linear fade 4.0 s, damage every 0.5 s); UncleSam ground glow pulsing 0.7+0.3 sin for 10 s</span>
+</figcaption></figure>
+<figure><img src="procedural/12_homing_minion.gif" alt="Homing / summoned minion">
+<figcaption><strong>Homing / summoned minion</strong>
+<br><span>Stalin, Lenin, WingedHussar: capsule lerps spawn -&gt; player&#x27;s current position, hit only on arrival (1.0-1.2 s)</span>
+</figcaption></figure>
+<figure><img src="procedural/13_orbit.gif" alt="Orbit">
+<figcaption><strong>Orbit</strong>
+<br><span>Mongol group: shared 30 deg/s angle, slots on a circle; NineTailedFox illusion clone: radius 3 at sin/cos(now*2)</span>
+</figcaption></figure>
+<figure><img src="procedural/14_sword_arc_burst.gif" alt="Sword-arc burst">
+<figcaption><strong>Sword-arc burst</strong>
+<br><span>Templars / Mamluk spawnSwordArc: static sphere fan, 120 deg, destroyed after 260 ms (damage instant)</span>
+</figcaption></figure>
+<figure><img src="procedural/15_ray_beam_fade.gif" alt="Ray beam fade">
+<figcaption><strong>Ray beam fade</strong>
+<br><span>PolishHussar spawnRayBeam: additive blue beam, opacity 0.9 -&gt; 0 over 400 ms — the only requestAnimationFrame in troops</span>
+</figcaption></figure>
+<figure><img src="procedural/16_pull_tether.gif" alt="Pull + tether">
+<figcaption><strong>Pull + tether</strong>
+<br><span>Genghis startPullToBoss: player dragged at 48 u/s, tether radius pulses 0.22*(1+0.08 sin); William knockback variant</span>
+</figcaption></figure>
+<figure><img src="procedural/17_player_jump.gif" alt="Player jump">
+<figcaption><strong>Player jump</strong>
+<br><span>FirstPersonCamera: jumpPower 65, gravity 170, apex ~12.4 u, airtime ~0.76 s, one air jump, coyote 0.15 s</span>
+</figcaption></figure>
+<figure><img src="procedural/18_player_dash.gif" alt="Player dash + recharge">
+<figcaption><strong>Player dash + recharge</strong>
+<br><span>FirstPersonCamera: dashSpeed 700 for 0.05 s (~35 u), 0.6 s recharge per charge, max 2 charges</span>
+</figcaption></figure>
+<figure><img src="procedural/19_player_slide.gif" alt="Player slide">
+<figcaption><strong>Player slide</strong>
+<br><span>FirstPersonCamera: C + moving + grounded, 72 -&gt; 45 u/s over 0.65 s; camera drops 1.5 and pulls back 0.42</span>
+</figcaption></figure>
+<figure><img src="procedural/20_wall_run_roll.gif" alt="Wall-run camera roll">
+<figcaption><strong>Wall-run camera roll</strong>
+<br><span>FirstPersonCamera: eulers.z lerps to +/-12 deg at clamp(dt*12); speed 56.25, gravity 0.35x after 2 s</span>
+</figcaption></figure>
+<figure><img src="procedural/21_typewriter_caret.gif" alt="Typewriter + caret">
+<figcaption><strong>Typewriter + caret</strong>
+<br><span>titleSceen.ts: 22 ms/char, 44 punctuation, 140 sentence-end, 220 ms line pause; caret uses intro-caret (CSS)</span>
+</figcaption></figure>
+<figure><img src="procedural/22_globe_drag_beacon.gif" alt="Globe drag + beacon pulse">
+<figcaption><strong>Globe drag + beacon pulse</strong>
+<br><span>default.ts: drag rotate dx*0.2, no inertia; Legnica tutorial beacon pulse 0.5+0.5 sin(elapsed*4.5), ring scale 1+0.35*pulse</span>
+</figcaption></figure>
+<figure><img src="procedural/23_invisibility_smoke.gif" alt="Invisibility smoke vanish">
+<figcaption><strong>Invisibility smoke vanish</strong>
+<br><span>BinLaden / AirLaden: 6 puffs expand 0.5 -&gt; 3.0, rise +2, fade 0.6 -&gt; 0 over 800 ms; model toggled invisible instantly (no fade)</span>
+</figcaption></figure>
+<figure><img src="procedural/24_dust_storm.gif" alt="Dust storm + blind overlay">
+<figcaption><strong>Dust storm + blind overlay</strong>
+<br><span>Baybars updateDustStorm: 5 clouds wobble sin/cos, grow with progress, fade &lt;=0.45 over 2.5 s; camera-attached blind plane wobbles 2.0 s</span>
+</figcaption></figure>
+<figure><img src="procedural/25_snow_orbit.gif" alt="Winter snow orbit">
+<figcaption><strong>Winter snow orbit</strong>
+<br><span>Stalin / Lenin updateWinter: snowflakes orbit boss (angle + elapsed*k), y += 1.5 sin, no fade, 3-4 s</span>
+</figcaption></figure>
+<figure><img src="procedural/26_meteor_fall.gif" alt="Meteor fall + impact">
+<figcaption><strong>Meteor fall + impact</strong>
+<br><span>TowerBoss: sphere falls 28 -&gt; 0 linearly over 650 ms; impact ring 0.2 -&gt; 22.4 over 700 ms, fade 0.55 -&gt; 0</span>
+</figcaption></figure>
+<figure><img src="procedural/27_beam_sweep.gif" alt="Beam sweep">
+<figcaption><strong>Beam sweep</strong>
+<br><span>TowerBoss gaze (2.2 s, -pi/4 -&gt; +pi/4, lookAt each frame) and beam sweep (2.8 s, opacity 0.55+0.2 sin(now*8))</span>
+</figcaption></figure>
+<figure><img src="procedural/28_explosion.gif" alt="Explosion (core + ring)">
+<figcaption><strong>Explosion (core + ring)</strong>
+<br><span>BinLaden / AirLaden spawnExplosion: core 0.5 -&gt; 7.5 and ring 1 -&gt; 8, fade over 600 ms; Washington cannon explosion is sphere-only</span>
+</figcaption></figure>
+<figure><img src="procedural/29_bomber_pulse.gif" alt="Suicide bomber pulse">
+<figcaption><strong>Suicide bomber pulse</strong>
+<br><span>BinLaden / AirLaden updateSuicideBombers: bomb pulses 0.4+0.3 sin(elapsed/100), emissive 5 -&gt; 20 by urgency, chases at 2.0x</span>
+</figcaption></figure>
+<figure><img src="procedural/30_hammer_and_sickle.gif" alt="Hammer &amp; sickle">
+<figcaption><strong>Hammer &amp; sickle</strong>
+<br><span>Lenin: hammer box linear +3 -&gt; +15 over 500 ms, then sickle torus fade 0.9 -&gt; 0 over 400 ms</span>
+</figcaption></figure>
+<figure><img src="procedural/31_volley.gif" alt="Cannonball volley">
+<figcaption><strong>Cannonball volley</strong>
+<br><span>KingGeorge updateVolley: 8 balls on a ring, telegraph 400 ms, arcs Y = startY(1-t) + 10 sin(pi t) over 800 ms (damage instant at fire time)</span>
+</figcaption></figure>
+<figure><img src="procedural/32_water_wall.gif" alt="Parting water wall">
+<figcaption><strong>Parting water wall</strong>
+<br><span>Moses updatePartingWave: wall height 6+3 sin(pi t), fade 0.8 -&gt; 0 over 1200 ms, crash ring at end</span>
+</figcaption></figure>
+<figure><img src="procedural/33_redcoat_strike.gif" alt="Summoned redcoat strike">
+<figcaption><strong>Summoned redcoat strike</strong>
+<br><span>KingGeorge updateStrike: capsule hops (y += 3 sin(pi t)) and spins 360 deg over 2.0 s, then attacks back</span>
+</figcaption></figure>
+<figure><img src="procedural/34_curtain_wall.gif" alt="Curtain wall">
+<figcaption><strong>Curtain wall</strong>
+<br><span>Stalin updateCurtain: 11 panels rise 400 ms, hold 3.0 s, fade in last 30%</span>
+</figcaption></figure>
+<figure><img src="procedural/35_blast_snowflakes.gif" alt="Blast + snowflakes">
+<figcaption><strong>Blast + snowflakes</strong>
+<br><span>GeorgeWashington updateValleyForge: blast sphere 0.5 -&gt; 3.5, fade 0.7 -&gt; 0 over 1500 ms; snowflakes drift inward, fall -4t, 1200 ms</span>
+</figcaption></figure>
+<figure><img src="procedural/36_night_plume_recycle.gif" alt="Night smoke plume recycle">
+<figcaption><strong>Night smoke plume recycle</strong>
+<br><span>operationAnaconda / siegeOfConstantinople: spheres rise 0.65-1.10 u/s, teleport back at maxRise — no growth, no fade</span>
+</figcaption></figure>
+<figure><img src="procedural/37_secret_popup_fade.gif" alt="Secret counter popup fade">
+<figcaption><strong>Secret counter popup fade</strong>
+<br><span>secrets.ts: .visible opacity 0 -&gt; 1 over 0.4 s (CSS transition), holds ~1.5 s, then fades out</span>
+</figcaption></figure>
+<figure><img src="procedural/38_npc_wander_chase.gif" alt="NPC wander / chase">
+<figcaption><strong>NPC wander / chase</strong>
+<br><span>npc.ts moveToward: linear XZ + instant yaw snap; wander re-picks heading every 2.5 s within radius 8</span>
+</figcaption></figure>
+<figure><img src="procedural/39_summon_telegraph.gif" alt="Summon telegraph">
+<figcaption><strong>Summon telegraph</strong>
+<br><span>WingedHussarBoss spawnSummonTelegraph: radius 0.5 -&gt; 5 linear, opacity 0.7 -&gt; 0 over 700 ms, then hussar pops in (no spawn animation)</span>
+</figcaption></figure>
+<figure><img src="procedural/40_fireball.gif" alt="Fireball">
+<figcaption><strong>Fireball</strong>
+<br><span>UncleSam startFireball: sphere at boss, straight line at 35 u/s, fade 0.9 -&gt; 0 over 1500 ms</span>
+</figcaption></figure>
+<figure><img src="procedural/41_gun_tracer_150ms.gif" alt="Gun tracer (150 ms)">
+<figcaption><strong>Gun tracer (150 ms)</strong>
+<br><span>gun.ts: length-12 box centred at origin+dir*6, destroyed after 150 ms — no fade, no recoil, no muzzle flash</span>
+</figcaption></figure>
+<figure><img src="procedural/42_bow_draw_and_arrow.gif" alt="Bow draw + arrow">
+<figcaption><strong>Bow draw + arrow</strong>
+<br><span>bow.ts: 250 ms draw latch, then arrow at 35 u/s on 16 ms setInterval ticks, proximity hit check each tick</span>
+</figcaption></figure>
+</div></section>
+<footer>Generated from the repository source. Full inventory: <code>INVENTORY.md</code>.</footer>
+
+<script>
+// Retry any GIF that hasn't finished loading after 3 s (preview/file:// loaders
+// sometimes stall on the first batch of large animated GIFs).
+setTimeout(() => {
+  document.querySelectorAll('img').forEach(i => {
+    if (!i.complete || i.naturalWidth === 0) {
+      const s = i.getAttribute('src');
+      i.removeAttribute('src'); void i.offsetWidth; i.setAttribute('src', s);
+    }
+  });
+}, 3000);
+</script>
+</body></html>

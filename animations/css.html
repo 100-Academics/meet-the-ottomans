@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS keyframe animations — Meet the Ottomans</title>
+<style>
+body{margin:0;background:#10131c;color:#e8e6df;font-family:system-ui,sans-serif}
+header{padding:2rem;text-align:center;border-bottom:1px solid #333}
+h1{margin:.2em 0;font-family:Georgia,serif} .note{color:#b9c2d8;max-width:860px;margin:.5em auto;line-height:1.5}
+section{padding:1rem 2rem} h2{color:#f3d59b}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+figure{margin:0;background:#161a26;border:1px solid #2c3348;border-radius:10px;overflow:hidden}
+figure img{width:100%;display:block;image-rendering:auto}
+figcaption{padding:.6rem .8rem;font-size:.85rem;line-height:1.45} figcaption span{color:#9aa7bd}
+footer{padding:2rem;text-align:center;color:#9aa7bd}
+.cards{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;padding:2rem}
+.card{display:block;background:#161a26;border:1px solid #2c3348;border-radius:12px;padding:1.5rem 2rem;color:inherit;text-decoration:none;min-width:220px}
+.card b{color:#f3d59b;font-size:1.2rem} .card p{color:#9aa7bd;margin:.5em 0 0}
+</style>
+</head><body><header><h1>CSS keyframe animations (12)</h1><p class='note'>Captured in headless Chromium using the real src/style.css and real class names. Infinite loops are captured for one period (or the first half-period where noted). <a href='index.html'>&larr; All animations</a></p></header><section><h2></h2><p class="note"></p><div class="grid">
+<figure><img src="css/intro-rise.gif" alt="intro-rise">
+<figcaption><strong>intro-rise</strong>
+<br><span>0.8 s ease both</span>
+<br><span>Intro screen card (.intro-card) — titleSceen.ts</span>
+<br><span>1.3 s capture</span>
+</figcaption></figure>
+<figure><img src="css/intro-line-in.gif" alt="intro-line-in">
+<figcaption><strong>intro-line-in</strong>
+<br><span>0.4 s ease both</span>
+<br><span>Completed intro line (.intro-line--done) — titleSceen.ts</span>
+<br><span>0.8 s capture</span>
+</figcaption></figure>
+<figure><img src="css/intro-caret.gif" alt="intro-caret">
+<figcaption><strong>intro-caret</strong>
+<br><span>0.8 s steps(2, end) infinite</span>
+<br><span>Typing caret on active line — titleSceen.ts</span>
+<br><span>1.0 s capture</span>
+</figcaption></figure>
+<figure><img src="css/intro-glow.gif" alt="intro-glow">
+<figcaption><strong>intro-glow</strong>
+<br><span>6 s ease-in-out infinite</span>
+<br><span>Top rule on intro body (.intro-body::after) — titleSceen.ts</span>
+<br><span>first 3.2 s of 6 s loop</span>
+</figcaption></figure>
+<figure><img src="css/intro-scan.gif" alt="intro-scan">
+<figcaption><strong>intro-scan</strong>
+<br><span>6 s linear infinite</span>
+<br><span>Scanlines overlay (#intro-screen::after) — titleSceen.ts</span>
+<br><span>2.0 s capture (visual period 1.5 s)</span>
+</figcaption></figure>
+<figure><img src="css/title-card-fade-in.gif" alt="title-card-fade-in">
+<figcaption><strong>title-card-fade-in</strong>
+<br><span>0.8 s ease both</span>
+<br><span>Title card splash on mount — titleCard.ts</span>
+<br><span>1.3 s capture</span>
+</figcaption></figure>
+<figure><img src="css/title-card-fade-out.gif" alt="title-card-fade-out">
+<figcaption><strong>title-card-fade-out</strong>
+<br><span>0.5 s ease both</span>
+<br><span>Title card on click / key / auto-dismiss — titleCard.ts</span>
+<br><span>0.9 s capture</span>
+</figcaption></figure>
+<figure><img src="css/title-card-pulse.gif" alt="title-card-pulse">
+<figcaption><strong>title-card-pulse</strong>
+<br><span>2.2 s ease-in-out infinite</span>
+<br><span>&#x27;Click or press any key&#x27; hint — titleCard.ts</span>
+<br><span>2.4 s capture</span>
+</figcaption></figure>
+<figure><img src="css/death-scan.gif" alt="death-scan">
+<figcaption><strong>death-scan</strong>
+<br><span>6 s linear infinite</span>
+<br><span>Scanlines on death screen (#death-screen::after) — deathScreen.ts</span>
+<br><span>2.0 s capture</span>
+</figcaption></figure>
+<figure><img src="css/death-rise.gif" alt="death-rise">
+<figcaption><strong>death-rise</strong>
+<br><span>0.8 s ease both</span>
+<br><span>Death card (.death-card) — deathScreen.ts</span>
+<br><span>1.3 s capture</span>
+</figcaption></figure>
+<figure><img src="css/end-scan.gif" alt="end-scan">
+<figcaption><strong>end-scan</strong>
+<br><span>6 s linear infinite</span>
+<br><span>Scanlines on end-game screen — endGameScreen.ts</span>
+<br><span>2.0 s capture</span>
+</figcaption></figure>
+<figure><img src="css/end-rise.gif" alt="end-rise">
+<figcaption><strong>end-rise</strong>
+<br><span>0.8 s ease both</span>
+<br><span>End-game card (.end-card) — endGameScreen.ts</span>
+<br><span>1.3 s capture</span>
+</figcaption></figure>
+</div></section>
+<footer>Generated from the repository source. Full inventory: <code>INVENTORY.md</code>.</footer>
+
+<script>
+// Retry any GIF that hasn't finished loading after 3 s (preview/file:// loaders
+// sometimes stall on the first batch of large animated GIFs).
+setTimeout(() => {
+  document.querySelectorAll('img').forEach(i => {
+    if (!i.complete || i.naturalWidth === 0) {
+      const s = i.getAttribute('src');
+      i.removeAttribute('src'); void i.offsetWidth; i.setAttribute('src', s);
+    }
+  });
+}, 3000);
+</script>
+</body></html>

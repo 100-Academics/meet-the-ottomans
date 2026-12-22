@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meet the Ottomans — All Animations</title>
+<style>
+body{margin:0;background:#10131c;color:#e8e6df;font-family:system-ui,sans-serif}
+header{padding:2rem;text-align:center;border-bottom:1px solid #333}
+h1{margin:.2em 0;font-family:Georgia,serif} .note{color:#b9c2d8;max-width:860px;margin:.5em auto;line-height:1.5}
+section{padding:1rem 2rem} h2{color:#f3d59b}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+figure{margin:0;background:#161a26;border:1px solid #2c3348;border-radius:10px;overflow:hidden}
+figure img{width:100%;display:block;image-rendering:auto}
+figcaption{padding:.6rem .8rem;font-size:.85rem;line-height:1.45} figcaption span{color:#9aa7bd}
+footer{padding:2rem;text-align:center;color:#9aa7bd}
+.cards{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;padding:2rem}
+.card{display:block;background:#161a26;border:1px solid #2c3348;border-radius:12px;padding:1.5rem 2rem;color:inherit;text-decoration:none;min-width:220px}
+.card b{color:#f3d59b;font-size:1.2rem} .card p{color:#9aa7bd;margin:.5em 0 0}
+</style>
+</head><body><header><h1>Meet the Ottomans — All Animations</h1>
+<p class="note">86 GIFs in three groups. <strong>GLB</strong> and <strong>CSS</strong> GIFs are rendered from the actual assets/CSS in this repo.
+<strong>Procedural</strong> GIFs are 2D schematics drawn from the exact motion parameters in the TypeScript source — the game has no animation
+system to capture from (no PlayCanvas <code>anim</code> playback, no skeletal playback anywhere; most motion is bespoke
+<code>requestAnimationFrame</code> / <code>setInterval</code> effects). Full inventory: <code>INVENTORY.md</code> in this folder.
+Split into separate pages so all GIFs load reliably.</p></header>
+<div class="cards">
+<a class="card" href="glb.html"><b>32 GLB clips</b><p>dragon_king, armored_king, throne — rendered in Three.js</p></a>
+<a class="card" href="css.html"><b>12 CSS keyframes</b><p>src/style.css — captured from the real screens</p></a>
+<a class="card" href="procedural.html"><b>42 procedural schematics</b><p>Boss, troop, player &amp; UI effects from the source math</p></a>
+</div>
+<footer>Generated from the repository source. Full inventory: <code>INVENTORY.md</code>.</footer>
+
+<script>
+// Retry any GIF that hasn't finished loading after 3 s (preview/file:// loaders
+// sometimes stall on the first batch of large animated GIFs).
+setTimeout(() => {
+  document.querySelectorAll('img').forEach(i => {
+    if (!i.complete || i.naturalWidth === 0) {
+      const s = i.getAttribute('src');
+      i.removeAttribute('src'); void i.offsetWidth; i.setAttribute('src', s);
+    }
+  });
+}, 3000);
+</script>
+</body></html>
