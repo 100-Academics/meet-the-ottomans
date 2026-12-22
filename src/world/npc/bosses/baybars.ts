@@ -1,4 +1,4 @@
-import { AppBase, BLEND_ADDITIVE, Color, CULLFACE_NONE, Entity, StandardMaterial, Vec3 } from "playcanvas";
+import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
@@ -877,27 +877,6 @@ export class Baybars extends Boss {
     private applyDamage(damage: number, onAttack?: (attacker: npc) => void): void {
         if (this.onPlayerAttack) this.onPlayerAttack(this, damage);
         if (onAttack) onAttack(this);
-    }
-
-    private resolveSceneApp(targetEntity?: Entity): AppBase | undefined {
-        const selfEntity = this.getEntity() as any;
-        const selfApp = (selfEntity?.app ?? selfEntity?._app) as AppBase | undefined;
-        if (selfApp?.root) return selfApp;
-        const targetAny = targetEntity as any;
-        const targetApp = (targetAny?.app ?? targetAny?._app) as AppBase | undefined;
-        if (targetApp?.root) return targetApp;
-        const globalApp = (globalThis as any)?.app as AppBase | undefined;
-        if (globalApp?.root) return globalApp;
-        return undefined;
-    }
-
-    private createEffectMaterial(emissiveColor: Color, diffuseColor: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
-        const mat = new StandardMaterial();
-        mat.useLighting = false;
-        mat.emissive = emissiveColor; mat.emissiveIntensity = emissiveIntensity;
-        mat.diffuse = diffuseColor; mat.opacity = opacity;
-        mat.blendType = BLEND_ADDITIVE; mat.cull = CULLFACE_NONE; mat.depthWrite = false;
-        mat.update(); return mat;
     }
 
     private registerEffect(effect: Entity): void {

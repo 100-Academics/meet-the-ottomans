@@ -1,5 +1,5 @@
 import { Boss } from "./boss";
-import { Entity, Vec3, StandardMaterial, BLEND_ADDITIVE, CULLFACE_NONE, Color } from "playcanvas";
+import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 
@@ -410,15 +410,6 @@ export class Lenin extends Boss {
     private applyDamage(damage: number, onAttack?: (attacker: npc) => void): void {
         if (this.onPlayerAttack) this.onPlayerAttack(this, damage);
         if (onAttack) onAttack(this);
-    }
-
-    private createEffectMaterial(emissiveColor: Color, diffuseColor: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
-        const mat = new StandardMaterial();
-        mat.useLighting = false;
-        mat.emissive = emissiveColor; mat.emissiveIntensity = emissiveIntensity;
-        mat.diffuse = diffuseColor; mat.opacity = opacity;
-        mat.blendType = BLEND_ADDITIVE; mat.cull = CULLFACE_NONE; mat.depthWrite = false;
-        mat.update(); return mat;
     }
 
     private spawnRingEffect(origin: Vec3, radius: number, durationMs: number, material: StandardMaterial, name: string, opacity: number): void {

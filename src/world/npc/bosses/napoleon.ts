@@ -1,4 +1,4 @@
-import { AppBase, BLEND_ADDITIVE, CULLFACE_NONE, Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
+import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
@@ -717,20 +717,8 @@ export class Napoleon extends Boss {
   // VFX helpers
   // ═══════════════════════════════════════════════════════════════════
 
-  private createEffectMaterial(
-    diffuse: Color, emissive: Color, emissiveIntensity: number, opacity: number
-  ): StandardMaterial {
-    const material = new StandardMaterial();
-    material.useLighting = false;
-    material.diffuse = diffuse;
-    material.emissive = emissive;
-    material.emissiveIntensity = emissiveIntensity;
-    material.opacity = opacity;
-    material.blendType = BLEND_ADDITIVE;
-    material.depthWrite = false;
-    material.cull = CULLFACE_NONE;
-    material.update();
-    return material;
+  protected createEffectMaterial(diffuse: Color, emissive: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
+      return super.createEffectMaterial(emissive, diffuse, emissiveIntensity, opacity);
   }
 
   private spawnRingEffect(
@@ -818,18 +806,6 @@ export class Napoleon extends Boss {
   private applyDamage(damage: number, onAttack?: (attacker: npc) => void): void {
     if (this.onPlayerAttack) { this.onPlayerAttack(this, damage); return; }
     if (onAttack) onAttack(this);
-  }
-
-  private resolveSceneApp(targetEntity?: Entity): AppBase | undefined {
-    const selfEntity = this.getEntity() as any;
-    const selfApp = (selfEntity?.app ?? selfEntity?._app) as AppBase | undefined;
-    if (selfApp?.root) return selfApp;
-    const targetAny = targetEntity as any;
-    const targetApp = (targetAny?.app ?? targetAny?._app) as AppBase | undefined;
-    if (targetApp?.root) return targetApp;
-    const globalApp = (globalThis as any)?.app as AppBase | undefined;
-    if (globalApp?.root) return globalApp;
-    return undefined;
   }
 
   private isHitByRayFlat(

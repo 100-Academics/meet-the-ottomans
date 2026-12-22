@@ -1,4 +1,4 @@
-import { AppBase, BLEND_ADDITIVE, Color, CULLFACE_NONE, Entity, StandardMaterial, Vec3 } from "playcanvas";
+import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
@@ -1042,19 +1042,6 @@ export class GenghisKhan extends Boss {
         }
     }
 
-    // Resolve a PlayCanvas app reference from the boss, target, or global.
-    private resolveSceneApp(targetEntity?: Entity): AppBase | undefined {
-        const selfEntity = this.getEntity() as any;
-        const selfApp = (selfEntity?.app ?? selfEntity?._app) as AppBase | undefined;
-        if (selfApp?.root) return selfApp;
-        const targetAny = targetEntity as any;
-        const targetApp = (targetAny?.app ?? targetAny?._app) as AppBase | undefined;
-        if (targetApp?.root) return targetApp;
-        const globalApp = (globalThis as any)?.app as AppBase | undefined;
-        if (globalApp?.root) return globalApp;
-        return undefined;
-    }
-
     // Build a rotation quaternion that aligns the up axis with a direction vector.
     private directionToQuaternionFromUp(dir: Vec3): { x: number; y: number; z: number; w: number } {
         const up = dir.clone().normalize();
@@ -1103,19 +1090,8 @@ export class GenghisKhan extends Boss {
         return { x, y, z, w };
     }
 
-    private createEffectMaterial(diffuse: Color, emissive: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
-        // Shared material setup for additive boss effects.
-        const material = new StandardMaterial();
-        material.useLighting = false;
-        material.diffuse = diffuse;
-        material.emissive = emissive;
-        material.emissiveIntensity = emissiveIntensity;
-        material.opacity = opacity;
-        material.blendType = BLEND_ADDITIVE;
-        material.depthWrite = false;
-        material.cull = CULLFACE_NONE;
-        material.update();
-        return material;
+    protected createEffectMaterial(diffuse: Color, emissive: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
+        return super.createEffectMaterial(emissive, diffuse, emissiveIntensity, opacity);
     }
 
     private spawnRingEffect(

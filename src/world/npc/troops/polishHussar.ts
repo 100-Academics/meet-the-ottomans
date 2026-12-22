@@ -1,4 +1,4 @@
-import { AppBase, Entity, Vec3 } from "playcanvas";
+import { Entity, Vec3 } from "playcanvas";
 import { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { spawnBeamStrike, spawnDustRing } from "../../../util/vfx";
@@ -138,15 +138,5 @@ export class PolishHussar extends npc {
 		return Math.sqrt(dx * dx + dz * dz);
 	}
 
-	private resolveSceneApp(targetEntity?: Entity): AppBase | undefined {
-		const selfEntity = this.getEntity() as any;
-		const selfApp = (selfEntity?.app ?? selfEntity?._app) as AppBase | undefined;
-		if (selfApp?.root) return selfApp;
-		const targetAny = targetEntity as any;
-		const targetApp = (targetAny?.app ?? targetAny?._app) as AppBase | undefined;
-		if (targetApp?.root) return targetApp;
-		const globalApp = (globalThis as any)?.app as AppBase | undefined;
-		if (globalApp?.root) return globalApp;
-		return undefined;
-	}
+
 }

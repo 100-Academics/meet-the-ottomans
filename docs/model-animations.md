@@ -14,11 +14,15 @@ animated GIF previews (plus per-model keyframe filmstrips and a
    (e.g. `dragon_king.glb`'s `Qishilong_walk` lives at `134.10–135.83s`),
    so both the scanner and the viewer measure each clip's actual
    `[minTime, maxTime]` keyframe span.
-2. **Code-driven (procedural) animations** — registered in
-   `src/tools/animationRegistry.ts`. Append any new procedural animation
-   (idle breathing, walk bob/waddle, attack lunge, hit recoil, death
-   topple, etc.) to `PROCEDURAL_ANIMATIONS` and it will automatically be
-   captured alongside embedded clips.
+2. **Code-driven (procedural) animations** — defined once in
+   `src/world/npc/npcProceduralAnim.ts` (`PROCEDURAL_ANIM_CLIPS`, exported as
+   the ordered `PROCEDURAL_ANIM_CLIP_LIST`). `src/tools/animationRegistry.ts`
+   maps those clips straight into `PROCEDURAL_ANIMATIONS`, so the captured GIFs
+   use the exact runtime math (`evaluateProceduralClip` /
+   `applyProceduralPose`) and cannot drift from gameplay. Add a new clip to
+   `PROCEDURAL_ANIM_CLIPS` (idle breathing, walk bob/waddle, attack lunge, hit
+   recoil, death topple, etc.) and it will automatically be captured alongside
+   embedded clips — do not hand-mirror clip math in the registry.
 
 ## How to run
 

@@ -1,4 +1,4 @@
-import { AppBase, BLEND_ADDITIVE, Color, CULLFACE_NONE, Entity, StandardMaterial, Vec3 } from "playcanvas";
+import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
@@ -874,23 +874,8 @@ export class JoanOfArc extends Boss {
     //  VFX helpers
     // ═══════════════════════════════════════════════════════════════════
 
-    private createEffectMaterial(
-        diffuse: Color,
-        emissive: Color,
-        emissiveIntensity: number,
-        opacity: number
-    ): StandardMaterial {
-        const material = new StandardMaterial();
-        material.useLighting = false;
-        material.diffuse = diffuse;
-        material.emissive = emissive;
-        material.emissiveIntensity = emissiveIntensity;
-        material.opacity = opacity;
-        material.blendType = BLEND_ADDITIVE;
-        material.depthWrite = false;
-        material.cull = CULLFACE_NONE;
-        material.update();
-        return material;
+    protected createEffectMaterial(diffuse: Color, emissive: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
+        return super.createEffectMaterial(emissive, diffuse, emissiveIntensity, opacity);
     }
 
     private spawnRingEffect(
@@ -1007,18 +992,6 @@ export class JoanOfArc extends Boss {
         if (onAttack) {
             onAttack(this);
         }
-    }
-
-    private resolveSceneApp(targetEntity?: Entity): AppBase | undefined {
-        const selfEntity = this.getEntity() as any;
-        const selfApp = (selfEntity?.app ?? selfEntity?._app) as AppBase | undefined;
-        if (selfApp?.root) return selfApp;
-        const targetAny = targetEntity as any;
-        const targetApp = (targetAny?.app ?? targetAny?._app) as AppBase | undefined;
-        if (targetApp?.root) return targetApp;
-        const globalApp = (globalThis as any)?.app as AppBase | undefined;
-        if (globalApp?.root) return globalApp;
-        return undefined;
     }
 
     private isHitByRay(

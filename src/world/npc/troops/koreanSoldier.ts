@@ -1,241 +1,29 @@
-import { AppBase, Entity } from "playcanvas";
-import { npc } from "../npc";
-import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
-import { spawnProjectile } from "../../../util/projectile";
-
-type DamageCallback = (damage: number) => void;
+import type { Entity } from "playcanvas";
+import { RangedTroop, type RangedTroopConfig } from "./rangedTroop";
 
 // Korean soldier — bolt-action rifleman. Chases the player from range and
 // fires tracer projectiles in the mid-range band, then falls back to melee
-// when the player closes distance.
-//
-// AI template is intentionally kept in lock-step with RussianSoldier /
-// HuntingRifleDude so all three share the same chase/melee plumbing proven
-// to work elsewhere in the game. Per-NPC tuning (damage numbers, cooldowns,
-// projectile speed) lives in the private fields below.
-export class KoreanSoldier extends npc {
-    // Melee burst when the player gets inside the rifle min range.
-    private readonly meleeRange = 2.3;
-    private readonly meleeDamage = 15;
-    private readonly meleeCooldownSeconds = 1.6;
-    private readonly meleeWindupSeconds = 0.5;
+// when the player closes distance. Shares the RangedTroop AI with the other
+// gun troops; only the tuning below is Korean-specific.
+const KOREAN_CONFIG: RangedTroopConfig = {
+    entityName: "korean soldier",
+    detectionRange: Number.MAX_VALUE,
+    projectileName: "korean soldier bullet",
+    tracerScale: [0.07, 0.07, 0.85],
+    tracerColor: [1.0, 0.42, 0.22],
+    emissiveIntensity: 4.0,
+    meleeDamage: 15,
+    meleeCooldownSeconds: 1.6,
+    rangedDamage: 7,
+    rangedCooldownSeconds: 1.5,
+    rangedProjectileSpeed: 60,
+    // Spread the opening volley so a squad clustered at spawn doesn't
+    // delete the player in one frame.
+    firstShotStaggerSeconds: 4.0,
+};
 
-    // Mid-range rifle shots — damage scales up at closer range in
-    // tryRangedAttack via hit-radius checks.
-    private readonly rangedRange = 28;
-    private readonly rangedDamage = 7;
-    private readonly rangedCooldownSeconds = 1.5;
-    private readonly rangedProjectileSpeed = 60;
-    // First-shot stagger spreads the opening volley over a few seconds so
-    // a full squad clustered near spawn doesn't delete the player in one frame.
-    private readonly firstShotStaggerSeconds = 4.0;
-
-    private lastRangedAttackTime = -Infinity;
-    private meleeWindupPending = false;
-
-    constructor(id: number, modelEntity: Entity = new Entity("korean soldier")) {
-        super(id, "foe", 100, modelEntity);
-        this.aiConfig.chaseMoveSpeed = PLAYER_MOVE_SPEED * 0.85;
-        this.aiConfig.idleMoveSpeed = PLAYER_MOVE_SPEED * 0.7;
-        // Engage the player at typical battlefield distances; the per-NPC
-        // override registered by spawnSceneNpcs narrows or widens this.
-        this.setDetectionRange(Number.MAX_VALUE);
-        // Per-NPC randomized first-shot delay so the opening volley is spread
-        // across roughly firstShotStaggerSeconds instead of landing in one tick.
-        this.lastRangedAttackTime = (Date.now() / 1000)
-            - this.rangedCooldownSeconds
-            + (Math.random() * this.firstShotStaggerSeconds);
-    }
-
-    // Use the aiConfig-driven detection range rather than the hardcoded 14 from
-    // the base npc.getCombatProfile(). Every ranged troop in this folder does
-    // this same swap.
-    protected override getCombatProfile() {
-        return {
-            attackDamage: this.meleeDamage,
-            attackRange: this.meleeRange,
-            attackCooldown: this.meleeCooldownSeconds,
-            detectionRange: this.aiConfig.detectionRange
-        };
-    }
-
-    public override updateCombatAI(
-        deltaTime: number,
-        currentTimeSeconds: number,
-        allNpcs: npc[],
-        onNpcAttack?: (attacker: npc, target: npc, damage: number) => void,
-        playerEntity?: Entity | null,
-        onPlayerAttack?: (attacker: npc, damage: number) => void
-    ): void {
-        if (!this.isAlive()) {
-            return;
-        }
-
-        const profile = this.getCombatProfile();
-        const targetInfo = this.resolveTarget(allNpcs, profile.detectionRange, playerEntity, onNpcAttack, onPlayerAttack);
-        if (!targetInfo) {
-            super.updateAI(deltaTime, null, currentTimeSeconds, undefined, profile);
-            return;
-        }
-
-        const { entity: targetEntity, targetNpc, onHit } = targetInfo;
-        const distance = this.getDistanceToEntity(targetEntity);
-
-        // Wrap the base class's melee hit so the windup delay fires before
-        // committing damage — same trick RussianSoldier uses.
-        const wrappedMeleeAttack = (_attacker: npc) => {
-            this.scheduleMeleeHit(targetEntity, targetNpc, onHit, profile.attackDamage);
-        };
-
-        // super.updateAI handles chase + attack-range melee transitions.
-        // THIS is the call that actually moves the entity (moveToward inside
-        // npc.updateAI). Keep it on the happy path so soldiers always move.
-        super.updateAI(deltaTime, targetEntity, currentTimeSeconds, wrappedMeleeAttack, profile);
-
-        // Layer the rifle shot on top of chase/melee. Base class won't fire
-        // because the target sits outside the melee band, so the projectile
-        // trigger lives here.
-        if (distance <= this.rangedRange && distance > profile.attackRange) {
-            this.tryRangedAttack(targetEntity, targetNpc, onHit, currentTimeSeconds);
-        }
-    }
-
-    private resolveTarget(
-        allNpcs: npc[],
-        detectionRange: number,
-        playerEntity?: Entity | null,
-        onNpcAttack?: (attacker: npc, target: npc, damage: number) => void,
-        onPlayerAttack?: (attacker: npc, damage: number) => void
-    ): { entity: Entity; targetNpc?: npc; onHit?: DamageCallback } | null {
-        if (this.getTeam() === "foe" && playerEntity) {
-            const playerDistance = this.getDistanceToEntity(playerEntity);
-            if (playerDistance <= detectionRange) {
-                return {
-                    entity: playerEntity,
-                    onHit: (damage) => {
-                        onPlayerAttack?.(this, damage);
-                    }
-                };
-            }
-        }
-
-        const hostileNpcTarget = this.findNearestHostileNpc(allNpcs, detectionRange);
-        if (hostileNpcTarget) {
-            return {
-                entity: hostileNpcTarget.getEntity(),
-                targetNpc: hostileNpcTarget,
-                onHit: (damage) => {
-                    onNpcAttack?.(this, hostileNpcTarget, damage);
-                }
-            };
-        }
-
-        if (this.getTeam() === "foe" && playerEntity) {
-            return {
-                entity: playerEntity,
-                onHit: (damage) => {
-                    onPlayerAttack?.(this, damage);
-                }
-            };
-        }
-
-        return null;
-    }
-
-    private scheduleMeleeHit(
-        targetEntity: Entity,
-        targetNpc: npc | undefined,
-        onHit: DamageCallback | undefined,
-        damage: number
-    ): void {
-        if (this.meleeWindupPending) {
-            return;
-        }
-
-        this.meleeWindupPending = true;
-        window.setTimeout(() => {
-            this.meleeWindupPending = false;
-            if (!this.isAlive() || !onHit) {
-                return;
-            }
-
-            if (targetNpc && !targetNpc.isAlive()) {
-                return;
-            }
-
-            if (!targetEntity.parent) {
-                return;
-            }
-
-            const distance = this.getDistanceToEntity(targetEntity);
-            if (distance <= this.meleeRange + 0.4) {
-                onHit(damage);
-            }
-        }, this.meleeWindupSeconds * 1000);
-    }
-
-    private tryRangedAttack(
-        targetEntity: Entity,
-        targetNpc: npc | undefined,
-        onHit: DamageCallback | undefined,
-        currentTimeSeconds: number
-    ): void {
-        if ((currentTimeSeconds - this.lastRangedAttackTime) < this.rangedCooldownSeconds) {
-            return;
-        }
-
-        this.lastRangedAttackTime = currentTimeSeconds;
-        this.fireProjectileAt(targetEntity, targetNpc, this.rangedDamage, this.rangedProjectileSpeed, onHit);
-    }
-
-    private resolveSceneApp(targetEntity?: Entity): AppBase | undefined {
-        const selfEntity = this.getEntity() as any;
-        const selfApp = (selfEntity?.app ?? selfEntity?._app) as AppBase | undefined;
-        if (selfApp?.root) return selfApp;
-        const targetAny = targetEntity as any;
-        const targetApp = (targetAny?.app ?? targetAny?._app) as AppBase | undefined;
-        if (targetApp?.root) return targetApp;
-        const globalApp = (globalThis as any)?.app as AppBase | undefined;
-        if (globalApp?.root) return globalApp;
-        return undefined;
-    }
-
-    private fireProjectileAt(
-        targetEntity: Entity,
-        targetNpc: npc | undefined,
-        damage: number,
-        speed: number,
-        onHit?: DamageCallback
-    ): void {
-        // Shared flight: occlusion raycast vs terrain/walls, death-screen
-        // pause, and scene-cleanup-safe timers (see util/projectile.ts).
-        const sceneApp = this.resolveSceneApp(targetEntity);
-        if (!sceneApp?.root) {
-            return;
-        }
-        const origin = this.getEntity().getPosition().clone();
-        const targetPos = targetEntity.getPosition().clone();
-        const dir = targetPos.clone().sub(origin);
-        if (dir.lengthSq() <= 0.000001) {
-            return;
-        }
-        spawnProjectile(sceneApp, {
-            name: 'korean soldier bullet',
-            origin,
-            direction: dir,
-            speed,
-            maxRange: Math.max(8, this.rangedRange + 8),
-            targets: [{
-                entity: targetEntity,
-                hitRadius: targetNpc ? Math.max(1.0, targetNpc.getHitboxRadius()) : Math.max(1.2, (targetEntity.collision?.radius as number) ?? 1.2),
-                onHit: () => { if ((!targetNpc || targetNpc.isAlive()) && onHit) onHit(damage); },
-            }],
-            ignoreEntities: [this.getEntity()],
-            tracerType: 'box',
-            tracerScale: [0.07, 0.07, 0.85],
-            color: [1.0, 0.42, 0.22],
-            emissiveIntensity: 4.0,
-            muzzleFlash: true,
-        });
+export class KoreanSoldier extends RangedTroop {
+    constructor(id: number, modelEntity?: Entity) {
+        super(id, modelEntity, KOREAN_CONFIG);
     }
 }

@@ -1,5 +1,5 @@
 import { Boss } from "./boss";
-import { Entity, Vec3, AppBase, StandardMaterial, Color, BLEND_ADDITIVE, CULLFACE_NONE } from "playcanvas";
+import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 
 type TowerAttackType = "shockwave" | "pillar" | "gaze" | "resonance" | "meteor" | "beam" | "rift";
@@ -1213,32 +1213,8 @@ export class TowerBoss extends Boss {
         return from + diff * t;
     }
 
-    protected createEffectMaterial(
-        diffuse: Color,
-        emissive: Color,
-        emissiveIntensity: number,
-        opacity: number
-    ): StandardMaterial {
-        const material = new StandardMaterial();
-        material.useLighting = false;
-        material.diffuse = diffuse;
-        material.emissive = emissive;
-        material.emissiveIntensity = emissiveIntensity;
-        material.opacity = opacity;
-        material.blendType = BLEND_ADDITIVE;
-        material.depthWrite = false;
-        material.cull = CULLFACE_NONE;
-        material.update();
-        return material;
-    }
-
-    protected resolveSceneApp(): AppBase | undefined {
-        const selfEntity = this.getEntity() as any;
-        const selfApp = (selfEntity?.app ?? selfEntity?._app) as AppBase | undefined;
-        if (selfApp?.root) return selfApp;
-        const globalApp = (globalThis as any)?.app as AppBase | undefined;
-        if (globalApp?.root) return globalApp;
-        return undefined;
+    protected createEffectMaterial(diffuse: Color, emissive: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
+        return super.createEffectMaterial(emissive, diffuse, emissiveIntensity, opacity);
     }
 
     protected destroyEffect(effect?: Entity | null): void {

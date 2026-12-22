@@ -1,8 +1,7 @@
 # Architecture Reference
 
-Companion to the root agent guide (`../PENDING-DOCS.md`, intended `AGENTS.md`).
-This file documents each subsystem in enough detail to make targeted fixes without
-reading every file end-to-end. Paths are relative to `meet-the-ottomans/`.
+Documents each subsystem in enough detail to make targeted fixes without
+reading every file end-to-end. Paths are relative to the repo root.
 
 ## 1. Boot flow
 
@@ -17,7 +16,7 @@ Two shapes exist:
 ```ts
 // Map-style (title screen, globe map)
 scene(canvas, app, onClick, getSelectedTimePeriod, sceneNum): Promise<RenderFn>
-// Battle-style (everything under world/scenes/battleOf*)
+// Battle-style (battleOf*, siegeOf*, operation*, fallOf* scenes)
 scene(canvas, app, onClick, sceneNum, spawnPoint?): Promise<unknown>
 ```
 
@@ -34,11 +33,19 @@ Rules every scene must follow:
    battle scenes cannot rely on changeScene's teardown having run; that's why
    rules 1–4 exist.
 
+Battle scenes share most of their boilerplate through
+`src/util/battleSceneSetup.ts`: `enterBattleScene` (hide the map),
+`ensureBattleApp`, `loadBattleEnvAtlas`, `loadBattleGround`, `addBattleLighting`,
+`addStarField`, `wireBattleAttackAndPause`, `wireBattleInput`,
+`createBossSpawnState`, and `spawnSceneBoss`. Most battle files are now mostly
+data (ground model, spawn point, NPC/boss spawn options) plus those calls.
+
 ## 3. The globe map (world/scenes/default.ts)
 
 - Battles are declared as a hardcoded `new Battle(period, [lat, lon], name, entity)`
-  list at the top of `defaultScene`. Adding a battle = add to this list + a
-  briefing in `battleSummaries.ts` + a scene file + a dispatch branch in the big
+  list at the top of `defaultScene` — 21 battles in periods 1–7, plus the secret
+  period-8 "Northwood High School" finale. Adding a battle = add to this list +
+  a briefing in `battleSummaries.ts` + a scene file + a dispatch branch in the big
   if/else chain + (optionally) add the name to `NON_SECRET_BATTLES` in
   `util/battleProgress.ts`.
 - Markers are cylinder "beams" placed by lat/lon (`latLonToSpherical`,
@@ -53,9 +60,12 @@ Rules every scene must follow:
 - `Player` wraps a camera entity + `FirstPersonCamera` script
   (`FirstPersonCamera.ts`: WASD, sprint, jump, gravity via down-raycast onto
   `"ground"`-tagged rigidbodies).
-- Weapons (`weapon/weapon.ts` base): `Sword` (melee raycast), `Gun` (raycast with
-  magazine/reload), `Bow` (projectile arcs via per-frame physics sim).
-  `Player.attack()` routes by equipped weapon class.
+- Weapons (`weapon/weapon.ts` base, stats in `weapon/weaponLoadout.ts` —
+  `DEFAULT_WEAPON_STATS` + `createWeaponForSlot`): slot 1 `Sword` (melee raycast),
+  slot 2 `Gun` (raycast with magazine/reload), slot 3 `Bow` (projectile arcs via
+  per-frame physics sim), slot 4 Musket (a `Gun` variant with its own name,
+  range, and cooldown). `Player.attack()` routes by equipped weapon class.
+  Each weapon reports `getMaxDps()` for the Killing Power Index (§9).
 - Damage intake respects god-mode and the 3-second post-revive grace period; death
   latches once (`hasDied`) and shows the death screen, which offers a quiz revive
   (`setDeathQuizContext` wires period + restart callback per scene).
@@ -64,19 +74,40 @@ Rules every scene must follow:
 
 - `npc.ts`: base class — team, health, wander/chase/attack state machine.
   `updateCombatAI(dt, timeSec, allNpcs, onNpcAttack, playerEntity, onPlayerAttack)`
-  is called once per frame per NPC by the scene loop.
+  is called once per frame per NPC by the scene loop. Shared helpers live here:
+  `resolveSceneApp(targetEntity?)` (app lookup for VFX/projectile spawning) and
+  `updateProceduralAnimation` / `restoreBaseTransform` (see below).
 - `sceneNpcSystem.ts`:
   - `spawnSceneNpcs(app, rigidbodySystem, spawnPoints, options)` loads troop/boss
     models (via `util/loadModel.ts`), applies collision, waits for Ammo ground
     (`util/spawnHelpers.ts#waitForAmmoReady`) so nothing spawns mid-air.
-  - `bindNpcCombatLoop(...)` installs the per-frame loop via `bindSceneListener`.
+  - `bindNpcCombatLoop(...)` installs the per-frame loop via `bindSceneListener`;
+    it restores each NPC's base transform before AI, then applies the procedural
+    animation pose last, on top of pure base transforms.
 - `sceneNpcPresets.ts`: per-battle spawn coordinates and option bags
-  (`*_NPC_SPAWN_POINTS`, `*_BOSS_SPAWN_POINT`, `DEFAULT_*_SPAWN_OPTIONS`).
-- `bosses/boss.ts`: Boss extends npc; adds DOM health bar, taunt engine (phase-based
-  pools: healthy/low-boss/low-player/both-low/death), and the static registry:
+  (`*_NPC_SPAWN_POINTS`, `*_BOSS_SPAWN_POINT`, `DEFAULT_*_BOSS_SPAWN_OPTIONS`).
+- Troops are shared bases plus per-type tuning configs — do not re-copy AI per
+  troop: `troops/rangedTroop.ts` (`RangedTroop`: chase + windup melee + tracer
+  projectiles; French troops set `chasePlayerWhenUntargeted`, KoreanSoldier sets
+  `firstShotStaggerSeconds`) backs Russian/Union/American/French/OldFrench/
+  Italian/Hunting/Korean soldiers; `troops/swordTroop.ts` (`SwordTroop`: melee +
+  slash-arc VFX) backs Templar and Mamluk. Mongol and PolishHussar are still
+  standalone.
+- `bosses/boss.ts`: Boss extends npc; adds DOM health bar, taunt engine
+  (phase-based pools: `highHigh`, `bossLowPlayerHigh`, `playerLowBossHigh`,
+  `bothLow`, `death`, `bossDeath`), and the static registry:
   `Boss.setActiveBoss(b)`, `Boss.consumeLastBossDeathTaunt()` (used by the victory
   screen), `Boss.getActivePlayerDeathTaunt()` (used by the death screen).
+  Bosses also share `Boss.createEffectMaterial(emissiveColor, diffuseColor, …)`
+  (unlit additive glow material). Five bosses that historically took
+  `(diffuse, emissive)` keep a one-line protected wrapper swapping the arguments.
 - Troop/boss subclasses mostly override `getCombatProfile()`, model path, and taunts.
+- Procedural animation: `src/world/npc/npcProceduralAnim.ts` defines the clip
+  math (`PROCEDURAL_ANIM_CLIPS` / `PROCEDURAL_ANIM_CLIP_LIST`,
+  `evaluateProceduralClip`, `applyProceduralPose`); `src/tools/animationRegistry.ts`
+  maps those clips straight into the `npm run anims` preview harness so previews
+  can't drift from runtime. Add new clips in `npcProceduralAnim.ts`, not in the
+  registry.
 
 ## 6. Physics & models
 
@@ -101,24 +132,50 @@ Rules every scene must follow:
   - `meetTheOttomans.battleProgress` — completed battle names (`battleProgress.ts`).
   - `meetTheOttomans.secretsFound` — secret count (`secrets.ts`); all 12 unlock
     period 8.
-- Styles live in `src/style.css` (`.pill`, `.btn`, screen overlays, console).
+  - `ottomans-sfx-muted` — sound-effect mute flag (`util/soundEffects.ts`,
+    toggled from the pause menu).
 
-## 8. Dev console (util/devConsole.ts)
+## 8. VFX & audio
 
-Replaced by nothing — it's a custom in-page command line. Toggle with **Tab**,
-only in `npm run dev` or `?dev` URLs (`App.ts` gates `DevConsole.init()`).
-Register commands:
+- `src/util/vfx.ts`: centralized, headless-safe, scene-cleanup-safe procedural
+  VFX (cached radial-glow / feathered-ring / smoke CanvasTextures; single
+  per-app pause-aware update loop). Weapons, hits, projectiles, bosses, movement
+  abilities, and battlefield smoke (`world/doSmoke.ts`) all spawn through it.
+- `src/util/soundEffects.ts`: zero-asset Web Audio synth — `playSwordSwing`,
+  `playGunShot`, `playMusketShot`, `playBowRelease`, `playHitConfirm`,
+  `playPlayerHurt`, `playBossSpawn`, `playHeal`, `playDash`. Lazily creates the
+  `AudioContext` on first use and no-ops headless. See `docs/sound-effects.md`
+  for what is still missing.
+
+## 9. Balancing (Killing Power Index)
+
+`src/util/killingPowerIndex.ts` defines `KPI = (enemyCount * averageEnemyHealth /
+maxWeaponDps) * (mapAreaM2 / 4_000_000)^0.25`, with per-period targets
+(`TIME_PERIOD_TARGET_KPI`, `11.0 → 20.0`, `28.6` secret finale) and
+`BATTLE_KPI_SPECS` for every battle. `computeAllBattleKpis()` is the audit entry
+point; keep preset health tuning in `sceneNpcPresets.ts` / `sceneNpcSystem.ts`
+within ±0.2% of era targets when changing enemy counts or health.
+
+## 10. Dev console (util/devConsole.ts)
+
+A custom in-page command line (not a browser console replacement). Toggle with
+**Tab**, only in `npm run dev` or `?dev` URLs (`App.ts` gates `DevConsole.init()`
+on `import.meta.env.DEV` or the `dev` query param). Register commands:
 `DevConsole.register('cmd', 'description', async (args) => {...}, hint?)`.
 Built-ins include god mode, killall, teleport-ish helpers; read the bottom of the
 file for the authoritative list.
 
-## 9. Build system
+## 11. Build system & tests
 
-- `scripts/ensure-node-version.cjs` (predev) enforces the pinned Node range.
-- `scripts/extract-tower.cjs` (predev/prebuild/preview) unpacks
+- `scripts/ensure-node-version.cjs` (predev) enforces the pinned Node range
+  (`^20.19.0 || >=22.12.0`).
+- `scripts/extract-tower.cjs` (predev/prebuild/prepreview) unpacks
   `src/assets/models/Tower_00001_.7z` via 7zip-bin, cached by sha256 marker.
 - `scripts/world/sphereHeightmap.js`, `sphereTexture.js` — plain-JS globe
   displacement/texture helpers with no type declarations; imported in `default.ts`
   behind `@ts-expect-error`. Keep those comments in place.
-- `npm run build` = `tsc && vite build`. There is no test suite and no linter;
-  the type check is the whole gate.
+- `npm run build` = `tsc && vite build`. `tsconfig` is strict with
+  `noUnusedLocals`/`noUnusedParameters` — the type check is a real gate.
+- Tests: Vitest (`vitest.config.ts`, `happy-dom`), `npm test` runs the whole
+  suite (`tests/unit`, `tests/integration`, `tests/regression`). There is no
+  linter.

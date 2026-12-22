@@ -1,4 +1,4 @@
-import { AppBase, BLEND_ADDITIVE, Color, CULLFACE_NONE, Entity, StandardMaterial, Vec3 } from "playcanvas";
+import { AppBase, Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
@@ -666,17 +666,7 @@ export class Christ extends Boss {
     }
 
     private createHolyGlowMaterial(diffuse: Color, emissive: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
-        const material = new StandardMaterial();
-        material.useLighting = false;
-        material.diffuse = diffuse;
-        material.emissive = emissive;
-        material.emissiveIntensity = emissiveIntensity;
-        material.opacity = opacity;
-        material.blendType = BLEND_ADDITIVE;
-        material.depthWrite = false;
-        material.cull = CULLFACE_NONE;
-        material.update();
-        return material;
+        return this.createEffectMaterial(emissive, diffuse, emissiveIntensity, opacity);
     }
 
     private createHolySpireMaterial(): StandardMaterial {

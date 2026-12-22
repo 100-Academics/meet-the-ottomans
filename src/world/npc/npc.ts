@@ -1,4 +1,4 @@
-import { Entity, Vec3 } from "playcanvas";
+import { AppBase, Entity, Vec3 } from "playcanvas";
 import { getOrCloneEntityStandardMaterials, pushMaterialEmissiveOverride } from "../../util/combatFeedback";
 import { spawnDeathBurst, spawnDustRing } from "../../util/vfx";
 
@@ -160,6 +160,23 @@ export class npc {
         if (Number.isFinite(range) && range > 0) {
             this.aiConfig.detectionRange = range;
         }
+    }
+
+    /**
+     * Resolve the PlayCanvas app backing this NPC (falling back to the
+     * target's app, then `globalThis.app`) for VFX / projectile spawning.
+     * Shared by every troop and boss — previously copy-pasted per subclass.
+     */
+    protected resolveSceneApp(targetEntity?: Entity | null): AppBase | undefined {
+        const selfEntity = this.getEntity() as any;
+        const selfApp = (selfEntity?.app ?? selfEntity?._app) as AppBase | undefined;
+        if (selfApp?.root) return selfApp;
+        const targetAny = targetEntity as any;
+        const targetApp = (targetAny?.app ?? targetAny?._app) as AppBase | undefined;
+        if (targetApp?.root) return targetApp;
+        const globalApp = (globalThis as any)?.app as AppBase | undefined;
+        if (globalApp?.root) return globalApp;
+        return undefined;
     }
 
     public getHitboxRadius(): number {

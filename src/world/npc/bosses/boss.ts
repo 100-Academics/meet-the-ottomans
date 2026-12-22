@@ -1,5 +1,5 @@
 import { npc } from "../npc";
-import { Entity, Vec3 } from "playcanvas";
+import { BLEND_ADDITIVE, Color, CULLFACE_NONE, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { flashScreenVfx, spawnBossArrivalVfx, spawnDeathBurst } from "../../../util/vfx";
 
 type BossTauntPhase = "highHigh" | "bossLowPlayerHigh" | "playerLowBossHigh" | "bothLow";
@@ -116,6 +116,26 @@ export class Boss extends npc {
         const taunt = Boss.lastBossDeathTaunt;
         Boss.lastBossDeathTaunt = null;
         return taunt;
+    }
+
+    /**
+     * Unlit additive glow material for boss VFX. Shared by every boss —
+     * previously a byte-identical private copy in each boss file. Note the
+     * argument order is (emissive, diffuse); bosses that historically took
+     * (diffuse, emissive) keep a one-line protected wrapper swapping them.
+     */
+    protected createEffectMaterial(emissiveColor: Color, diffuseColor: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
+        const mat = new StandardMaterial();
+        mat.useLighting = false;
+        mat.emissive = emissiveColor;
+        mat.emissiveIntensity = emissiveIntensity;
+        mat.diffuse = diffuseColor;
+        mat.opacity = opacity;
+        mat.blendType = BLEND_ADDITIVE;
+        mat.cull = CULLFACE_NONE;
+        mat.depthWrite = false;
+        mat.update();
+        return mat;
     }
 
     public getTitle(): string {

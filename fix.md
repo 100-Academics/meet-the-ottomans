@@ -1,6 +1,6 @@
-# Remaining Fixes & Features
+# Fixes & Features — all done
 
-Everything previously listed in `fix.md` is done. Remaining items:
+Everything previously listed in `fix.md` is done. Completed items:
 
 1. ~~**VFX overhaul & full coverage**~~ (Done)
    - Added centralized, headless-safe, scene-cleanup-safe procedural VFX engine `src/util/vfx.ts` (cached radial glow, feathered ring, and organic smoke CanvasTextures; single per-app pause-aware update loop).

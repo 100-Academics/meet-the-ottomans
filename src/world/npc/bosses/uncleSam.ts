@@ -1,5 +1,5 @@
 import { Boss } from "./boss";
-import { Entity, Vec3, StandardMaterial, BLEND_ADDITIVE, CULLFACE_NONE, Color } from "playcanvas";
+import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 
@@ -397,20 +397,6 @@ public override updateCombatAI(
 		if (onAttack) onAttack(this);
 	}
 
-	private createEffectMaterial(emissiveColor: Color, diffuseColor: Color, emissiveIntensity: number, opacity: number): StandardMaterial {
-		const mat = new StandardMaterial();
-		mat.useLighting = false;
-		mat.emissive = emissiveColor;
-		mat.emissiveIntensity = emissiveIntensity;
-		mat.diffuse = diffuseColor;
-		mat.opacity = opacity;
-		mat.blendType = BLEND_ADDITIVE;
-		mat.cull = CULLFACE_NONE;
-		mat.depthWrite = false;
-		mat.update();
-		return mat;
-	}
-
 	private destroyEffect(entity: Entity | null | undefined): void {
 		if (!entity) return;
 		this.activeEffects.delete(entity);
@@ -428,15 +414,5 @@ public override updateCombatAI(
 		this.groundSlamState = null;
 	}
 
-	private resolveSceneApp(targetEntity?: Entity): import("playcanvas").AppBase | undefined {
-		const selfEntity = this.getEntity() as any;
-		const selfApp = (selfEntity?.app ?? selfEntity?._app) as import("playcanvas").AppBase | undefined;
-		if (selfApp?.root) return selfApp;
-		const targetAny = targetEntity as any;
-		const targetApp = (targetAny?.app ?? targetAny?._app) as import("playcanvas").AppBase | undefined;
-		if (targetApp?.root) return targetApp;
-		const globalApp = (globalThis as any)?.app as import("playcanvas").AppBase | undefined;
-		if (globalApp?.root) return globalApp;
-		return undefined;
-	}
+
 }
