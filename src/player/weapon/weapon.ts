@@ -6,6 +6,9 @@ export class Weapon {
     private name: string;
     private damage: number;
     private range: number;
+    /** Minimum seconds between attacks. 0 = no fire-rate gate (Bow uses its draw time). */
+    protected cooldownSeconds = 0;
+    private lastAttackAtMs = -Infinity;
 
     constructor(name: string,
                 damage: number,
@@ -13,6 +16,25 @@ export class Weapon {
         this.name = name;
         this.damage = damage;
         this.range = range;
+    }
+
+    public getCooldownSeconds(): number {
+        return this.cooldownSeconds;
+    }
+
+    /**
+     * Fire-rate gate: returns true (and records the shot) only when at least
+     * `cooldownSeconds` have elapsed since the last consumed shot.
+     */
+    public tryConsumeAttack(nowMs: number = Date.now()): boolean {
+        if (this.cooldownSeconds <= 0) {
+            return true;
+        }
+        if (nowMs - this.lastAttackAtMs < this.cooldownSeconds * 1000) {
+            return false;
+        }
+        this.lastAttackAtMs = nowMs;
+        return true;
     }
 
     public getName(): string {
@@ -92,6 +114,75 @@ export class Weapon {
         }
 
         return clickedNpc;
+    }
+
+    /**
+     * Forward cone/sphere cleave hit detection for melee weapons.
+     *
+     * Returns all living hostile NPCs within `maxRange` (accounting for each
+     * NPC's hitbox radius) and inside a forward horizontal cone of
+     * `+/- halfConeDeg` degrees, sorted nearest-first. Point-blank foes within
+     * 1.5 units are included regardless of angle so enemies hugging the player
+     * never slip past a sword swing.
+     */
+    public static getMeleeCleaveTargets(
+        cameraEntity: Entity | undefined | null,
+        npcs: npc[],
+        maxRange: number,
+        halfConeDeg = 35,
+    ): npc[] {
+        if (!cameraEntity || !Number.isFinite(maxRange) || maxRange <= 0) {
+            return [];
+        }
+
+        const origin = cameraEntity.getPosition();
+        const fwd = cameraEntity.forward;
+        let fwdX = fwd.x;
+        let fwdZ = fwd.z;
+        const fwdLen = Math.hypot(fwdX, fwdZ);
+        if (fwdLen > 0.0001) {
+            fwdX /= fwdLen;
+            fwdZ /= fwdLen;
+        } else {
+            fwdX = 0;
+            fwdZ = -1;
+        }
+
+        const minCos = Math.cos((halfConeDeg * Math.PI) / 180);
+        const hits: Array<{ target: npc; dist: number }> = [];
+
+        for (const candidate of npcs) {
+            if (!candidate || !candidate.isAlive() || candidate.getTeam() !== 'foe') {
+                continue;
+            }
+            const pos = candidate.getEntity().getPosition();
+            const dx = pos.x - origin.x;
+            const dy = pos.y - origin.y;
+            const dz = pos.z - origin.z;
+
+            // Allow moderate vertical slope/jump tolerance.
+            if (Math.abs(dy) > 4.5) {
+                continue;
+            }
+
+            const horizDist = Math.hypot(dx, dz);
+            const effectiveRange = maxRange + Math.max(0.5, candidate.getHitboxRadius());
+            if (horizDist > effectiveRange) {
+                continue;
+            }
+
+            if (horizDist > 1.5) {
+                const dot = (dx / horizDist) * fwdX + (dz / horizDist) * fwdZ;
+                if (dot < minCos) {
+                    continue;
+                }
+            }
+
+            hits.push({ target: candidate, dist: horizDist });
+        }
+
+        hits.sort((a, b) => a.dist - b.dist);
+        return hits.map((h) => h.target);
     }
 
 }
