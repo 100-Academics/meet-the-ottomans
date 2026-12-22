@@ -94,20 +94,82 @@ export function pushMaterialEmissiveOverride(
   };
 }
 
-/** Briefly tint an NPC entity's StandardMaterials emissive red/white on hit. */
-export function flashNpcHit(entity: Entity | null | undefined, durationMs = 110): void {
-  if (!entity) return;
+interface EntityMaterialCloneState {
+  byOriginal: Map<StandardMaterial, StandardMaterial>;
+  owned: Set<StandardMaterial>;
+}
 
-  const releases: Array<() => void> = [];
+const entityMaterialClones = new WeakMap<Entity, EntityMaterialCloneState>();
+
+/**
+ * Return unique StandardMaterial instances belonging to `entity` (cloning any
+ * shared GLB asset materials once per root entity). PlayCanvas container
+ * instantiation shares one material instance across every copy of a model, so
+ * mutating `mi.material` directly causes hitting or winding up one enemy to
+ * light up every enemy sharing that GLB.
+ */
+export function getOrCloneEntityStandardMaterials(entity: Entity | null | undefined): StandardMaterial[] {
+  if (!entity) return [];
+
+  let cloneState = entityMaterialClones.get(entity);
+  if (!cloneState) {
+    cloneState = {
+      byOriginal: new Map(),
+      owned: new Set(),
+    };
+    entityMaterialClones.set(entity, cloneState);
+
+    if (typeof entity.once === 'function') {
+      const stateRef = cloneState;
+      entity.once('destroy', () => {
+        for (const cloned of stateRef.owned) {
+          materialEmissiveStates.delete(cloned);
+          try {
+            if (typeof cloned.destroy === 'function') {
+              cloned.destroy();
+            }
+          } catch {
+            // Material may already be destroyed by engine teardown.
+          }
+        }
+        stateRef.owned.clear();
+        stateRef.byOriginal.clear();
+        entityMaterialClones.delete(entity);
+      });
+    }
+  }
+
+  const result = new Set<StandardMaterial>();
   const visit = (node: Entity) => {
-    const renderComp = (node as unknown as { render?: { meshInstances?: Array<{ material?: unknown }> } }).render;
-    const meshInstances = renderComp?.meshInstances;
+    const renderLike = node as unknown as {
+      render?: { meshInstances?: Array<{ material?: unknown }> };
+      model?: { meshInstances?: Array<{ material?: unknown }> };
+    };
+    const meshInstances = renderLike.render?.meshInstances ?? renderLike.model?.meshInstances;
     if (Array.isArray(meshInstances)) {
       for (const mi of meshInstances) {
         const mat = mi?.material;
-        if (mat && mat instanceof StandardMaterial) {
-          releases.push(pushMaterialEmissiveOverride(mat, [1, 0.25, 0.2], 1.4));
+        if (!mat || !(mat instanceof StandardMaterial)) continue;
+
+        if (cloneState.owned.has(mat)) {
+          result.add(mat);
+          continue;
         }
+
+        let uniqueMat = cloneState.byOriginal.get(mat);
+        if (!uniqueMat) {
+          if (typeof mat.clone === 'function') {
+            uniqueMat = mat.clone() as StandardMaterial;
+            cloneState.byOriginal.set(mat, uniqueMat);
+            cloneState.owned.add(uniqueMat);
+          } else {
+            uniqueMat = mat;
+          }
+        }
+        if (mi.material !== uniqueMat) {
+          mi.material = uniqueMat;
+        }
+        result.add(uniqueMat);
       }
     }
     for (const child of (node.children as Entity[]) ?? []) {
@@ -115,8 +177,20 @@ export function flashNpcHit(entity: Entity | null | undefined, durationMs = 110)
     }
   };
 
+  visit(entity);
+  return Array.from(result);
+}
+
+/** Briefly tint an NPC entity's StandardMaterials emissive red/white on hit. */
+export function flashNpcHit(entity: Entity | null | undefined, durationMs = 110): void {
+  if (!entity) return;
+
+  const releases: Array<() => void> = [];
   try {
-    visit(entity);
+    const materials = getOrCloneEntityStandardMaterials(entity);
+    for (const mat of materials) {
+      releases.push(pushMaterialEmissiveOverride(mat, [1, 0.25, 0.2], 1.4));
+    }
   } catch {
     for (const release of releases) release();
     return;

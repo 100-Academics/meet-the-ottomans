@@ -8,6 +8,7 @@ import {
   applyNpcKnockback,
   computeAttackerDirectionDeg,
   flashCrosshairHit,
+  flashNpcHit,
   flashPlayerDamage,
   pushMaterialEmissiveOverride,
   spawnFloatingCombatText,
@@ -294,5 +295,68 @@ describe('Combat feedback, SFX, pause menu, and enemy compass', () => {
       new Vec3(5, 0, -5),
     );
     expect(deg).toBeCloseTo(45, 1);
+  });
+
+  it('clones shared GLB materials per entity so hitting or winding up one NPC never lights up others', () => {
+    vi.useFakeTimers();
+    try {
+      const sharedMat = new StandardMaterial();
+      sharedMat.emissive = new Color(0, 0, 0);
+      sharedMat.emissiveIntensity = 1;
+      sharedMat.update = vi.fn();
+      const sharedDestroy = vi.spyOn(sharedMat, 'destroy');
+
+      const makeNpcWithSharedMat = (id: number) => {
+        const root = new Entity(`npc-${id}`);
+        const child = new Entity('mesh');
+        const mi = { material: sharedMat };
+        (child as any).render = { meshInstances: [mi] };
+        root.addChild(child);
+        return { unit: new npc(id, 'foe', 100, root), mi };
+      };
+
+      const a = makeNpcWithSharedMat(1);
+      const b = makeNpcWithSharedMat(2);
+
+      // Hit flash on A must only glow A, never B or the shared GLB material.
+      flashNpcHit(a.unit.getEntity(), 100);
+      expect(a.mi.material).not.toBe(sharedMat);
+      expect(b.mi.material).toBe(sharedMat);
+      expect(a.mi.material.emissive.r).toBeCloseTo(1);
+      expect(b.mi.material.emissive.r).toBeCloseTo(0);
+
+      // Attack windup on B clones B's material independently from A and sharedMat.
+      const target = new Entity('player');
+      target.setPosition(1, 0, 0);
+      b.unit.updateAI(0.05, target, 1.0, vi.fn(), {
+        attackDamage: 12,
+        attackRange: 2,
+        attackCooldown: 1,
+        detectionRange: 10,
+        attackWindupSeconds: 0.4,
+      });
+      expect(b.mi.material).not.toBe(sharedMat);
+      expect(b.mi.material).not.toBe(a.mi.material);
+      expect(b.mi.material.emissive.g).toBeCloseTo(0.45);
+      expect(a.mi.material.emissive.g).toBeCloseTo(0.25);
+      expect(sharedMat.emissive.r).toBeCloseTo(0);
+
+      // After hit flash expires, A restores cleanly to original black emissive.
+      vi.advanceTimersByTime(120);
+      expect(a.mi.material.emissive.r).toBeCloseTo(0);
+      expect(a.mi.material.emissive.g).toBeCloseTo(0);
+
+      // Destroying A cleans up A's clone without destroying sharedMat or B's clone.
+      const aDestroy = vi.spyOn(a.mi.material, 'destroy');
+      flashNpcHit(a.unit.getEntity(), 100);
+      a.unit.getEntity().destroy();
+      expect(aDestroy).toHaveBeenCalledTimes(1);
+      expect(sharedDestroy).not.toHaveBeenCalled();
+
+      // Late flash timer after destroy must not throw.
+      expect(() => vi.advanceTimersByTime(150)).not.toThrow();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

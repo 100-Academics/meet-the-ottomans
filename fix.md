@@ -9,5 +9,5 @@ Everything previously listed in `fix.md` is done. Remaining items:
    - Define a Killing Power Index based on `(enemyCount * enemyHealth) / maxWeaponDps`, with map area (square meters) factored into the formula so all levels inside a given time period sit around a target value (theoretically similar length/difficulty).
    - Calculate weapon strength using **max DPS** (e.g. for the bow, charging only gives ~2x damage, so close-range rapid spamming ~40 damage repeatedly is its true max DPS).
 
-3. **Bug: hitting any enemy lights up all enemies**
-   - When any enemy is hit with any weapon, all enemies light up with the hit flash.
+3. ~~**Bug: hitting any enemy lights up all enemies**~~ (Fixed)
+   - Root cause: PlayCanvas container instantiation shares `StandardMaterial` references across every instance of a GLB asset. Cloned materials lazily per root entity in `getOrCloneEntityStandardMaterials` (used by both `flashNpcHit` and `npc.startAttackWindup`) with cleanup on entity destroy.

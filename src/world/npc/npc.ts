@@ -1,5 +1,5 @@
-import { Entity, StandardMaterial, Vec3 } from "playcanvas";
-import { pushMaterialEmissiveOverride } from "../../util/combatFeedback";
+import { Entity, Vec3 } from "playcanvas";
+import { getOrCloneEntityStandardMaterials, pushMaterialEmissiveOverride } from "../../util/combatFeedback";
 
 /**
  * npc — base class for all non-player characters (troops and bosses).
@@ -325,25 +325,13 @@ export class npc {
         this.windupBaseScale = this.entity.getLocalScale().clone();
         this.windupEmissiveReleases = [];
 
-        const visit = (node: Entity) => {
-            const renderComp = (node as unknown as { render?: { meshInstances?: Array<{ material?: unknown }> } }).render;
-            const meshInstances = renderComp?.meshInstances;
-            if (Array.isArray(meshInstances)) {
-                for (const mi of meshInstances) {
-                    const mat = mi?.material;
-                    if (mat && mat instanceof StandardMaterial) {
-                        this.windupEmissiveReleases.push(
-                            pushMaterialEmissiveOverride(mat, [1, 0.45, 0.08], 1.3),
-                        );
-                    }
-                }
-            }
-            for (const child of (node.children as Entity[]) ?? []) {
-                visit(child);
-            }
-        };
         try {
-            visit(this.entity);
+            const materials = getOrCloneEntityStandardMaterials(this.entity);
+            for (const mat of materials) {
+                this.windupEmissiveReleases.push(
+                    pushMaterialEmissiveOverride(mat, [1, 0.45, 0.08], 1.3),
+                );
+            }
         } catch {
             // Ignore material traversal errors on headless entities.
         }
