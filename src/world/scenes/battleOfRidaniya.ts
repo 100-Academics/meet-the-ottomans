@@ -131,7 +131,7 @@ export async function battleOfRidaniyaScene(
   updateBattleHUD(player);
 
   wireBattleInput(app, player, npcs, {
-    key2Weapon: 4,
+    key2Weapon: 3, // Bow (slot 3) — too early a time period for the gun; slot 4 is the Musket
     updateKey: "__ridaniyaNpcUpdate",
     // Baybars is not counted in the HUD total until he spawns (original behavior).
     initialTotal: RIDANIYA_NPC_SPAWN_POINTS.length,
