@@ -33,11 +33,72 @@ export function flashCrosshairHit(isSpecial = false): void {
   }, 115);
 }
 
+interface MaterialEmissiveState {
+  baseColor: Color;
+  baseIntensity: number;
+  stack: Array<{ token: object; color: [number, number, number]; intensity: number }>;
+}
+
+const materialEmissiveStates = new WeakMap<StandardMaterial, MaterialEmissiveState>();
+
+/**
+ * Push a temporary emissive override onto a StandardMaterial and return a
+ * release function. Stacking via a WeakMap prevents overlapping hit-flashes
+ * and NPC melee windup telegraphs from restoring each other's tint forever.
+ */
+export function pushMaterialEmissiveOverride(
+  mat: StandardMaterial,
+  rgb: [number, number, number],
+  minIntensity: number,
+): () => void {
+  let state = materialEmissiveStates.get(mat);
+  if (!state) {
+    state = {
+      baseColor: mat.emissive.clone(),
+      baseIntensity: mat.emissiveIntensity,
+      stack: [],
+    };
+    materialEmissiveStates.set(mat, state);
+  }
+  const intensity = Math.max(state.baseIntensity, minIntensity);
+  const token = {};
+  state.stack.push({ token, color: rgb, intensity });
+  mat.emissive.set(rgb[0], rgb[1], rgb[2]);
+  mat.emissiveIntensity = intensity;
+  mat.update();
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const current = materialEmissiveStates.get(mat);
+    if (!current) return;
+    const idx = current.stack.findIndex((entry) => entry.token === token);
+    if (idx !== -1) {
+      current.stack.splice(idx, 1);
+    }
+    try {
+      if (current.stack.length === 0) {
+        mat.emissive.copy(current.baseColor);
+        mat.emissiveIntensity = current.baseIntensity;
+        materialEmissiveStates.delete(mat);
+      } else {
+        const top = current.stack[current.stack.length - 1];
+        mat.emissive.set(top.color[0], top.color[1], top.color[2]);
+        mat.emissiveIntensity = top.intensity;
+      }
+      mat.update();
+    } catch {
+      // Material or entity may already be destroyed.
+    }
+  };
+}
+
 /** Briefly tint an NPC entity's StandardMaterials emissive red/white on hit. */
 export function flashNpcHit(entity: Entity | null | undefined, durationMs = 110): void {
   if (!entity) return;
 
-  const saved: Array<{ mat: StandardMaterial; prev: Color; prevIntensity: number }> = [];
+  const releases: Array<() => void> = [];
   const visit = (node: Entity) => {
     const renderComp = (node as unknown as { render?: { meshInstances?: Array<{ material?: unknown }> } }).render;
     const meshInstances = renderComp?.meshInstances;
@@ -45,14 +106,7 @@ export function flashNpcHit(entity: Entity | null | undefined, durationMs = 110)
       for (const mi of meshInstances) {
         const mat = mi?.material;
         if (mat && mat instanceof StandardMaterial) {
-          saved.push({
-            mat,
-            prev: mat.emissive.clone(),
-            prevIntensity: mat.emissiveIntensity,
-          });
-          mat.emissive.set(1, 0.25, 0.2);
-          mat.emissiveIntensity = Math.max(mat.emissiveIntensity, 1.4);
-          mat.update();
+          releases.push(pushMaterialEmissiveOverride(mat, [1, 0.25, 0.2], 1.4));
         }
       }
     }
@@ -64,22 +118,18 @@ export function flashNpcHit(entity: Entity | null | undefined, durationMs = 110)
   try {
     visit(entity);
   } catch {
+    for (const release of releases) release();
     return;
   }
 
-  if (saved.length === 0) return;
-  if (typeof window === 'undefined') return;
+  if (releases.length === 0) return;
+  if (typeof window === 'undefined') {
+    for (const release of releases) release();
+    return;
+  }
 
   window.setTimeout(() => {
-    for (const entry of saved) {
-      try {
-        entry.mat.emissive.copy(entry.prev);
-        entry.mat.emissiveIntensity = entry.prevIntensity;
-        entry.mat.update();
-      } catch {
-        // Material or entity may already be destroyed.
-      }
-    }
+    for (const release of releases) release();
   }, durationMs);
 }
 
@@ -140,8 +190,14 @@ export function computeAttackerDirectionDeg(
 
   const nx = dx / len;
   const nz = dz / len;
-  const fwdDot = nx * playerForward.x + nz * playerForward.z;
-  const rightDot = nx * playerRight.x + nz * playerRight.z;
+  const fwdLen = Math.hypot(playerForward.x, playerForward.z);
+  const fwdX = fwdLen > 0.0001 ? playerForward.x / fwdLen : playerForward.x;
+  const fwdZ = fwdLen > 0.0001 ? playerForward.z / fwdLen : playerForward.z;
+  const rightLen = Math.hypot(playerRight.x, playerRight.z);
+  const rightX = rightLen > 0.0001 ? playerRight.x / rightLen : playerRight.x;
+  const rightZ = rightLen > 0.0001 ? playerRight.z / rightLen : playerRight.z;
+  const fwdDot = nx * fwdX + nz * fwdZ;
+  const rightDot = nx * rightX + nz * rightZ;
   return (Math.atan2(rightDot, fwdDot) * 180) / Math.PI;
 }
 

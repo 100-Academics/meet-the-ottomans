@@ -349,8 +349,14 @@ export function updateEnemyCompass(playerEntity: Entity | null | undefined, npcs
   const len = Math.max(0.0001, Math.hypot(dx, dz));
   const fwd = playerEntity.forward;
   const right = playerEntity.right;
-  const fwdDot = (dx / len) * fwd.x + (dz / len) * fwd.z;
-  const rightDot = (dx / len) * right.x + (dz / len) * right.z;
+  const fwdLen = Math.hypot(fwd.x, fwd.z);
+  const fwdX = fwdLen > 0.0001 ? fwd.x / fwdLen : fwd.x;
+  const fwdZ = fwdLen > 0.0001 ? fwd.z / fwdLen : fwd.z;
+  const rightLen = Math.hypot(right.x, right.z);
+  const rightX = rightLen > 0.0001 ? right.x / rightLen : right.x;
+  const rightZ = rightLen > 0.0001 ? right.z / rightLen : right.z;
+  const fwdDot = (dx / len) * fwdX + (dz / len) * fwdZ;
+  const rightDot = (dx / len) * rightX + (dz / len) * rightZ;
   const angleDeg = (Math.atan2(rightDot, fwdDot) * 180) / Math.PI;
 
   const arrowEl = document.getElementById('hud-compass-arrow');

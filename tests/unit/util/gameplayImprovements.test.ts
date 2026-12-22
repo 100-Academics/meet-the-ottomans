@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Entity, Vec3 } from 'playcanvas';
+import { Color, Entity, StandardMaterial, Vec3 } from 'playcanvas';
 import { Weapon } from '@/player/weapon/weapon';
 import { Gun } from '@/player/weapon/gun';
 import { Bow } from '@/player/weapon/bow';
@@ -9,6 +9,7 @@ import {
   computeAttackerDirectionDeg,
   flashCrosshairHit,
   flashPlayerDamage,
+  pushMaterialEmissiveOverride,
   spawnFloatingCombatText,
 } from '@/util/combatFeedback';
 import { createBattleHUD, removeBattleHUD, updateEnemyCompass } from '@/util/battleHUD';
@@ -260,5 +261,38 @@ describe('Combat feedback, SFX, pause menu, and enemy compass', () => {
     foe.takeDamage(100);
     updateEnemyCompass(playerEntity, [foe]);
     expect(document.getElementById('hud-enemy-compass')?.style.display).toBe('none');
+  });
+
+  it('stacks overlapping emissive overrides without leaving a stuck glow', () => {
+    const mat = new StandardMaterial();
+    mat.emissive = new Color(0.1, 0.2, 0.3);
+    mat.emissiveIntensity = 0.5;
+    mat.update = vi.fn();
+
+    const releaseWindup = pushMaterialEmissiveOverride(mat, [1, 0.45, 0.08], 1.3);
+    const releaseHit = pushMaterialEmissiveOverride(mat, [1, 0.25, 0.2], 1.4);
+
+    // Windup finishes while hit-flash is still active -> hit-flash remains visible.
+    releaseWindup();
+    expect(mat.emissive.r).toBeCloseTo(1);
+    expect(mat.emissive.g).toBeCloseTo(0.25);
+
+    // Hit-flash finishes -> restores true original emissive, not orange windup.
+    releaseHit();
+    expect(mat.emissive.r).toBeCloseTo(0.1);
+    expect(mat.emissive.g).toBeCloseTo(0.2);
+    expect(mat.emissive.b).toBeCloseTo(0.3);
+    expect(mat.emissiveIntensity).toBeCloseTo(0.5);
+  });
+
+  it('normalizes forward/right vectors horizontally when computing hit direction at steep pitch', () => {
+    // Looking steeply downward so forward has small horizontal magnitude.
+    const deg = computeAttackerDirectionDeg(
+      new Vec3(0, 10, 0),
+      new Vec3(0, -0.99, -0.14),
+      new Vec3(1, 0, 0),
+      new Vec3(5, 0, -5),
+    );
+    expect(deg).toBeCloseTo(45, 1);
   });
 });

@@ -556,6 +556,8 @@ export function wireBattleAttackAndPause(
     }
     if (typeof player.isBowCharging === "function" && player.isBowCharging() && typeof player.releaseBowCharge === "function") {
       if (isDeathScreenVisible() || isGameplayPaused()) {
+        player.cancelBowCharge?.();
+        updateBattleHUD(player);
         return;
       }
       const { x: targetX, y: targetY } = getScreenCenter(app);
@@ -568,6 +570,9 @@ export function wireBattleAttackAndPause(
   // Live HUD sync so dash recharge pips, gun heat decay, and bow charge bar stay smooth.
   let hudTickAccum = 0;
   bindSceneListener(app, "update", (dt: number) => {
+    if (isGameplayPaused()) {
+      return;
+    }
     hudTickAccum += dt;
     if (hudTickAccum >= 0.05) {
       hudTickAccum = 0;

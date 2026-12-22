@@ -298,6 +298,13 @@ export class Player{
         return this.equippedWeapon.startDraw();
     }
 
+    /** Cancel an in-progress bow draw (e.g. if paused or killed mid-draw). */
+    public cancelBowCharge(): void {
+        if (this.equippedWeapon instanceof Bow) {
+            this.equippedWeapon.cancelDraw();
+        }
+    }
+
     /** Release a charged bow shot on mouseup. */
     public releaseBowCharge(target?: npc | null, foes?: npc[]): boolean {
         if (!(this.equippedWeapon instanceof Bow)) {

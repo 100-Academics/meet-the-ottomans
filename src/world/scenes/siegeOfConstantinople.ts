@@ -18,6 +18,7 @@ import {
 
 import { createBattleHUD, removeBattleHUD, updateBattleHUD } from "../../util/battleHUD";
 import { isDeathScreenVisible } from "./deathScreen";
+import { isGameplayPaused } from "../../util/pointerLock";
 
 import { Player } from "../../player/player";
 import type { Battle } from "../Battle";
@@ -528,7 +529,7 @@ export async function siegeOfConstantinopleScene(
 	await spawnWave(currentWaveIndex);
 
 	app.keyboard?.on('keydown', (event: { key: number | null }) => {
-		if (isDeathScreenVisible()) {
+		if (isDeathScreenVisible() || isGameplayPaused()) {
 			return;
 		}
 
@@ -577,8 +578,9 @@ export async function siegeOfConstantinopleScene(
 			console.log(`NPC ${attacker.getId()} (${attacker.getTeam()}) hit NPC ${target.getId()} for ${damage}.`);
 		},
 		onPlayerAttack: (attacker, damage) => {
+			const attackerPos = attacker?.getEntity?.()?.getPosition?.();
+			player.takeDamage(damage, attackerPos);
 			updateBattleHUD(player);
-			player.takeDamage(damage);
 			console.log(`Player hit by NPC ${attacker.getId()} for ${damage}, health now ${player.getHealth()}`);
 		}
 	});

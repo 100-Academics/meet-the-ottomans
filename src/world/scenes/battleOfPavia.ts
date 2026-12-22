@@ -15,6 +15,7 @@ import {
 
 import { createBattleHUD, removeBattleHUD, updateBattleHUD } from "../../util/battleHUD";
 import { isDeathScreenVisible } from "./deathScreen";
+import { isGameplayPaused } from "../../util/pointerLock";
 import {
   ensureBattleApp,
   enterBattleScene,
@@ -23,8 +24,8 @@ import {
   attachCollisionContactLogger,
   getRigidbodySystem,
   spawnSceneBoss,
+  wireBattleAttackAndPause,
 } from "../../util/battleSceneSetup";
-import { getScreenCenter } from "../../util/battleSceneHelpers";
 import { bindSceneListener } from "../../util/sceneCleanup";
 import { bossActuallySpawned } from "../../util/victoryCheck";
 import { Player } from "../../player/player";
@@ -159,7 +160,7 @@ export async function battleOfPaviaScene(
 
   // Pavia accepts numpad 1/2 as well as the digit keys (some laptops map them differently).
   app.keyboard?.on('keydown', (event: { key: number | string | null; event?: globalThis.KeyboardEvent | null }) => {
-    if (isDeathScreenVisible()) {
+    if (isDeathScreenVisible() || isGameplayPaused()) {
       return;
     }
 
@@ -187,26 +188,7 @@ export async function battleOfPaviaScene(
     }
   });
 
-  app.mouse?.on('mousedown', (event: { x: number; y: number; button: number }) => {
-    if (isDeathScreenVisible()) {
-      return;
-    }
-
-    if (event.button !== 0) {
-      return;
-    }
-
-    const { x: targetX, y: targetY } = getScreenCenter(app);
-    const hitNpc = cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
-    player.attack(hitNpc ?? null);
-    updateBattleHUD(player);
-    if (hitNpc) {
-      console.log(`Hit NPC`);
-      if (hitNpc instanceof Boss) {
-        (hitNpc as unknown as Boss).updateHealthBar();
-      }
-    }
-  });
+  wireBattleAttackAndPause(app, player, npcs);
 
   bindNpcCombatLoop(app, npcs, () => player.getCameraEntity(), {
     updateKey: '__paviaNpcUpdate',
@@ -227,7 +209,8 @@ export async function battleOfPaviaScene(
       console.log(`NPC ${attacker.getId()} (${attacker.getTeam()}) hit NPC ${target.getId()} for ${damage}.`);
     },
     onPlayerAttack: (attacker, damage) => {
-      player.takeDamage(damage);
+      const attackerPos = attacker?.getEntity?.()?.getPosition?.();
+      player.takeDamage(damage, attackerPos);
       updateBattleHUD(player);
       console.log(`Player hit by NPC ${attacker.getId()} for ${damage}, health now ${player.getHealth()}`);
     }
@@ -239,7 +222,7 @@ export async function battleOfPaviaScene(
   let caesarSpawned = false;
   let caesarSpawnFrame: number | null = null;
   bindSceneListener(app, 'update', async () => {
-    if (isDeathScreenVisible()) {
+    if (isDeathScreenVisible() || isGameplayPaused()) {
       return;
     }
 

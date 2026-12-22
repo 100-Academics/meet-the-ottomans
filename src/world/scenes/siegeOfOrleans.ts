@@ -16,6 +16,7 @@ import {
 
 import { createBattleHUD, removeBattleHUD, updateBattleHUD } from "../../util/battleHUD";
 import { isDeathScreenVisible } from "./deathScreen";
+import { isGameplayPaused } from "../../util/pointerLock";
 import {
   ensureBattleApp,
   enterBattleScene,
@@ -198,7 +199,7 @@ export async function siegeOfOrleansScene(
 
   // Orleans accepts numpad 1/2 as well as the digit keys.
   app.keyboard?.on('keydown', (event: { key: number | string | null; event?: globalThis.KeyboardEvent | null }) => {
-    if (isDeathScreenVisible()) {
+    if (isDeathScreenVisible() || isGameplayPaused()) {
       return;
     }
 
@@ -247,7 +248,8 @@ export async function siegeOfOrleansScene(
       console.log(`NPC ${attacker.getId()} (${attacker.getTeam()}) hit NPC ${target.getId()} for ${damage}.`);
     },
     onPlayerAttack: (attacker, damage) => {
-      player.takeDamage(damage);
+      const attackerPos = attacker?.getEntity?.()?.getPosition?.();
+      player.takeDamage(damage, attackerPos);
       updateBattleHUD(player);
       console.log(`Player hit by NPC ${attacker.getId()} for ${damage}, health now ${player.getHealth()}`);
     }

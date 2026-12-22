@@ -18,6 +18,7 @@ import {
 
 import { createBattleHUD, removeBattleHUD, updateBattleHUD } from "../../util/battleHUD";
 import { isDeathScreenVisible } from "./deathScreen";
+import { isGameplayPaused } from "../../util/pointerLock";
 import { ensureBattleApp, enterBattleScene, wireBattleAttackAndPause } from "../../util/battleSceneSetup";
 import { bindSceneListener } from "../../util/sceneCleanup";
 import { Player } from "../../player/player";
@@ -284,7 +285,7 @@ export async function battleOfNorthwoodHighScene(
   updateBattleHUD(player);
 
   app.keyboard?.on("keydown", (event: { key: number | null }) => {
-    if (isDeathScreenVisible()) {
+    if (isDeathScreenVisible() || isGameplayPaused()) {
       return;
     }
     if (event.key === KEY_1) {
@@ -321,8 +322,9 @@ export async function battleOfNorthwoodHighScene(
         target.updateHealthBar();
       }
     },
-    onPlayerAttack: (_attacker, damage) => {
-      player.takeDamage(damage);
+    onPlayerAttack: (attacker, damage) => {
+      const attackerPos = attacker?.getEntity?.()?.getPosition?.();
+      player.takeDamage(damage, attackerPos);
       updateBattleHUD(player);
     },
   });

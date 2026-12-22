@@ -23,6 +23,7 @@ removeBattleHUD,
 updateBattleHUD,
 } from "../../util/battleHUD";
 import { isDeathScreenVisible } from "./deathScreen";
+import { isGameplayPaused } from "../../util/pointerLock";
 import { Player } from "../../player/player";
 import type { Battle } from "../Battle";
 import { bindNpcCombatLoop, spawnSceneNpcs } from "../npc/sceneNpcSystem";
@@ -548,7 +549,7 @@ ANACONDA_NPC_SPAWN_POINTS,
 npcSpawnOptions,
 );
 app.keyboard?.on("keydown", (event: { key: number | null }) => {
-if (isDeathScreenVisible()) return;
+if (isDeathScreenVisible() || isGameplayPaused()) return;
 if (event.key === KEY_1) {
 player.equipWeapon(1);
 updateBattleHUD(player);
@@ -594,7 +595,8 @@ console.log(
 );
 },
 onPlayerAttack: (attacker, damage) => {
-player.takeDamage(damage);
+const attackerPos = attacker?.getEntity?.()?.getPosition?.();
+player.takeDamage(damage, attackerPos);
 updateBattleHUD(player);
 console.log(
 `Player hit by NPC ${attacker.getId()} for ${damage}, health now ${player.getHealth()}`,

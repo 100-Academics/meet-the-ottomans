@@ -1,4 +1,5 @@
-import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
+import { Entity, StandardMaterial, Vec3 } from "playcanvas";
+import { pushMaterialEmissiveOverride } from "../../util/combatFeedback";
 
 /**
  * npc — base class for all non-player characters (troops and bosses).
@@ -53,7 +54,7 @@ export class npc {
     private windupRemaining = 0;
     private windupDuration = 0;
     private windupBaseScale: Vec3 | null = null;
-    private windupSavedMaterials: Array<{ mat: StandardMaterial; prev: Color; prevIntensity: number }> = [];
+    private windupEmissiveReleases: Array<() => void> = [];
     private wanderDirection = new Vec3(1, 0, 0);
     private wanderTimeRemaining = 0;
     private facingYawOffsetDegrees = 0;
@@ -322,7 +323,7 @@ export class npc {
         this.windupDuration = durationSeconds;
         this.windupRemaining = durationSeconds;
         this.windupBaseScale = this.entity.getLocalScale().clone();
-        this.windupSavedMaterials = [];
+        this.windupEmissiveReleases = [];
 
         const visit = (node: Entity) => {
             const renderComp = (node as unknown as { render?: { meshInstances?: Array<{ material?: unknown }> } }).render;
@@ -331,14 +332,9 @@ export class npc {
                 for (const mi of meshInstances) {
                     const mat = mi?.material;
                     if (mat && mat instanceof StandardMaterial) {
-                        this.windupSavedMaterials.push({
-                            mat,
-                            prev: mat.emissive.clone(),
-                            prevIntensity: mat.emissiveIntensity,
-                        });
-                        mat.emissive.set(1, 0.45, 0.08);
-                        mat.emissiveIntensity = Math.max(mat.emissiveIntensity, 1.3);
-                        mat.update();
+                        this.windupEmissiveReleases.push(
+                            pushMaterialEmissiveOverride(mat, [1, 0.45, 0.08], 1.3),
+                        );
                     }
                 }
             }
@@ -374,17 +370,11 @@ export class npc {
             }
             this.windupBaseScale = null;
         }
-        if (this.windupSavedMaterials.length > 0) {
-            for (const entry of this.windupSavedMaterials) {
-                try {
-                    entry.mat.emissive.copy(entry.prev);
-                    entry.mat.emissiveIntensity = entry.prevIntensity;
-                    entry.mat.update();
-                } catch {
-                    // Material or entity may already be destroyed.
-                }
+        if (this.windupEmissiveReleases.length > 0) {
+            for (const release of this.windupEmissiveReleases) {
+                release();
             }
-            this.windupSavedMaterials = [];
+            this.windupEmissiveReleases = [];
         }
     }
 
