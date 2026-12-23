@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Entity } from 'playcanvas';
 import { RussianSoldier } from '../../../src/world/npc/troops/russianSoldier';
 import { ItalianSoldier } from '../../../src/world/npc/troops/italianSoldier';
@@ -7,6 +7,8 @@ import { FrenchSoldier } from '../../../src/world/npc/troops/frenchSoldier';
 import { HuntingRifleDude } from '../../../src/world/npc/troops/huntingRifleDude';
 import { Templar } from '../../../src/world/npc/troops/templars';
 import { Mamluk } from '../../../src/world/npc/troops/Mamluk';
+import { PolishHussar } from '../../../src/world/npc/troops/polishHussar';
+import { TROOP_WEAPON_STATS } from '../../../src/world/npc/troops/troopWeaponStats';
 
 // Expose the protected combat profile for assertion.
 class ProfileProbe<T extends { getCombatProfile(): unknown }> {
@@ -78,5 +80,45 @@ describe('sword troops (SwordTroop configs)', () => {
       attackCooldown: 1.1,
       detectionRange: Number.MAX_VALUE,
     });
+  });
+});
+
+describe('PolishHussar charge hit detection', () => {
+  it('hits playerEntity once per charge and resets on the next charge', () => {
+    const hussarEntity = new Entity('hussar');
+    hussarEntity.setPosition(0, 0, 0);
+    const hussar = new PolishHussar(1, hussarEntity);
+    const playerEntity = new Entity('player');
+    playerEntity.setPosition(1, 0, 0);
+    const onPlayerAttack = vi.fn();
+
+    // Frame 0 starts the charge (within chargeRange 15).
+    hussar.updateCombatAI(0.016, 0, [], undefined, playerEntity, onPlayerAttack);
+    // Two consecutive frames inside chargeHitRadius (2.5) must deal damage exactly once.
+    hussar.updateCombatAI(0.016, 0.016, [], undefined, playerEntity, onPlayerAttack);
+    hussar.updateCombatAI(0.016, 0.032, [], undefined, playerEntity, onPlayerAttack);
+    expect(onPlayerAttack).toHaveBeenCalledTimes(1);
+    expect(onPlayerAttack).toHaveBeenCalledWith(hussar, TROOP_WEAPON_STATS.polishHussar.chargeDamage);
+
+    // Finish first charge duration, then wait past cooldown for a second charge.
+    hussar.updateCombatAI(0.016, TROOP_WEAPON_STATS.polishHussar.chargeDurationSeconds + 0.1, [], undefined, playerEntity, onPlayerAttack);
+    playerEntity.setPosition(hussarEntity.getPosition().x + 1, 0, hussarEntity.getPosition().z);
+    const secondChargeStart = TROOP_WEAPON_STATS.polishHussar.chargeCooldownSeconds + 0.1;
+    hussar.updateCombatAI(0.016, secondChargeStart, [], undefined, playerEntity, onPlayerAttack);
+    hussar.updateCombatAI(0.016, secondChargeStart + 0.016, [], undefined, playerEntity, onPlayerAttack);
+    expect(onPlayerAttack).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not deal charge damage when playerEntity stays outside chargeHitRadius', () => {
+    const hussarEntity = new Entity('hussar');
+    hussarEntity.setPosition(0, 0, 0);
+    const hussar = new PolishHussar(2, hussarEntity);
+    const playerEntity = new Entity('player');
+    playerEntity.setPosition(12, 0, 0);
+    const onPlayerAttack = vi.fn();
+
+    hussar.updateCombatAI(0.016, 0, [], undefined, playerEntity, onPlayerAttack);
+    hussar.updateCombatAI(0.016, 0.016, [], undefined, playerEntity, onPlayerAttack);
+    expect(onPlayerAttack).not.toHaveBeenCalled();
   });
 });

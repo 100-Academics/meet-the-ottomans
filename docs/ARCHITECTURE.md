@@ -183,3 +183,8 @@ file for the authoritative list.
 - Tests: Vitest (`vitest.config.ts`, `happy-dom`), `npm test` runs the whole
   suite (`tests/unit`, `tests/integration`, `tests/regression`). There is no
   linter.
+
+## 12. Bug-fix policy
+
+If you spot a bug while working and can prove it is a bug, **always** fix it
+(with a regression test when practical) and note the fix in the commit notes.

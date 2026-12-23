@@ -21,6 +21,7 @@ export class PolishHussar extends npc {
 	private isCharging = false;
 	private chargeDirection: Vec3 | null = null;
 	private chargeEndTime = 0;
+	private chargeHasHit = false;
 	private nextChargeAtSeconds = 0;
 	private nextMeleeAtSeconds = 0;
 
@@ -50,7 +51,7 @@ export class PolishHussar extends npc {
 		const distance = this.getFlatDistanceTo(playerEntity);
 
 		if (this.isCharging) {
-			this.updateCharge(dt, currentTimeSeconds, onPlayerAttack);
+			this.updateCharge(dt, currentTimeSeconds, playerEntity, onPlayerAttack);
 			return;
 		}
 
@@ -74,15 +75,25 @@ export class PolishHussar extends npc {
 
 	private startCharge(target: Entity, now: number): void {
 		this.isCharging = true;
+		this.chargeHasHit = false;
 		const myPos = this.getEntity().getPosition();
 		const targetPos = target.getPosition();
-		this.chargeDirection = new Vec3(targetPos.x - myPos.x, 0, targetPos.z - myPos.z).normalize();
+		const dir = new Vec3(targetPos.x - myPos.x, 0, targetPos.z - myPos.z);
+		if (dir.lengthSq() <= 0.0001) {
+			dir.set(0, 0, 1);
+		}
+		this.chargeDirection = dir.normalize();
 		this.chargeEndTime = now + this.chargeDurationSeconds;
 		this.nextChargeAtSeconds = now + this.chargeCooldownSeconds;
 		this.spawnRayBeam(target);
 	}
 
-	private updateCharge(dt: number, now: number, onPlayerAttack?: (attacker: npc, damage: number) => void): void {
+	private updateCharge(
+		dt: number,
+		now: number,
+		playerEntity: Entity,
+		onPlayerAttack?: (attacker: npc, damage: number) => void,
+	): void {
 		if (!this.chargeDirection) {
 			this.isCharging = false;
 			return;
@@ -90,8 +101,8 @@ export class PolishHussar extends npc {
 
 		this.moveToward(this.chargeDirection.x, this.chargeDirection.z, this.chargeSpeed, dt);
 
-		const targetPos = (this.getEntity() as any).script?.FirstPersonCamera?.entity;
-		if (targetPos && this.getFlatDistanceTo(targetPos) <= this.chargeHitRadius) {
+		if (!this.chargeHasHit && this.getFlatDistanceTo(playerEntity) <= this.chargeHitRadius) {
+			this.chargeHasHit = true;
 			if (onPlayerAttack) {
 				onPlayerAttack(this, this.chargeDamage);
 			}
@@ -100,6 +111,7 @@ export class PolishHussar extends npc {
 		if (now >= this.chargeEndTime) {
 			this.isCharging = false;
 			this.chargeDirection = null;
+			this.chargeHasHit = false;
 		}
 	}
 
