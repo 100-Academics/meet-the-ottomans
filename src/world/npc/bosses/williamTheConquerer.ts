@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.williamTheConquerer.abilities;
 
 type WilliamAttackType = "charge" | "shieldBash" | "shockwave";
 
@@ -43,27 +46,27 @@ export class WilliamTheConquerer extends Boss {
  private readonly chargeSpeed = PLAYER_MOVE_SPEED * 2.6;
  private readonly chargeDurationSeconds = 0.6;
  private readonly chargeRecoverSeconds = 0.4;
- private readonly chargeCooldownSeconds = 3.5;
+ private readonly chargeCooldownSeconds = BOSS_STATS.charge.cooldownSeconds;
  private readonly chargeRangeMin = 8;
- private readonly chargeRangeMax = 35;
+ private readonly chargeRangeMax = BOSS_STATS.charge.range;
  private readonly chargeHitRadius = 3.6;
- private readonly chargeDamage = 28;
+ private readonly chargeDamage = BOSS_STATS.charge.damage;
  private nextChargeAtSeconds = 0;
 
- private readonly shieldBashRange = 5;
-  private readonly shieldBashDamage = 14;
+ private readonly shieldBashRange = BOSS_STATS.shieldBash.range;
+  private readonly shieldBashDamage = BOSS_STATS.shieldBash.damage;
   private readonly shieldBashWindupSeconds = 0.6;
   private readonly shieldBashRecoverSeconds = 0.5;
-  private readonly shieldBashCooldownSeconds = 3.5;
+  private readonly shieldBashCooldownSeconds = BOSS_STATS.shieldBash.cooldownSeconds;
   private readonly shieldBashRadius = 5.5;
   private nextShieldBashAtSeconds = 0;
 
-  private readonly shockwaveRange = 8;
+  private readonly shockwaveRange = BOSS_STATS.shockwave.range;
   private readonly shockwaveRadius = 9;
-  private readonly shockwaveDamage = 22;
+  private readonly shockwaveDamage = BOSS_STATS.shockwave.damage;
   private readonly shockwaveWindupSeconds = 0.7;
   private readonly shockwaveRecoverSeconds = 0.5;
-  private readonly shockwaveCooldownSeconds = 8.0;
+  private readonly shockwaveCooldownSeconds = BOSS_STATS.shockwave.cooldownSeconds;
   private readonly shockwaveWaveSpeed = 44;
   private readonly shockwaveWaveThickness = 2.8;
   private readonly shockwaveWaveHeight = 0.3;

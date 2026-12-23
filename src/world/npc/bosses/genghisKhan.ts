@@ -2,6 +2,9 @@ import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.genghisKhan.abilities;
 
 // Combat behavior and VFX for the Genghis Khan boss.
 type KhanAttackState = "idle" | "charging" | "pounding" | "bowing" | "meleeWindup";
@@ -44,22 +47,22 @@ export class GenghisKhan extends Boss {
     // Tunable attack parameters.
     private readonly chargeSpeed = PLAYER_MOVE_SPEED * 2.2;
     private readonly chargeDurationSeconds = 0.6;
-    private readonly chargeCooldownSeconds = 5.5;
+    private readonly chargeCooldownSeconds = BOSS_STATS.charge.cooldownSeconds;
     private readonly chargeRecoverSeconds = 0.35;
     private readonly chargeRangeMin = 6;
-    private readonly chargeRangeMax = 26;
+    private readonly chargeRangeMax = BOSS_STATS.charge.range;
     private readonly chargeHitRadius = 3.2;
-    private readonly chargeDamage = 18;
+    private readonly chargeDamage = BOSS_STATS.charge.damage;
     private readonly chargeTrailLength = 4.5;
     private readonly chargeTrailWidth = 0.6;
     private readonly chargeTrailHeight = 0.3;
 
-    private readonly groundPoundRange = 6.5;
+    private readonly groundPoundRange = BOSS_STATS.groundPound.range;
     private readonly groundPoundRadius = 7.5;
-    private readonly groundPoundDamage = 20;
+    private readonly groundPoundDamage = BOSS_STATS.groundPound.damage;
     private readonly groundPoundWindupSeconds = 0.65;
     private readonly groundPoundRecoverSeconds = 0.45;
-    private readonly groundPoundCooldownSeconds = 6.5;
+    private readonly groundPoundCooldownSeconds = BOSS_STATS.groundPound.cooldownSeconds;
     private readonly groundPoundWaveSpeed = 52;
     private readonly groundPoundWaveThickness = 2.1;
     private readonly groundPoundWaveHeight = 0.26;
@@ -71,12 +74,12 @@ export class GenghisKhan extends Boss {
     private readonly groundPoundWaveSegments = 36;
     private readonly groundPoundWaveSegmentScale = 0.9;
 
-    private readonly bowRange = 100;
+    private readonly bowRange = BOSS_STATS.bow.range;
     private readonly bowMinRange = 40;
-    private readonly bowCooldownSeconds = 4.0;
+    private readonly bowCooldownSeconds = BOSS_STATS.bow.cooldownSeconds;
     private readonly bowWindupSeconds = 0.55;
     private readonly bowRecoverSeconds = 0.35;
-    private readonly bowDamage = 15;
+    private readonly bowDamage = BOSS_STATS.bow.damage;
     private readonly bowPullStopDistance = 3.2;
     private readonly bowPullSpeed = 48;
     private readonly pullTetherRadius = 0.22;
@@ -85,8 +88,8 @@ export class GenghisKhan extends Boss {
     private readonly pullTetherEndHeight = 0.4;
     private readonly pullMaxDurationSeconds = 2.4;
 
-    private readonly meleeDamage = 24;
-    private readonly meleeRange = 3.8;
+    private readonly meleeDamage = BOSS_STATS.melee.damage;
+    private readonly meleeRange = BOSS_STATS.melee.range;
     private readonly meleeArcDurationSeconds = 0.7;
     private readonly meleeDelayMinSeconds = 0.5;
     private readonly meleeDelayMaxSeconds = 1.0;

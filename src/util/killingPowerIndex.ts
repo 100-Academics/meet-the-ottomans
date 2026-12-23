@@ -16,11 +16,12 @@
  *   without inflating small-map HP to absurd levels.
  *
  * Why weapon strength uses max DPS:
- *   Weapons like the Bow have no release cooldown and only gain ~1.7x damage
- *   for a full 0.7s charge, so rapid close-range tap-spam (~42 dmg / 0.2s =
- *   210 DPS) outperforms full charging (~121 DPS) and even sustained Gun fire
- *   (~105 DPS with barrel heat). Measuring true max achievable DPS prevents
- *   hidden DPS outliers from skewing battle balance.
+ *   Each weapon overrides `getMaxDps()` to report true optimal sustained
+ *   single-target DPS (e.g., barrel-heat simulation on Gun, full-draw/nock
+ *   cycle on Bow, damage/cooldown on Sword & Musket). Measuring true max
+ *   achievable DPS prevents hidden DPS outliers from skewing battle balance.
+ *   Use `src/util/weaponBalance.ts` (`npm run balance`) alongside KPI to audit
+ *   weapon-to-weapon balance for both players and enemies.
  */
 import { createWeaponForSlot, type WeaponSlot } from '../player/weapon/weaponLoadout';
 import type { NpcSpawnPoint } from '../world/npc/sceneNpcSystem';
@@ -78,16 +79,20 @@ export const REFERENCE_MAP_AREA_M2 = 4_000_000;
 /** Exponent applied to (mapAreaM2 / REFERENCE_MAP_AREA_M2). */
 export const MAP_AREA_EXPONENT = 0.25;
 
-/** Target KPI per time period so all battles within an era share pacing/difficulty. */
+/**
+ * Target KPI per time period so all battles within an era share pacing/difficulty.
+ * Calibrated to the balanced player weapon DPS curve (Musket 116.7 DPS in P1-P3,
+ * heat-simulated Gun ~126.7 DPS in P4-P8; no Bow tap-spam exploit).
+ */
 export const TIME_PERIOD_TARGET_KPI: Record<number, number> = {
-  1: 11.0, // 1200-1300
-  2: 12.5, // 1400-1500
-  3: 14.0, // 1500-1700
-  4: 15.5, // 1700-1900
-  5: 17.0, // 1900-1945
-  6: 18.5, // 1945-2000
-  7: 20.0, // 2000-2026
-  8: 28.6, // ∞ (Northwood High School secret boss rush)
+  1: 19.8, // 1200-1300
+  2: 22.5, // 1400-1500
+  3: 25.2, // 1500-1700
+  4: 25.7, // 1700-1900
+  5: 28.2, // 1900-1945
+  6: 30.7, // 1945-2000
+  7: 33.2, // 2000-2026
+  8: 47.4, // ∞ (Northwood High School secret boss rush)
 };
 
 export interface BattleKpiSpec {

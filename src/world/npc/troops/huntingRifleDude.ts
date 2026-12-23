@@ -1,5 +1,8 @@
 import type { Entity } from "playcanvas";
 import { RangedTroop, type RangedTroopConfig } from "./rangedTroop";
+import { TROOP_WEAPON_STATS } from "./troopWeaponStats";
+
+const stats = TROOP_WEAPON_STATS.huntingRifleDude;
 
 const HUNTING_RIFLE_CONFIG: RangedTroopConfig = {
     entityName: "hunting rifle dude",
@@ -7,10 +10,14 @@ const HUNTING_RIFLE_CONFIG: RangedTroopConfig = {
     projectileName: "hunting rifle bullet",
     tracerScale: [0.07, 0.07, 0.95],
     tracerColor: [1.0, 0.78, 0.28],
-    rangedRange: 30,
-    rangedDamage: 12,
-    rangedCooldownSeconds: 0.5,
-    rangedProjectileSpeed: 70,
+    meleeRange: stats.meleeRange,
+    meleeDamage: stats.meleeDamage,
+    meleeCooldownSeconds: stats.meleeCooldownSeconds,
+    meleeWindupSeconds: stats.meleeWindupSeconds,
+    rangedRange: stats.rangedRange,
+    rangedDamage: stats.rangedDamage,
+    rangedCooldownSeconds: stats.rangedCooldownSeconds,
+    rangedProjectileSpeed: stats.rangedProjectileSpeed,
 };
 
 export class HuntingRifleDude extends RangedTroop {

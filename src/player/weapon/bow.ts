@@ -15,6 +15,16 @@ export interface BowReleaseOptions {
     onHitNpc?: (hit: npc, damage: number, killed: boolean) => void;
 }
 
+export interface BowChargeTuning {
+    maxChargeMs?: number;
+    nockCooldownMs?: number;
+    minChargeMultiplier?: number;
+    maxChargeMultiplier?: number;
+    minArrowSpeed?: number;
+    maxArrowSpeed?: number;
+    gravity?: number;
+}
+
 /**
  * Realistic human rapid click-release interval (5 shots/sec) when spamming
  * low-charge bow shots at close range.
@@ -26,33 +36,66 @@ export class Bow extends Gun {
     private isDrawing: boolean = false;
     private drawTimerId: number | undefined;
     private chargeStartMs: number | null = null;
-    private readonly maxChargeMs = 700;
+    private lastReleaseMs = -Infinity;
+    private readonly maxChargeMs: number;
+    private readonly nockCooldownMs: number;
+    private readonly minChargeMultiplier: number;
+    private readonly maxChargeMultiplier: number;
+    private readonly minArrowSpeed: number;
+    private readonly maxArrowSpeed: number;
+    private readonly arrowGravity: number;
 
-    constructor(damage: number, range: number, arrows: number, drawTimeMs: number = 800) {
+    constructor(
+        damage: number,
+        range: number,
+        arrows: number,
+        drawTimeMs: number = 800,
+        chargeTuning: BowChargeTuning = {},
+    ) {
         super(damage, range, arrows, "Bow");
         this.drawTimeMs = drawTimeMs;
+        this.maxChargeMs = chargeTuning.maxChargeMs ?? 700;
+        this.nockCooldownMs = Math.max(0, chargeTuning.nockCooldownMs ?? 0);
+        this.minChargeMultiplier = chargeTuning.minChargeMultiplier ?? 0.5;
+        this.maxChargeMultiplier = chargeTuning.maxChargeMultiplier ?? 1.7;
+        this.minArrowSpeed = chargeTuning.minArrowSpeed ?? 28;
+        this.maxArrowSpeed = chargeTuning.maxArrowSpeed ?? 65;
+        this.arrowGravity = chargeTuning.gravity ?? 30;
     }
 
     public getArrows(): number {
         return this.getAmmo();
     }
 
+    public getMaxChargeMs(): number {
+        return this.maxChargeMs;
+    }
+
+    public getNockCooldownMs(): number {
+        return this.nockCooldownMs;
+    }
+
+    public getChargeDamage(chargeRatio: number, damageMultiplier: number = 1): number {
+        const clamped = Math.max(0, Math.min(1, chargeRatio));
+        const chargeScale = this.minChargeMultiplier + clamped * (this.maxChargeMultiplier - this.minChargeMultiplier);
+        return Math.max(1, Math.round(this.getDamage() * chargeScale * damageMultiplier));
+    }
+
     /**
      * Optimal sustained single-target DPS across all hold durations from
-     * close-range rapid spam (`minTapIntervalSeconds`) up to a full draw.
-     * Because charging scales damage only from 0.5x to 1.7x over 0.7s while
-     * `releaseDraw` has no extra cooldown, short rapid shots outperform full
-     * draws for close-range DPS.
+     * close-range rapid spam (`minTapIntervalSeconds`) up to a full draw,
+     * factoring in any `nockCooldownMs` recovery between shots.
      */
     public getMaxDps(minTapIntervalSeconds: number = BOW_SPAM_TAP_INTERVAL_SECONDS): number {
         const minInterval = Math.max(0.05, minTapIntervalSeconds);
         const maxChargeSec = this.maxChargeMs / 1000;
+        const nockSec = this.nockCooldownMs / 1000;
         let bestDps = 0;
         const steps = 100;
         for (let i = 0; i <= steps; i++) {
             const chargeRatio = i / steps;
-            const damage = Math.max(1, Math.round(this.getDamage() * (0.5 + chargeRatio * 1.2)));
-            const cycleSeconds = Math.max(minInterval, chargeRatio * maxChargeSec);
+            const damage = this.getChargeDamage(chargeRatio);
+            const cycleSeconds = Math.max(minInterval, nockSec + chargeRatio * maxChargeSec);
             bestDps = Math.max(bestDps, damage / cycleSeconds);
         }
         return bestDps;
@@ -60,13 +103,17 @@ export class Bow extends Gun {
 
     /** Full-charge single-shot DPS for comparison against spam DPS. */
     public getFullChargeDps(): number {
-        const damage = Math.max(1, Math.round(this.getDamage() * 1.7));
-        return damage / (this.maxChargeMs / 1000);
+        const damage = this.getChargeDamage(1);
+        const cycleSeconds = (this.nockCooldownMs + this.maxChargeMs) / 1000;
+        return damage / Math.max(0.05, cycleSeconds);
     }
 
-    /** Begin holding the bowstring to charge power (0..1 over 700ms). */
+    /** Begin holding the bowstring to charge power (0..1 over maxChargeMs). */
     public startDraw(nowMs: number = Date.now()): boolean {
         if (this.isDrawing || this.chargeStartMs !== null) {
+            return false;
+        }
+        if (this.nockCooldownMs > 0 && nowMs - this.lastReleaseMs < this.nockCooldownMs) {
             return false;
         }
         this.chargeStartMs = nowMs;
@@ -91,7 +138,7 @@ export class Bow extends Gun {
 
     /**
      * Release a charged bow shot. Arrow speed and damage scale with how long
-     * the player held left-click (0.5x–1.7x base damage, 28–65 u/s speed).
+     * the player held left-click.
      */
     public releaseDraw(
         app?: AppBase,
@@ -106,6 +153,7 @@ export class Bow extends Gun {
         }
         const chargeRatio = this.getChargeRatio(nowMs);
         this.chargeStartMs = null;
+        this.lastReleaseMs = nowMs;
 
         const sceneApp = app ?? (globalThis as { app?: AppBase }).app;
         if (!sceneApp?.root) {
@@ -118,8 +166,8 @@ export class Bow extends Gun {
         };
 
         const multiplier = options.damageMultiplier ?? 1;
-        const scaledDamage = Math.max(1, Math.round(this.getDamage() * (0.5 + chargeRatio * 1.2) * multiplier));
-        const arrowSpeed = 28 + chargeRatio * 37;
+        const scaledDamage = this.getChargeDamage(chargeRatio, multiplier);
+        const arrowSpeed = this.minArrowSpeed + chargeRatio * (this.maxArrowSpeed - this.minArrowSpeed);
 
         playBowRelease(chargeRatio);
         this.launchArrow(sceneApp, resolved, arrowSpeed, scaledDamage, foes, target, options.onHitNpc, chargeRatio);
@@ -177,6 +225,7 @@ export class Bow extends Gun {
                     this.isDrawing = false;
                 }
                 this.chargeStartMs = null;
+                this.lastReleaseMs = -Infinity;
             });
         } catch {
             // registerSceneCleanup is best-effort; the draw timeout still fires.
@@ -225,7 +274,7 @@ export class Bow extends Gun {
             direction: resolved.direction,
             speed,
             maxRange: Math.max(1, this.getRange()),
-            gravity: 30,
+            gravity: this.arrowGravity,
             targets,
             tracerType: 'cylinder',
             tracerScale: [0.035 + c * 0.015, 0.035 + c * 0.015, 0.95 + c * 0.25],

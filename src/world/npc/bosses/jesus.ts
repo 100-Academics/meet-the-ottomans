@@ -2,6 +2,9 @@ import { AppBase, Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.jesus.abilities;
 
 type ChristAttackType = "spire" | "ray" | "divineLight";
 
@@ -35,17 +38,17 @@ interface DivineLightState {
 }
 
 export class Christ extends Boss {
-    private readonly holySpireDamage = 28;
-    private readonly holySpireRange = 180;
-    private readonly holySpireCooldown = 4.1;
+    private readonly holySpireDamage = BOSS_STATS.holySpire.damage;
+    private readonly holySpireRange = BOSS_STATS.holySpire.range;
+    private readonly holySpireCooldown = BOSS_STATS.holySpire.cooldownSeconds;
     private readonly holySpireWindupMs = 620;
     private readonly holySpireDurationMs = 500;
     private readonly holySpireHitRadius = 7.5;
     private readonly holySpireMaterial = this.createHolySpireMaterial();
 
-    private readonly holyRayDamage = 24;
-    private readonly holyRayRange = 240;
-    private readonly holyRayCooldown = 5.6;
+    private readonly holyRayDamage = BOSS_STATS.holyRay.damage;
+    private readonly holyRayRange = BOSS_STATS.holyRay.range;
+    private readonly holyRayCooldown = BOSS_STATS.holyRay.cooldownSeconds;
     private readonly holyRayWindupMs = 450;
     private readonly holyRayTravelMs = 430;
     private readonly holyRayDurationMs = 820;
@@ -53,9 +56,9 @@ export class Christ extends Boss {
     private readonly holyRayOvershoot = 160;
     private readonly holyRayMaterial = this.createHolyRayMaterial();
 
-    private readonly divineLightDamage = 34;
-    private readonly divineLightRange = 220;
-    private readonly divineLightCooldown = 7.2;
+    private readonly divineLightDamage = BOSS_STATS.divineLight.damage;
+    private readonly divineLightRange = BOSS_STATS.divineLight.range;
+    private readonly divineLightCooldown = BOSS_STATS.divineLight.cooldownSeconds;
     private readonly divineLightWindupMs = 900;
     private readonly divineLightDurationMs = 700;
     private readonly divineLightAreaRadius = 12;

@@ -2,6 +2,9 @@ import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.napoleon.abilities;
 
 type NapoleonAttackType = "imperialCannonade" | "cavalryCharge" | "imperialDecree";
 
@@ -45,13 +48,13 @@ interface ImperialDecreeState {
 
 export class Napoleon extends Boss {
   // ── Imperial Cannonade parameters ──
-  private readonly cannonadeRange = 120;
+  private readonly cannonadeRange = BOSS_STATS.cannonade.range;
   private readonly cannonadeOvershoot = 40;
-  private readonly cannonadeDamage = 22;
+  private readonly cannonadeDamage = BOSS_STATS.cannonade.damage;
   private readonly cannonadeHitRadius = 4.2;
   private readonly cannonadeWindupSeconds = 0.8;
   private readonly cannonadeRecoverSeconds = 0.5;
-  private readonly cannonadeCooldownSeconds = 6.0;
+  private readonly cannonadeCooldownSeconds = BOSS_STATS.cannonade.cooldownSeconds;
   private readonly cannonadeBeamRadius = 0.75;
   private readonly cannonadeBeamDurationMs = 280;
   private readonly cannonadeChargeOffset = 2.1;
@@ -63,11 +66,11 @@ export class Napoleon extends Boss {
   private readonly cavalrySpeed = PLAYER_MOVE_SPEED * 2.5;
   private readonly cavalryDurationSeconds = 0.55;
   private readonly cavalryRecoverSeconds = 0.35;
-  private readonly cavalryCooldownSeconds = 4.5;
+  private readonly cavalryCooldownSeconds = BOSS_STATS.cavalry.cooldownSeconds;
   private readonly cavalryRangeMin = 6;
-  private readonly cavalryRangeMax = 28;
+  private readonly cavalryRangeMax = BOSS_STATS.cavalry.range;
   private readonly cavalryHitRadius = 3.2;
-  private readonly cavalryDamage = 16;
+  private readonly cavalryDamage = BOSS_STATS.cavalry.damage;
   private readonly cavalryTrailLength = 4.8;
   private readonly cavalryTrailWidth = 0.7;
   private readonly cavalryTrailHeight = 0.32;
@@ -79,9 +82,9 @@ export class Napoleon extends Boss {
   private readonly cavalryPatchScale = 1.8;
 
   // ── Imperial Decree parameters ──
-  private readonly decreeRange = 160;
-  private readonly decreeDamage = 18;
-  private readonly decreeCooldownSeconds = 8.0;
+  private readonly decreeRange = BOSS_STATS.decree.range;
+  private readonly decreeDamage = BOSS_STATS.decree.damage;
+  private readonly decreeCooldownSeconds = BOSS_STATS.decree.cooldownSeconds;
   private readonly decreeWindupSeconds = 0.7;
   private readonly decreeStrikeSpacingSeconds = 0.6;
   private readonly decreeStrikeCount = 4;

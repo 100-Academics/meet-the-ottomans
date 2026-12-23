@@ -5,7 +5,7 @@ import { hideDeathScreen, showDeathScreen } from '../world/scenes/deathScreen';
 import { npc } from '../world/npc/npc';
 import { Weapon } from './weapon/weapon';
 import { Gun } from './weapon/gun';
-import { createWeaponForSlot } from './weapon/weaponLoadout';
+import { createWeaponForSlot, DEFAULT_WEAPON_STATS, PLAYER_COMBAT_CONSTANTS } from './weapon/weaponLoadout';
 import { Bow } from './weapon/bow';
 import { Boss } from '../world/npc/bosses/boss';
 import {
@@ -45,16 +45,16 @@ import { flashScreenVfx, spawnImpactBurst, spawnSwordSlashArc } from '../util/vf
  * import between player.ts and util/devConsole.ts. Do not convert to an import.
  */
 
-const MELEE_KILL_HEAL_AMOUNT = 15;
-const DASH_STRIKE_MULTIPLIER = 1.5;
-const MIDAIR_SHOT_MULTIPLIER = 1.25;
+const MELEE_KILL_HEAL_AMOUNT = DEFAULT_WEAPON_STATS.sword.killHealAmount;
+const DASH_STRIKE_MULTIPLIER = DEFAULT_WEAPON_STATS.sword.dashStrikeMultiplier;
+const MIDAIR_SHOT_MULTIPLIER = PLAYER_COMBAT_CONSTANTS.midairShotMultiplier;
 
 export class Player{
  private cameraEntity: Entity;
  private cameraController: FirstPersonCamera | undefined;
  private app: AppBase;
- private maxHealth = 100;
- private health = this.maxHealth;
+ private maxHealth: number = PLAYER_COMBAT_CONSTANTS.maxHealth;
+ private health: number = this.maxHealth;
  private team = 'friend'; // Player is always on the 'friend' team
  private readonly swordWeapon = createWeaponForSlot(1);
  private readonly gunWeapon = createWeaponForSlot(2);
@@ -410,7 +410,9 @@ export class Player{
             }
             triggerWeaponViewmodelAction('recoil');
             const isMusket = this.equippedWeapon.getName() === 'Musket';
-            this.cameraController?.triggerCameraKick?.(isMusket ? 3.2 : 1.0, 0);
+            const kick = isMusket ? DEFAULT_WEAPON_STATS.musket.cameraKick : DEFAULT_WEAPON_STATS.gun.cameraKick;
+            const knockback = isMusket ? DEFAULT_WEAPON_STATS.musket.knockback : DEFAULT_WEAPON_STATS.gun.knockback;
+            this.cameraController?.triggerCameraKick?.(kick, 0);
 
             if (!target) {
                 return;
@@ -423,7 +425,7 @@ export class Player{
             const damage = Math.round(this.getDamageAmount() * (isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1));
             const killed = target.takeDamage(damage);
             if (!killed) {
-                applyNpcKnockback(target, this.cameraEntity.getPosition(), isMusket ? 2.6 : 0.9);
+                applyNpcKnockback(target, this.cameraEntity.getPosition(), knockback);
             }
             this.handleNpcHitFeedback(target, damage, killed, isAirborne, false);
             return;
@@ -449,6 +451,7 @@ export class Player{
             this.cameraEntity,
             candidates,
             this.equippedWeapon.getRange(),
+            DEFAULT_WEAPON_STATS.sword.cleaveHalfConeDeg,
         );
         // Ensure a direct raycast-clicked foe is always included.
         if (target && target.isAlive() && target.getTeam() === 'foe' && !cleaveTargets.includes(target)) {
@@ -468,7 +471,11 @@ export class Player{
         for (const foe of cleaveTargets) {
             const killed = foe.takeDamage(damage);
             if (!killed) {
-                applyNpcKnockback(foe, playerPos, isDashStrike ? 3.4 : 2.1);
+                applyNpcKnockback(
+                    foe,
+                    playerPos,
+                    isDashStrike ? DEFAULT_WEAPON_STATS.sword.dashKnockback : DEFAULT_WEAPON_STATS.sword.knockback,
+                );
             }
             this.handleNpcHitFeedback(foe, damage, killed, isDashStrike, true);
         }

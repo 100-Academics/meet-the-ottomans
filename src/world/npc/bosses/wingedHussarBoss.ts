@@ -4,6 +4,9 @@ import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { PolishHussar } from "../troops/polishHussar";
 import { loadModel } from "../../../util/loadModel";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.wingedHussarBoss.abilities;
 
 type WingedHussarAttackType = "hoardCharge" | "rayStorm" | "summonHoard";
 
@@ -26,16 +29,16 @@ interface SummonHoardState {
 }
 
 export class WingedHussarBoss extends Boss {
-	private readonly hoardChargeDamage = 25;
+	private readonly hoardChargeDamage = BOSS_STATS.hoardCharge.damage;
 	private readonly hoardChargeDurationSeconds = 1.2;
-	private readonly hoardChargeCooldownSeconds = 6.0;
+	private readonly hoardChargeCooldownSeconds = BOSS_STATS.hoardCharge.cooldownSeconds;
 	private nextHoardChargeAtSeconds = 0;
 
-	private readonly rayStormDamage = 18;
+	private readonly rayStormDamage = BOSS_STATS.rayStorm.damage;
 	private readonly rayStormCount = 10;
 	private readonly rayStormIntervalSeconds = 0.15;
-	private readonly rayStormCooldownSeconds = 8.0;
-	private readonly rayStormRange = 45;
+	private readonly rayStormCooldownSeconds = BOSS_STATS.rayStorm.cooldownSeconds;
+	private readonly rayStormRange = BOSS_STATS.rayStorm.range;
 	private readonly rayStormHitRadius = 14;
 	private nextRayStormAtSeconds = 0;
 

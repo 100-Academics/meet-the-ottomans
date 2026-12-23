@@ -2,6 +2,9 @@ import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.kingGeser.abilities;
 
 // Combat behavior and VFX for the King Geser boss.
 type GeserAttackType = "dash" | "spear" | "lightning";
@@ -54,22 +57,22 @@ export class KingGeser extends Boss {
     private readonly dashSpeed = PLAYER_MOVE_SPEED * 2.45;
     private readonly dashDurationSeconds = 0.55;
     private readonly dashRecoverSeconds = 0.35;
-    private readonly dashCooldownSeconds = 4.8;
+    private readonly dashCooldownSeconds = BOSS_STATS.dash.cooldownSeconds;
     private readonly dashRangeMin = 7;
-    private readonly dashRangeMax = 30;
+    private readonly dashRangeMax = BOSS_STATS.dash.range;
     private readonly dashHitRadius = 3.4;
-    private readonly dashDamage = 16;
+    private readonly dashDamage = BOSS_STATS.dash.damage;
     private readonly dashTrailLength = 5.2;
     private readonly dashTrailWidth = 0.7;
     private readonly dashTrailHeight = 0.32;
 
-    private readonly spearRange = 120;
+    private readonly spearRange = BOSS_STATS.spear.range;
     private readonly spearOvershoot = 40;
-    private readonly spearDamage = 22;
+    private readonly spearDamage = BOSS_STATS.spear.damage;
     private readonly spearHitRadius = 4.2;
     private readonly spearWindupSeconds = 0.8;
     private readonly spearRecoverSeconds = 0.5;
-    private readonly spearCooldownSeconds = 6.6;
+    private readonly spearCooldownSeconds = BOSS_STATS.spear.cooldownSeconds;
     private readonly spearBeamRadius = 0.75;
     private readonly spearBeamDurationMs = 260;
     private readonly spearChargeOffset = 2.1;
@@ -87,11 +90,11 @@ export class KingGeser extends Boss {
     private readonly spearWaveArcDegrees = 160;
     private readonly spearWaveSegments = 34;
     private readonly spearWaveSegmentScale = 0.95;
-    private readonly spearWaveDamage = 18;
+    private readonly spearWaveDamage = BOSS_STATS.spearWave.damage;
 
-    private readonly lightningRange = 160;
-    private readonly lightningDamage = 18;
-    private readonly lightningCooldownSeconds = 8.5;
+    private readonly lightningRange = BOSS_STATS.lightning.range;
+    private readonly lightningDamage = BOSS_STATS.lightning.damage;
+    private readonly lightningCooldownSeconds = BOSS_STATS.lightning.cooldownSeconds;
     private readonly lightningWindupSeconds = 0.7;
     private readonly lightningStrikeSpacingSeconds = 0.65;
     private readonly lightningStrikeCount = 3;

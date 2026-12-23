@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.caesar.abilities;
 
 type CaesarAttackType = "fireDash" | "buildFromGround";
 
@@ -21,17 +24,17 @@ interface BuildFromGroundState {
 export class Caesar extends Boss {
 	private readonly fireDashSpeed = PLAYER_MOVE_SPEED * 2.8;
 	private readonly fireDashDurationSeconds = 0.6;
-	private readonly fireDashCooldownSeconds = 5.0;
-	private readonly fireDashRange = 20;
-	private readonly fireDashDamage = 18;
+	private readonly fireDashCooldownSeconds = BOSS_STATS.fireDash.cooldownSeconds;
+	private readonly fireDashRange = BOSS_STATS.fireDash.range;
+	private readonly fireDashDamage = BOSS_STATS.fireDash.damage;
 	private readonly fireDashHitRadius = 3.0;
 	private nextFireDashAtSeconds = 0;
 
 	private readonly buildBlockCount = 20;
 	private readonly buildIntervalSeconds = 0.08;
-	private readonly buildCooldownSeconds = 6.0;
-	private readonly buildRange = 30;
-	private readonly buildDamage = 25;
+	private readonly buildCooldownSeconds = BOSS_STATS.build.cooldownSeconds;
+	private readonly buildRange = BOSS_STATS.build.range;
+	private readonly buildDamage = BOSS_STATS.build.damage;
 	private readonly buildHitRadius = 6.0;
 	private nextBuildAtSeconds = 0;
 

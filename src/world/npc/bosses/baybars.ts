@@ -2,6 +2,9 @@ import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.baybars.abilities;
 
 type BaybarsAttackType = "dash" | "arrows" | "dustStorm" | "groundSpikes";
 
@@ -38,34 +41,34 @@ export class Baybars extends Boss {
     private readonly dashSpeed = PLAYER_MOVE_SPEED * 2.8;
     private readonly dashDurationSeconds = 0.55;
     private readonly dashRecoverSeconds = 0.35;
-    private readonly dashCooldownSeconds = 5.0;
+    private readonly dashCooldownSeconds = BOSS_STATS.dash.cooldownSeconds;
     private readonly dashRangeMin = 8;
-    private readonly dashRangeMax = 40;
+    private readonly dashRangeMax = BOSS_STATS.dash.range;
     private readonly dashHitRadius = 3.2;
-    private readonly dashDamage = 16;
+    private readonly dashDamage = BOSS_STATS.dash.damage;
     private readonly dashTrailSpikeInterval = 1.2;
     private nextDashAtSeconds = 0;
 
-    private readonly arrowDamage = 8;
+    private readonly arrowDamage = BOSS_STATS.arrow.damage;
     private readonly arrowCount = 5;
     private readonly arrowIntervalSeconds = 0.25;
-    private readonly arrowCooldownSeconds = 4.0;
-    private readonly arrowRange = 30;
+    private readonly arrowCooldownSeconds = BOSS_STATS.arrow.cooldownSeconds;
+    private readonly arrowRange = BOSS_STATS.arrow.range;
     private readonly arrowSpreadDegrees = 12;
     private nextArrowsAtSeconds = 0;
 
     private readonly dustStormDurationSeconds = 2.5;
-    private readonly dustStormCooldownSeconds = 12.0;
-    private readonly dustStormRange = 15;
-    private readonly dustStormDamage = 5;
+    private readonly dustStormCooldownSeconds = BOSS_STATS.dustStorm.cooldownSeconds;
+    private readonly dustStormRange = BOSS_STATS.dustStorm.range;
+    private readonly dustStormDamage = BOSS_STATS.dustStorm.damage;
     private readonly dustStormBlindDurationSeconds = 2.0;
     private nextDustStormAtSeconds = 0;
 
-    private readonly spikeDamage = 12;
+    private readonly spikeDamage = BOSS_STATS.spike.damage;
     private readonly spikeCount = 6;
     private readonly spikeIntervalSeconds = 0.18;
-    private readonly spikeCooldownSeconds = 7.0;
-    private readonly spikeRange = 40;
+    private readonly spikeCooldownSeconds = BOSS_STATS.spike.cooldownSeconds;
+    private readonly spikeRange = BOSS_STATS.spike.range;
     private readonly spikeHitRadius = 2.0;
     private nextSpikesAtSeconds = 0;
 

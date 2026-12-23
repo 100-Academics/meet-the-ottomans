@@ -3,6 +3,12 @@ import { Weapon } from "./weapon";
 import { playGunShot, playMusketShot } from '../../util/soundEffects';
 import { createVfxMaterial, flashScreenVfx, getSmokePuffTexture } from '../../util/vfx';
 
+export interface GunHeatTuning {
+    heatPerShot?: number;
+    heatDecayPerSec?: number;
+    overheatLockoutMs?: number;
+}
+
 export class Gun extends Weapon {
     // Ammo mechanic removed: guns fire without consuming or tracking rounds.
     // Rapid-fire firearms instead track barrel heat so positioning and burst
@@ -11,17 +17,38 @@ export class Gun extends Weapon {
     private lastHeatUpdateMs = -Infinity;
     private overheatedUntilMs = -Infinity;
     private readonly heatPerShot: number;
-    private readonly heatDecayPerSec = 35;
-    private readonly overheatLockoutMs = 1200;
+    private readonly heatDecayPerSec: number;
+    private readonly overheatLockoutMs: number;
 
-    constructor(damage: number, range: number, _ammo: number, name: string = "Gun", fireCooldownSeconds?: number) {
+    constructor(
+        damage: number,
+        range: number,
+        _ammo: number,
+        name: string = "Gun",
+        fireCooldownSeconds?: number,
+        heatTuning: GunHeatTuning = {},
+    ) {
         super(name, damage, range);
         // Fire-rate gate (ammo is intentionally still untracked). The modern
         // gun is a quick 0.25s shot; the early-era musket is a slow 1s+
         // handcannon. Callers can override via fireCooldownSeconds.
         this.cooldownSeconds = fireCooldownSeconds ?? (name === "Musket" ? 1.0 : 0.25);
         // Musket relies on its slow reload cooldown; modern Gun uses barrel heat.
-        this.heatPerShot = name === "Gun" ? 18 : 0;
+        this.heatPerShot = heatTuning.heatPerShot ?? (name === "Gun" ? 18 : 0);
+        this.heatDecayPerSec = heatTuning.heatDecayPerSec ?? 35;
+        this.overheatLockoutMs = heatTuning.overheatLockoutMs ?? 1200;
+    }
+
+    public getHeatPerShot(): number {
+        return this.heatPerShot;
+    }
+
+    public getHeatDecayPerSec(): number {
+        return this.heatDecayPerSec;
+    }
+
+    public getOverheatLockoutMs(): number {
+        return this.overheatLockoutMs;
     }
 
     public getAmmo(): number {
@@ -70,7 +97,15 @@ export class Gun extends Weapon {
 
         // Test full-auto spam, intermediate bursts, and heat-neutral feathering.
         const featherInterval = this.heatPerShot / this.heatDecayPerSec;
-        const candidates = [cooldown, cooldown * 1.2, cooldown * 1.4, cooldown * 1.6, featherInterval];
+        const candidates = [
+            cooldown,
+            cooldown * 1.15,
+            cooldown * 1.3,
+            cooldown * 1.5,
+            cooldown * 1.75,
+            cooldown * 2.0,
+            featherInterval,
+        ];
         let best = 0;
         for (const interval of candidates) {
             best = Math.max(best, simulate(Math.max(cooldown, interval)));

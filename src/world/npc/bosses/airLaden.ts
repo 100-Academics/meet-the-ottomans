@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, BLEND_ADDITIVE, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.airLaden.abilities;
 
 type AirLadinAttackType = "caveAmbush" | "iedBlast" | "akSpray" | "goInvisible" | "suicideBombers";
 
@@ -41,22 +44,22 @@ interface SuicideBombersState {
 }
 
 export class AirLadin extends Boss {
-	private readonly ambushCooldownSeconds = 10.0;
-	private readonly ambushRange = 50;
-	private readonly ambushDamage = 5;
+	private readonly ambushCooldownSeconds = BOSS_STATS.ambush.cooldownSeconds;
+	private readonly ambushRange = BOSS_STATS.ambush.range;
+	private readonly ambushDamage = BOSS_STATS.ambush.damage;
 	private nextAmbushAtSeconds = 0;
 
 	private readonly iedCraterCount = 5;
 	private readonly iedIntervalSeconds = 0.2;
-	private readonly iedCooldownSeconds = 8.0;
-	private readonly iedRange = 36;
-	private readonly iedDamage = 14;
+	private readonly iedCooldownSeconds = BOSS_STATS.ied.cooldownSeconds;
+	private readonly iedRange = BOSS_STATS.ied.range;
+	private readonly iedDamage = BOSS_STATS.ied.damage;
 	private readonly iedHitRadius = 5;
 	private nextIedAtSeconds = 0;
 
-	private readonly akDamage = 10;
-	private readonly akCooldownSeconds = 3.5;
-	private readonly akRange = 70;
+	private readonly akDamage = BOSS_STATS.ak.damage;
+	private readonly akCooldownSeconds = BOSS_STATS.ak.cooldownSeconds;
+	private readonly akRange = BOSS_STATS.ak.range;
 	private nextAkAtSeconds = 0;
 
   private readonly invisCooldownSeconds = 30.0;
@@ -68,9 +71,9 @@ export class AirLadin extends Boss {
 	private readonly bomberTimerSeconds = 4.0;
 	private readonly bomberSpeed = PLAYER_MOVE_SPEED * 2.0;
 	private readonly bomberExplosionRadius = 3.5;
-	private readonly bomberDamage = 20;
-	private readonly bomberCooldownSeconds = 14.0;
-	private readonly bomberRange = 60;
+	private readonly bomberDamage = BOSS_STATS.bomber.damage;
+	private readonly bomberCooldownSeconds = BOSS_STATS.bomber.cooldownSeconds;
+	private readonly bomberRange = BOSS_STATS.bomber.range;
 	private nextBomberAtSeconds = 0;
 
 	private attackLockUntilSeconds = 0;

@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.georgeWashington.abilities;
 
 type WashingtonAttackType = "libertyStrike" | "monumentRise" | "continentalCharge" | "valleyForge" | "cannonBarrage";
 
@@ -40,41 +43,41 @@ interface CannonBarrageState {
 }
 
 export class GeorgeWashington extends Boss {
-    private readonly libertyStrikeDamage = 45;
-    private readonly libertyStrikeCooldownSeconds = 6.0;
-    private readonly libertyStrikeRange = 40;
+    private readonly libertyStrikeDamage = BOSS_STATS.libertyStrike.damage;
+    private readonly libertyStrikeCooldownSeconds = BOSS_STATS.libertyStrike.cooldownSeconds;
+    private readonly libertyStrikeRange = BOSS_STATS.libertyStrike.range;
     private readonly libertyStrikeHitRadius = 12.0;
     private nextLibertyStrikeAtSeconds = 0;
 
     private readonly monumentBlockCount = 25;
     private readonly buildIntervalSeconds = 0.07;
-    private readonly monumentCooldownSeconds = 8.0;
-    private readonly monumentRange = 60;
-    private readonly monumentDamage = 35;
+    private readonly monumentCooldownSeconds = BOSS_STATS.monument.cooldownSeconds;
+    private readonly monumentRange = BOSS_STATS.monument.range;
+    private readonly monumentDamage = BOSS_STATS.monument.damage;
     private readonly monumentHitRadius = 10.0;
     private nextMonumentAtSeconds = 0;
 
     private readonly chargeSpeed = PLAYER_MOVE_SPEED * 3.2;
     private readonly chargeDurationSeconds = 0.8;
-    private readonly chargeCooldownSeconds = 7.0;
-    private readonly chargeRange = 50;
-    private readonly chargeDamage = 30;
+    private readonly chargeCooldownSeconds = BOSS_STATS.charge.cooldownSeconds;
+    private readonly chargeRange = BOSS_STATS.charge.range;
+    private readonly chargeDamage = BOSS_STATS.charge.damage;
     private readonly chargeHitRadius = 6.0;
     private nextChargeAtSeconds = 0;
 
-    private readonly valleyForgeDamage = 40;
+    private readonly valleyForgeDamage = BOSS_STATS.valleyForge.damage;
     private readonly valleyForgeBlastCount = 8;
     private readonly valleyForgeIntervalSeconds = 0.35;
-    private readonly valleyForgeCooldownSeconds = 10.0;
-    private readonly valleyForgeRange = 55;
+    private readonly valleyForgeCooldownSeconds = BOSS_STATS.valleyForge.cooldownSeconds;
+    private readonly valleyForgeRange = BOSS_STATS.valleyForge.range;
     private readonly valleyForgeHitRadius = 8.0;
     private nextValleyForgeAtSeconds = 0;
 
-    private readonly cannonDamage = 50;
+    private readonly cannonDamage = BOSS_STATS.cannon.damage;
     private readonly cannonCount = 6;
     private readonly cannonIntervalSeconds = 0.4;
-    private readonly cannonCooldownSeconds = 9.0;
-    private readonly cannonRange = 80;
+    private readonly cannonCooldownSeconds = BOSS_STATS.cannon.cooldownSeconds;
+    private readonly cannonRange = BOSS_STATS.cannon.range;
     private readonly cannonHitRadius = 9.0;
     private nextCannonAtSeconds = 0;
 

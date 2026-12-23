@@ -2,18 +2,21 @@ import { Entity, Vec3 } from "playcanvas";
 import { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { spawnBeamStrike, spawnDustRing } from "../../../util/vfx";
+import { TROOP_WEAPON_STATS } from "./troopWeaponStats";
+
+const HUSSAR_STATS = TROOP_WEAPON_STATS.polishHussar;
 
 export class PolishHussar extends npc {
 	private chargeSpeed = PLAYER_MOVE_SPEED * 2.5;
-	private chargeDurationSeconds = 0.6;
-	private chargeCooldownSeconds = 3.0;
-	private chargeRange = 15;
-	private chargeDamage = 12;
-	private chargeHitRadius = 2.5;
+	private chargeDurationSeconds = HUSSAR_STATS.chargeDurationSeconds;
+	private chargeCooldownSeconds = HUSSAR_STATS.chargeCooldownSeconds;
+	private chargeRange = HUSSAR_STATS.chargeRange;
+	private chargeDamage = HUSSAR_STATS.chargeDamage;
+	private chargeHitRadius = HUSSAR_STATS.chargeHitRadius;
 	
-	private meleeDamage = 8;
-	private meleeRange = 3.5;
-	private meleeCooldownSeconds = 1.5;
+	private meleeDamage = HUSSAR_STATS.meleeDamage;
+	private meleeRange = HUSSAR_STATS.meleeRange;
+	private meleeCooldownSeconds = HUSSAR_STATS.meleeCooldownSeconds;
 
 	private isCharging = false;
 	private chargeDirection: Vec3 | null = null;

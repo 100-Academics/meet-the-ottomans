@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.stalin.abilities;
 
 type StalinAttackType = "redArmySurge" | "ironCurtain" | "causeWinter";
 
@@ -24,17 +27,17 @@ interface CauseWinterState {
 
 export class Stalin extends Boss {
     // Red army surge (waves of soldiers)
-    private readonly surgeDamage = 10;
+    private readonly surgeDamage = BOSS_STATS.surge.damage;
     private readonly surgeWaves = 3;
     private readonly surgeSoldiersPerWave = 3;
-    private readonly surgeCooldownSeconds = 9.0;
-    private readonly surgeRange = 25;
+    private readonly surgeCooldownSeconds = BOSS_STATS.surge.cooldownSeconds;
+    private readonly surgeRange = BOSS_STATS.surge.range;
     private nextSurgeAtSeconds = 0;
 
     // Iron curtain wall defense
-    private readonly curtainDamage = 8;
-    private readonly curtainCooldownSeconds = 7.0;
-    private readonly curtainRange = 18;
+    private readonly curtainDamage = BOSS_STATS.curtain.damage;
+    private readonly curtainCooldownSeconds = BOSS_STATS.curtain.cooldownSeconds;
+    private readonly curtainRange = BOSS_STATS.curtain.range;
     private readonly curtainDurationSeconds = 3.0;
     private nextCurtainAtSeconds = 0;
 

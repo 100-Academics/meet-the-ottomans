@@ -37,12 +37,12 @@ describe('ranged troops (RangedTroop configs)', () => {
     });
   });
 
-  it('KoreanSoldier keeps melee tuning and unbounded detection', () => {
+  it('KoreanSoldier keeps balanced melee tuning and unbounded detection', () => {
     const soldier = new KoreanSoldier(3, new Entity('test'));
     expect(ProfileProbe.profileOf(soldier)).toEqual({
-      attackDamage: 15,
+      attackDamage: 12,
       attackRange: 2.3,
-      attackCooldown: 1.6,
+      attackCooldown: 1.8,
       detectionRange: Number.MAX_VALUE,
     });
   });
@@ -59,23 +59,23 @@ describe('ranged troops (RangedTroop configs)', () => {
 });
 
 describe('sword troops (SwordTroop configs)', () => {
-  it('Templar keeps its sword stats and profile cooldown', () => {
+  it('Templar keeps its balanced heavy sword stats and profile cooldown', () => {
     const templar = new Templar(1, new Entity('test'));
-    expect(templar.getAttackDamage()).toBe(18);
+    expect(templar.getAttackDamage()).toBe(14);
     expect(ProfileProbe.profileOf(templar)).toEqual({
-      attackDamage: 18,
+      attackDamage: 14,
       attackRange: 4,
-      attackCooldown: 0.9,
+      attackCooldown: 1.2,
       detectionRange: Number.MAX_VALUE,
     });
   });
 
-  it('Mamluk keeps its weaker sword and faster profile cooldown', () => {
+  it('Mamluk keeps its balanced lighter sword and faster profile cooldown', () => {
     const mamluk = new Mamluk(2, new Entity('test'));
     expect(ProfileProbe.profileOf(mamluk)).toEqual({
-      attackDamage: 6,
+      attackDamage: 9,
       attackRange: 4,
-      attackCooldown: 1.2,
+      attackCooldown: 1.1,
       detectionRange: Number.MAX_VALUE,
     });
   });

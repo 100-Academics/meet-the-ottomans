@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.moses.abilities;
 
 type MosesAttackType = "plague" | "partingWave" | "staffStrike" | "mannaHail";
 
@@ -32,33 +35,33 @@ interface MannaHailState {
 }
 
 export class Moses extends Boss {
-    private readonly plagueDamage = 12;
-    private readonly plagueCooldownSeconds = 8.0;
-    private readonly plagueRange = 18;
+    private readonly plagueDamage = BOSS_STATS.plague.damage;
+    private readonly plagueCooldownSeconds = BOSS_STATS.plague.cooldownSeconds;
+    private readonly plagueRange = BOSS_STATS.plague.range;
     private readonly plagueDurationSeconds = 2.2;
     private nextPlagueAtSeconds = 0;
 
-    private readonly partingWaveDamage = 22;
-    private readonly partingWaveCooldownSeconds = 7.0;
-    private readonly partingWaveRange = 30;
+    private readonly partingWaveDamage = BOSS_STATS.partingWave.damage;
+    private readonly partingWaveCooldownSeconds = BOSS_STATS.partingWave.cooldownSeconds;
+    private readonly partingWaveRange = BOSS_STATS.partingWave.range;
     private readonly partingWaveHitRadius = 5.0;
     private nextPartingWaveAtSeconds = 0;
 
-    private readonly staffStrikeDamage = 16;
+    private readonly staffStrikeDamage = BOSS_STATS.staffStrike.damage;
     private readonly staffStrikeSpeed = PLAYER_MOVE_SPEED * 2.4;
     private readonly staffStrikeDurationSeconds = 0.5;
     private readonly staffStrikeRecoverSeconds = 0.35;
-    private readonly staffStrikeCooldownSeconds = 4.5;
+    private readonly staffStrikeCooldownSeconds = BOSS_STATS.staffStrike.cooldownSeconds;
     private readonly staffStrikeRangeMin = 5;
-    private readonly staffStrikeRangeMax = 28;
+    private readonly staffStrikeRangeMax = BOSS_STATS.staffStrike.range;
     private readonly staffStrikeHitRadius = 3.0;
     private nextStaffStrikeAtSeconds = 0;
 
-    private readonly mannaDamage = 8;
+    private readonly mannaDamage = BOSS_STATS.manna.damage;
     private readonly mannaCount = 5;
     private readonly mannaIntervalSeconds = 0.3;
-    private readonly mannaCooldownSeconds = 6.0;
-    private readonly mannaRange = 25;
+    private readonly mannaCooldownSeconds = BOSS_STATS.manna.cooldownSeconds;
+    private readonly mannaRange = BOSS_STATS.manna.range;
     private readonly mannaHitRadius = 3.5;
     private nextMannaAtSeconds = 0;
 

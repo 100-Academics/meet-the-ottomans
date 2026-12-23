@@ -147,14 +147,18 @@ data (ground model, spawn point, NPC/boss spawn options) plus those calls.
   `AudioContext` on first use and no-ops headless. See `docs/sound-effects.md`
   for what is still missing.
 
-## 9. Balancing (Killing Power Index)
+## 9. Balancing (Killing Power Index & Weapon Balance)
 
-`src/util/killingPowerIndex.ts` defines `KPI = (enemyCount * averageEnemyHealth /
-maxWeaponDps) * (mapAreaM2 / 4_000_000)^0.25`, with per-period targets
-(`TIME_PERIOD_TARGET_KPI`, `11.0 → 20.0`, `28.6` secret finale) and
-`BATTLE_KPI_SPECS` for every battle. `computeAllBattleKpis()` is the audit entry
-point; keep preset health tuning in `sceneNpcPresets.ts` / `sceneNpcSystem.ts`
-within ±0.2% of era targets when changing enemy counts or health.
+- `src/util/killingPowerIndex.ts` defines `KPI = (enemyCount * averageEnemyHealth /
+  maxWeaponDps) * (mapAreaM2 / 4_000_000)^0.25`, with per-period targets
+  (`TIME_PERIOD_TARGET_KPI`, `19.8 → 33.2`, `47.4` secret finale) and
+  `BATTLE_KPI_SPECS` for every battle. `computeAllBattleKpis()` is the audit entry
+  point; keep preset health tuning in `sceneNpcPresets.ts` / `sceneNpcSystem.ts`
+  within ±0.2% of era targets when changing enemy counts or health.
+- `src/util/weaponBalance.ts` (+ `npm run balance`) audits player weapons
+  (`weaponLoadout.ts`), enemy troops (`troops/troopWeaponStats.ts`), and bosses
+  (`bosses/bossWeaponStats.ts`) against role bands, TTK floors, and Pareto
+  non-dominance. See `docs/weapon-balancing.md`.
 
 ## 10. Dev console (util/devConsole.ts)
 

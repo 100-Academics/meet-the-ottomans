@@ -2,6 +2,7 @@ import { Entity } from "playcanvas";
 import { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { spawnProjectile } from "../../../util/projectile";
+import { RANGED_TROOP_DEFAULTS } from "./troopWeaponStats";
 
 export type DamageCallback = (damage: number) => void;
 
@@ -54,14 +55,14 @@ export abstract class RangedTroop extends npc {
     constructor(id: number, modelEntity: Entity | undefined, config: RangedTroopConfig) {
         super(id, "foe", 100, modelEntity ?? new Entity(config.entityName));
         this.config = config;
-        this.meleeRange = config.meleeRange ?? 2.3;
-        this.meleeDamage = config.meleeDamage ?? 18;
-        this.meleeCooldownSeconds = config.meleeCooldownSeconds ?? 5;
-        this.meleeWindupSeconds = config.meleeWindupSeconds ?? 0.5;
-        this.rangedRange = config.rangedRange ?? 28;
-        this.rangedDamage = config.rangedDamage ?? 10;
-        this.rangedCooldownSeconds = config.rangedCooldownSeconds ?? 1.4;
-        this.rangedProjectileSpeed = config.rangedProjectileSpeed ?? 65;
+        this.meleeRange = config.meleeRange ?? RANGED_TROOP_DEFAULTS.meleeRange;
+        this.meleeDamage = config.meleeDamage ?? RANGED_TROOP_DEFAULTS.meleeDamage;
+        this.meleeCooldownSeconds = config.meleeCooldownSeconds ?? RANGED_TROOP_DEFAULTS.meleeCooldownSeconds;
+        this.meleeWindupSeconds = config.meleeWindupSeconds ?? RANGED_TROOP_DEFAULTS.meleeWindupSeconds;
+        this.rangedRange = config.rangedRange ?? RANGED_TROOP_DEFAULTS.rangedRange;
+        this.rangedDamage = config.rangedDamage ?? RANGED_TROOP_DEFAULTS.rangedDamage;
+        this.rangedCooldownSeconds = config.rangedCooldownSeconds ?? RANGED_TROOP_DEFAULTS.rangedCooldownSeconds;
+        this.rangedProjectileSpeed = config.rangedProjectileSpeed ?? RANGED_TROOP_DEFAULTS.rangedProjectileSpeed;
         this.aiConfig.chaseMoveSpeed = PLAYER_MOVE_SPEED * 0.85;
         this.aiConfig.idleMoveSpeed = PLAYER_MOVE_SPEED * 0.7;
         this.aiConfig.detectionRange = config.detectionRange;

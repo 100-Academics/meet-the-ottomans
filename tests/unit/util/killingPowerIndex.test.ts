@@ -14,15 +14,14 @@ import {
 import { npc } from '@/world/npc/npc';
 
 describe('Weapon max DPS calculations', () => {
-  it('calculates Bow max DPS from close-range rapid spam instead of full charge alone', () => {
+  it('calculates Bow max DPS so full draw rewards charging over tap-spam', () => {
     const bow = createWeaponForSlot(3) as Bow;
     const fullChargeDps = bow.getFullChargeDps();
     const maxDps = bow.getMaxDps();
 
-    // 50 base * 1.7 full charge / 0.7s = ~121.4 DPS, while rapid ~42 dmg / 0.2s = 210 DPS.
-    expect(fullChargeDps).toBeCloseTo(85 / 0.7, 2);
-    expect(maxDps).toBeGreaterThan(fullChargeDps);
-    expect(maxDps).toBeCloseTo(210, 1);
+    // 55 base * 1.9 full charge = 105 dmg over (0.30s nock + 0.65s charge = 0.95s) ≈ 110.5 DPS.
+    expect(fullChargeDps).toBeCloseTo(105 / 0.95, 2);
+    expect(maxDps).toBeCloseTo(fullChargeDps, 1);
   });
 
   it('accounts for barrel heat and overheat lockout on the modern Gun', () => {
@@ -32,16 +31,16 @@ describe('Weapon max DPS calculations', () => {
 
     expect(burstDps).toBeCloseTo(200, 1);
     expect(sustainedMaxDps).toBeLessThan(burstDps);
-    expect(sustainedMaxDps).toBeGreaterThan(90);
-    expect(sustainedMaxDps).toBeLessThan(120);
+    expect(sustainedMaxDps).toBeGreaterThan(120);
+    expect(sustainedMaxDps).toBeLessThan(150);
   });
 
   it('computes exact single-target DPS for Sword and Musket', () => {
     const sword = createWeaponForSlot(1) as Sword;
     const musket = createWeaponForSlot(4) as Gun;
 
-    expect(sword.getMaxDps()).toBeCloseTo(62.5, 2);
-    expect(musket.getMaxDps()).toBeCloseTo(65 / 1.2, 2);
+    expect(sword.getMaxDps()).toBeCloseTo(30 / 0.4, 2);
+    expect(musket.getMaxDps()).toBeCloseTo(140 / 1.2, 2);
   });
 });
 

@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.lenin.abilities;
 
 type LeninAttackType = "hammerAndSickle" | "summonWinter" | "summonRedSoldiers";
 
@@ -24,10 +27,10 @@ interface SummonRedSoldiersState {
 
 export class Lenin extends Boss {
     // Hammer & sickle throw
-    private readonly hammerDamage = 15;
-    private readonly sickleDamage = 12;
-    private readonly hammerSickleCooldownSeconds = 4.0;
-    private readonly hammerSickleRange = 20;
+    private readonly hammerDamage = BOSS_STATS.hammer.damage;
+    private readonly sickleDamage = BOSS_STATS.sickle.damage;
+    private readonly hammerSickleCooldownSeconds = BOSS_STATS.hammer.cooldownSeconds;
+    private readonly hammerSickleRange = BOSS_STATS.hammer.range;
     private readonly hammerHitRadius = 3.0;
     private readonly sickleHitRadius = 2.5;
     private nextHammerSickleAtSeconds = 0;
@@ -42,9 +45,9 @@ export class Lenin extends Boss {
     private winterEndTimeSeconds = 0;
 
     // Summon red soldiers
-    private readonly redSoldierDamage = 8;
-    private readonly redSoldierCooldownSeconds = 8.0;
-    private readonly redSoldierRange = 25;
+    private readonly redSoldierDamage = BOSS_STATS.redSoldier.damage;
+    private readonly redSoldierCooldownSeconds = BOSS_STATS.redSoldier.cooldownSeconds;
+    private readonly redSoldierRange = BOSS_STATS.redSoldier.range;
     private readonly redSoldierCount = 3;
     private nextRedSoldiersAtSeconds = 0;
 

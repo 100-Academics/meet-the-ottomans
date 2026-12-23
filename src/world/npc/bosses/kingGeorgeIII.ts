@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.kingGeorgeIII.abilities;
 
 type KingGeorgeAttackType = "imperialVolley" | "colonialStrike" | "royalDash";
 
@@ -26,26 +29,26 @@ interface RoyalDashState {
 
 export class KingGeorgeIII extends Boss {
     // Imperial Volley - cannon barrage
-    private readonly volleyDamage = 25;
-    private readonly volleyCooldownSeconds = 5.0;
-    private readonly volleyRange = 55;
+    private readonly volleyDamage = BOSS_STATS.volley.damage;
+    private readonly volleyCooldownSeconds = BOSS_STATS.volley.cooldownSeconds;
+    private readonly volleyRange = BOSS_STATS.volley.range;
     private readonly volleyCount = 8;
     private nextVolleyAtSeconds = 0;
 
     // Colonial Strike - redcoat summon
-    private readonly strikeDamage = 30;
-    private readonly strikeCooldownSeconds = 7.0;
-    private readonly strikeRange = 50;
+    private readonly strikeDamage = BOSS_STATS.strike.damage;
+    private readonly strikeCooldownSeconds = BOSS_STATS.strike.cooldownSeconds;
+    private readonly strikeRange = BOSS_STATS.strike.range;
     private readonly strikeHitRadius = 4.0;
     private nextStrikeAtSeconds = 0;
 
     // Royal Dash
     private readonly dashSpeed = PLAYER_MOVE_SPEED * 4.0;
     private readonly dashDurationSeconds = 0.5;
-    private readonly dashDamage = 35;
-    private readonly dashCooldownSeconds = 3.5;
+    private readonly dashDamage = BOSS_STATS.dash.damage;
+    private readonly dashCooldownSeconds = BOSS_STATS.dash.cooldownSeconds;
     private readonly dashRangeMin = 10;
-    private readonly dashRangeMax = 30;
+    private readonly dashRangeMax = BOSS_STATS.dash.range;
     private readonly dashHitRadius = 5.0;
     private nextDashAtSeconds = 0;
 

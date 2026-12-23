@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.cainAndAbel.abilities;
 
 type CainAttackType = "cleave" | "jumpShockwave" | "shadowDash";
 type AbelAttackType = "shield" | "lightningStrike" | "aerialPosition";
@@ -38,19 +41,19 @@ interface AerialPositionState {
 
 export class CainAndAbel extends Boss {
     // Cain: cleave weapon
-    private readonly cleaveDamage = 20;
-    private readonly cleaveRange = 4.5;
-    private readonly cleaveCooldownSeconds = 3.5;
+    private readonly cleaveDamage = BOSS_STATS.cleave.damage;
+    private readonly cleaveRange = BOSS_STATS.cleave.range;
+    private readonly cleaveCooldownSeconds = BOSS_STATS.cleave.cooldownSeconds;
     private nextCleaveAtSeconds = 0;
 
     // Cain: jump + shockwave + shadow dash blind
-    private readonly jumpDamage = 16;
+    private readonly jumpDamage = BOSS_STATS.jump.damage;
     private readonly jumpShockwaveRadius = 8;
     private readonly shadowDashSpeed = PLAYER_MOVE_SPEED * 3.0;
     private readonly shadowDashDurationSeconds = 0.4;
-    private readonly shadowDashDamage = 10;
+    private readonly shadowDashDamage = BOSS_STATS.shadowDash.damage;
     private readonly shadowDashHitRadius = 3.0;
-    private readonly jumpCooldownSeconds = 8.0;
+    private readonly jumpCooldownSeconds = BOSS_STATS.jump.cooldownSeconds;
     private nextJumpAtSeconds = 0;
 
     // Abel: shield
@@ -59,16 +62,16 @@ export class CainAndAbel extends Boss {
     private nextShieldAtSeconds = 0;
 
     // Abel: lightning strike
-    private readonly lightningDamage = 18;
-    private readonly lightningRange = 25;
+    private readonly lightningDamage = BOSS_STATS.lightning.damage;
+    private readonly lightningRange = BOSS_STATS.lightning.range;
     private readonly lightningHitRadius = 3.5;
-    private readonly lightningCooldownSeconds = 5.0;
+    private readonly lightningCooldownSeconds = BOSS_STATS.lightning.cooldownSeconds;
     private nextLightningAtSeconds = 0;
 
     // Abel: aerial position (reposition + quick attack)
-    private readonly aerialDamage = 8;
-    private readonly aerialCooldownSeconds = 4.0;
-    private readonly aerialRange = 20;
+    private readonly aerialDamage = BOSS_STATS.aerial.damage;
+    private readonly aerialCooldownSeconds = BOSS_STATS.aerial.cooldownSeconds;
+    private readonly aerialRange = BOSS_STATS.aerial.range;
     private nextAerialAtSeconds = 0;
 
     // Runtime state

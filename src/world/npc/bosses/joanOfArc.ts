@@ -2,6 +2,9 @@ import { Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.joanOfArc.abilities;
 
 // Combat behavior and VFX for the Joan of Arc boss.
 type JoanAttackType = "fireDash" | "fireStrike" | "fireRain";
@@ -50,11 +53,11 @@ export class JoanOfArc extends Boss {
     private readonly fireDashSpeed = PLAYER_MOVE_SPEED * 2.5;
     private readonly fireDashDurationSeconds = 0.55;
     private readonly fireDashRecoverSeconds = 0.35;
-    private readonly fireDashCooldownSeconds = 4.5;
+    private readonly fireDashCooldownSeconds = BOSS_STATS.fireDash.cooldownSeconds;
     private readonly fireDashRangeMin = 6;
-    private readonly fireDashRangeMax = 28;
+    private readonly fireDashRangeMax = BOSS_STATS.fireDash.range;
     private readonly fireDashHitRadius = 3.2;
-    private readonly fireDashDamage = 16;
+    private readonly fireDashDamage = BOSS_STATS.fireDash.damage;
     private readonly fireDashTrailLength = 4.8;
     private readonly fireDashTrailWidth = 0.7;
     private readonly fireDashTrailHeight = 0.32;
@@ -66,13 +69,13 @@ export class JoanOfArc extends Boss {
     private readonly firePatchScale = 1.8;
 
     // ── Fire Strike parameters ──
-    private readonly fireStrikeRange = 120;
+    private readonly fireStrikeRange = BOSS_STATS.fireStrike.range;
     private readonly fireStrikeOvershoot = 40;
-    private readonly fireStrikeDamage = 22;
+    private readonly fireStrikeDamage = BOSS_STATS.fireStrike.damage;
     private readonly fireStrikeHitRadius = 4.2;
     private readonly fireStrikeWindupSeconds = 0.8;
     private readonly fireStrikeRecoverSeconds = 0.5;
-    private readonly fireStrikeCooldownSeconds = 6.0;
+    private readonly fireStrikeCooldownSeconds = BOSS_STATS.fireStrike.cooldownSeconds;
     private readonly fireStrikeBeamRadius = 0.75;
     private readonly fireStrikeBeamDurationMs = 280;
     private readonly fireStrikeChargeOffset = 2.1;
@@ -81,9 +84,9 @@ export class JoanOfArc extends Boss {
     private readonly fireStrikeChargeScaleBoost = 0.6;
 
     // ── Fire Rain parameters ──
-    private readonly fireRainRange = 160;
-    private readonly fireRainDamage = 18;
-    private readonly fireRainCooldownSeconds = 8.0;
+    private readonly fireRainRange = BOSS_STATS.fireRain.range;
+    private readonly fireRainDamage = BOSS_STATS.fireRain.damage;
+    private readonly fireRainCooldownSeconds = BOSS_STATS.fireRain.cooldownSeconds;
     private readonly fireRainWindupSeconds = 0.7;
     private readonly fireRainStrikeSpacingSeconds = 0.6;
     private readonly fireRainStrikeCount = 4;

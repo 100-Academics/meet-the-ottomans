@@ -3,13 +3,16 @@ import { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { spawnProjectile } from "../../../util/projectile";
 import { spawnSwordSlashArc } from "../../../util/vfx";
+import { TROOP_WEAPON_STATS } from "./troopWeaponStats";
+
+const MONGOL_STATS = TROOP_WEAPON_STATS.mongol;
 
 export class Mongol extends npc {
     protected circleRadius: number = 5;
     // Ranged attack settings (Mongols shoot while circling)
-    protected rangedAttackRange: number = 30;
-    protected rangedAttackDamage: number = 5;
-    protected rangedAttackCooldown: number = 1.0; // seconds
+    protected rangedAttackRange: number = MONGOL_STATS.rangedAttackRange;
+    protected rangedAttackDamage: number = MONGOL_STATS.rangedAttackDamage;
+    protected rangedAttackCooldown: number = MONGOL_STATS.rangedAttackCooldown; // seconds
     private guaranteedRangedHits: boolean = false;
     private static lastGroupShotTime: number = -Infinity;
     private static lastShotSelectionTick: number = -Infinity;
@@ -190,9 +193,9 @@ export class Mongol extends npc {
                     // Fire a projectile toward the player. Optionally apply damage immediately for guaranteed hits.
                     if (this.guaranteedRangedHits && onPlayerAttack) {
                         onPlayerAttack(this, this.rangedAttackDamage);
-                        this.fireProjectileAt(playerEntity, this.rangedAttackDamage, 25);
+                        this.fireProjectileAt(playerEntity, this.rangedAttackDamage, MONGOL_STATS.projectileSpeed);
                     } else {
-                        this.fireProjectileAt(playerEntity, this.rangedAttackDamage, 25, onPlayerAttack);
+                        this.fireProjectileAt(playerEntity, this.rangedAttackDamage, MONGOL_STATS.projectileSpeed, onPlayerAttack);
                     }
                 }
             }

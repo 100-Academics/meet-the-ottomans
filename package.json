@@ -15,7 +15,8 @@
     "shots": "node scripts/screenshot-models.mjs",
     "shots:sheets": "python3 scripts/build-contact-sheets.py",
     "anims": "node scripts/capture-animations.mjs",
-    "anims:gifs": "node scripts/capture-animations.mjs --gifs-only"
+    "anims:gifs": "node scripts/capture-animations.mjs --gifs-only",
+    "balance": "node scripts/balance-report.mjs"
   },
   "dependencies": {
     "ammo.js": "^0.0.10",

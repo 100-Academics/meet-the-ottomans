@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.uncleSam.abilities;
 
 type UncleSamAttackType = "dash" | "fireball" | "groundSlam";
 
@@ -30,25 +33,25 @@ interface GroundSlamState {
 export class UncleSam extends Boss {
 	private readonly dashSpeed = PLAYER_MOVE_SPEED * 2.5;
 	private readonly dashDurationSeconds = 0.5;
-	private readonly dashCooldownSeconds = 1.0;
-	private readonly dashRange = 35;
-	private readonly dashDamage = 20;
+	private readonly dashCooldownSeconds = BOSS_STATS.dash.cooldownSeconds;
+	private readonly dashRange = BOSS_STATS.dash.range;
+	private readonly dashDamage = BOSS_STATS.dash.damage;
 	private readonly dashHitRadius = 10.0;
 	private readonly dashVerticalTolerance = 6;
 
 	private readonly fireballSpeed = 35;
-	private readonly fireballCooldownSeconds = 3.0;
-	private readonly fireballRange = 100;
-	private readonly fireballDamage = 15;
+	private readonly fireballCooldownSeconds = BOSS_STATS.fireball.cooldownSeconds;
+	private readonly fireballRange = BOSS_STATS.fireball.range;
+	private readonly fireballDamage = BOSS_STATS.fireball.damage;
 	private readonly fireballRadius = 20.0;
 	private readonly fireballVerticalTolerance = 8;
 
-	private readonly groundSlamCooldownSeconds = 2.0;
+	private readonly groundSlamCooldownSeconds = BOSS_STATS.groundSlam.cooldownSeconds;
 	private readonly groundSlamGlowDurationSeconds = 10.0;
 	private readonly groundSlamDamageDelaySeconds = 1.6;
 	private readonly groundSlamDamageWindowSeconds = 1.2;
 	private readonly groundSlamRadius = 25.0;
-	private readonly groundSlamDamage = 30;
+	private readonly groundSlamDamage = BOSS_STATS.groundSlam.damage;
 
 	private attackLockUntilSeconds = 0;
 	private lastAttackType: UncleSamAttackType | null = null;

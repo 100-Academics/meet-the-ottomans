@@ -1,6 +1,9 @@
 import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.towerBoss.abilities;
 
 type TowerAttackType = "shockwave" | "pillar" | "gaze" | "resonance" | "meteor" | "beam" | "rift";
 
@@ -80,67 +83,67 @@ interface RiftState {
 export class TowerBoss extends Boss {
 
     // ── Shockwave ──
-    private readonly shockwaveDamage = 24;
+    private readonly shockwaveDamage = BOSS_STATS.shockwave.damage;
     private readonly shockwaveMaxRadius = 170;
     private readonly shockwaveDurationMs = 1300;
     private readonly shockwaveRingCount = 4;
     private readonly shockwaveRingIntervalMs = 320;
     private readonly shockwaveHeight = 0.6;
-    private readonly shockwaveCooldownSeconds = 5.5;
+    private readonly shockwaveCooldownSeconds = BOSS_STATS.shockwave.cooldownSeconds;
     private nextShockwaveAtSeconds = 0;
 
     // ── Pillar Slam ──
-    private readonly pillarDamage = 30;
+    private readonly pillarDamage = BOSS_STATS.pillar.damage;
     private readonly pillarCount = 5;
     private readonly pillarIntervalSeconds = 0.38;
-    private readonly pillarRange = 130;
+    private readonly pillarRange = BOSS_STATS.pillar.range;
     private readonly pillarHitRadius = 8;
     private readonly pillarTelegraphMs = 520;
     private readonly pillarRiseMs = 520;
-    private readonly pillarCooldownSeconds = 7.5;
+    private readonly pillarCooldownSeconds = BOSS_STATS.pillar.cooldownSeconds;
     private nextPillarAtSeconds = 0;
 
     // ── Ancient Gaze ──
-    private readonly gazeDamage = 20;
-    private readonly gazeRange = 170;
+    private readonly gazeDamage = BOSS_STATS.gaze.damage;
+    private readonly gazeRange = BOSS_STATS.gaze.range;
     private readonly gazeSweepDuration = 2.2;
     private readonly gazeHitRadius = 10.0;
-    private readonly gazeCooldownSeconds = 9.0;
+    private readonly gazeCooldownSeconds = BOSS_STATS.gaze.cooldownSeconds;
     private nextGazeAtSeconds = 0;
 
     // ── Resonance ──
-    private readonly resonanceDamage = 16;
-    private readonly resonanceRange = 115;
+    private readonly resonanceDamage = BOSS_STATS.resonance.damage;
+    private readonly resonanceRange = BOSS_STATS.resonance.range;
     private readonly resonancePulseInterval = 2.35;
     private readonly resonancePulseRadius = 92;
     private readonly resonancePulseDurationMs = 900;
     private readonly resonanceDurationSeconds = 8.5;
-    private readonly resonanceCooldownSeconds = 13.0;
+    private readonly resonanceCooldownSeconds = BOSS_STATS.resonance.cooldownSeconds;
     private nextResonanceAtSeconds = 0;
 
     // ── Meteor Shower ──
-    private readonly meteorDamage = 28;
+    private readonly meteorDamage = BOSS_STATS.meteor.damage;
     private readonly meteorImpactRadius = 16;
     private readonly meteorCount = 5;
     private readonly meteorDropMs = 650;
-    private readonly meteorCooldownSeconds = 11.0;
-    private readonly meteorRange = 160;
+    private readonly meteorCooldownSeconds = BOSS_STATS.meteor.cooldownSeconds;
+    private readonly meteorRange = BOSS_STATS.meteor.range;
     private nextMeteorAtSeconds = 0;
 
     // ── Tower Beam Sweep ──
-    private readonly beamDamage = 32;
-    private readonly beamRange = 180;
+    private readonly beamDamage = BOSS_STATS.beam.damage;
+    private readonly beamRange = BOSS_STATS.beam.range;
     private readonly beamDurationSeconds = 2.8;
-    private readonly beamCooldownSeconds = 12.0;
+    private readonly beamCooldownSeconds = BOSS_STATS.beam.cooldownSeconds;
     private nextBeamAtSeconds = 0;
 
     // ── Rift Bursts ──
-    private readonly riftDamage = 18;
+    private readonly riftDamage = BOSS_STATS.rift.damage;
     private readonly riftPulseRadius = 110;
     private readonly riftPulses = 3;
     private readonly riftPulseInterval = 0.65;
     private readonly riftDurationSeconds = 3.0;
-    private readonly riftCooldownSeconds = 10.5;
+    private readonly riftCooldownSeconds = BOSS_STATS.rift.cooldownSeconds;
     private nextRiftAtSeconds = 0;
 
     // Runtime state

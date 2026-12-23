@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.vietnamDragonKing.abilities;
 
 type DragonAttackType = "waterBeam" | "dash" | "thunder";
 
@@ -25,9 +28,9 @@ interface ThunderState {
 
 export class VietnamDragonKing extends Boss {
     // Water beam with knockback
-    private readonly waterBeamDamage = 16;
-    private readonly waterBeamCooldownSeconds = 5.0;
-    private readonly waterBeamRange = 30;
+    private readonly waterBeamDamage = BOSS_STATS.waterBeam.damage;
+    private readonly waterBeamCooldownSeconds = BOSS_STATS.waterBeam.cooldownSeconds;
+    private readonly waterBeamRange = BOSS_STATS.waterBeam.range;
     private readonly waterBeamDurationSeconds = 1.2;
     private readonly waterBeamHitRadius = 3.5;
     private nextWaterBeamAtSeconds = 0;
@@ -35,19 +38,19 @@ export class VietnamDragonKing extends Boss {
     // Dash attack
     private readonly dashSpeed = PLAYER_MOVE_SPEED * 2.8;
     private readonly dashDurationSeconds = 0.45;
-    private readonly dashDamage = 12;
-    private readonly dashCooldownSeconds = 4.5;
+    private readonly dashDamage = BOSS_STATS.dash.damage;
+    private readonly dashCooldownSeconds = BOSS_STATS.dash.cooldownSeconds;
     private readonly dashRangeMin = 5;
-    private readonly dashRangeMax = 22;
+    private readonly dashRangeMax = BOSS_STATS.dash.range;
     private readonly dashHitRadius = 3.0;
     private nextDashAtSeconds = 0;
 
     // Thunder
-    private readonly thunderDamage = 14;
+    private readonly thunderDamage = BOSS_STATS.thunder.damage;
     private readonly thunderCount = 3;
     private readonly thunderIntervalSeconds = 0.35;
-    private readonly thunderCooldownSeconds = 7.0;
-    private readonly thunderRange = 28;
+    private readonly thunderCooldownSeconds = BOSS_STATS.thunder.cooldownSeconds;
+    private readonly thunderRange = BOSS_STATS.thunder.range;
     private readonly thunderHitRadius = 3.0;
     private nextThunderAtSeconds = 0;
 

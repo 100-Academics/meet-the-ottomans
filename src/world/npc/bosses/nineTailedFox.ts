@@ -2,6 +2,9 @@ import { Boss } from "./boss";
 import { Entity, Vec3, StandardMaterial, Color } from "playcanvas";
 import type { npc } from "../npc";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
+import { BOSS_WEAPON_STATS } from "./bossWeaponStats";
+
+const BOSS_STATS = BOSS_WEAPON_STATS.nineTailedFox.abilities;
 
 type NineTailedFoxAttackType = "foxFire" | "tailSwipe" | "spiritDash" | "illusionClone";
 
@@ -28,26 +31,26 @@ interface IllusionCloneState {
 }
 
 export class NineTailedFox extends Boss {
-    private readonly foxFireDamage = 14;
-    private readonly foxFireRange = 20;
-    private readonly foxFireCooldownSeconds = 4.0;
+    private readonly foxFireDamage = BOSS_STATS.foxFire.damage;
+    private readonly foxFireRange = BOSS_STATS.foxFire.range;
+    private readonly foxFireCooldownSeconds = BOSS_STATS.foxFire.cooldownSeconds;
     private readonly foxFireDurationSeconds = 2.5;
     private nextFoxFireAtSeconds = 0;
 
-    private readonly tailSwipeDamage = 18;
-    private readonly tailSwipeRange = 5.5;
-    private readonly tailSwipeCooldownSeconds = 3.0;
+    private readonly tailSwipeDamage = BOSS_STATS.tailSwipe.damage;
+    private readonly tailSwipeRange = BOSS_STATS.tailSwipe.range;
+    private readonly tailSwipeCooldownSeconds = BOSS_STATS.tailSwipe.cooldownSeconds;
     private nextTailSwipeAtSeconds = 0;
 
-    private readonly spiritDashDamage = 12;
+    private readonly spiritDashDamage = BOSS_STATS.spiritDash.damage;
     private readonly spiritDashSpeed = PLAYER_MOVE_SPEED * 3.2;
     private readonly spiritDashDurationSeconds = 0.45;
-    private readonly spiritDashCooldownSeconds = 5.0;
+    private readonly spiritDashCooldownSeconds = BOSS_STATS.spiritDash.cooldownSeconds;
     private readonly spiritDashHitRadius = 2.5;
     private nextSpiritDashAtSeconds = 0;
 
-    private readonly illusionDamage = 10;
-    private readonly illusionCooldownSeconds = 7.0;
+    private readonly illusionDamage = BOSS_STATS.illusion.damage;
+    private readonly illusionCooldownSeconds = BOSS_STATS.illusion.cooldownSeconds;
     private readonly illusionDurationSeconds = 4.0;
     private nextIllusionAtSeconds = 0;
 
