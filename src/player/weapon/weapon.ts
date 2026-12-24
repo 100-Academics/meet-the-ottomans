@@ -75,6 +75,11 @@ export class Weapon {
         return true;
     }
 
+    /** Reset the attack/reload cooldown so the next shot or swing can fire immediately (rewarded on headshots). */
+    public resetCooldown(): void {
+        this.lastAttackAtMs = -Infinity;
+    }
+
     public getName(): string {
         return this.name;
     }

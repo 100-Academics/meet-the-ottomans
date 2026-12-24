@@ -50,6 +50,7 @@ export class Bow extends Gun {
     private drawTimerId: number | undefined;
     private chargeStartMs: number | null = null;
     private lastReleaseMs = -Infinity;
+    private instantChargeReady = false;
     private readonly maxChargeMs: number;
     private readonly nockCooldownMs: number;
     private readonly minChargeMultiplier: number;
@@ -121,12 +122,23 @@ export class Bow extends Gun {
         return damage / Math.max(0.05, cycleSeconds);
     }
 
+    /** Reward a headshot with an instant full-charge next arrow (clears nock cooldown too). */
+    public grantInstantCharge(): void {
+        this.instantChargeReady = true;
+        this.lastReleaseMs = -Infinity;
+        this.resetCooldown();
+    }
+
+    public hasInstantCharge(): boolean {
+        return this.instantChargeReady;
+    }
+
     /** Begin holding the bowstring to charge power (0..1 over maxChargeMs). */
     public startDraw(nowMs: number = Date.now()): boolean {
         if (this.isDrawing || this.chargeStartMs !== null) {
             return false;
         }
-        if (this.nockCooldownMs > 0 && nowMs - this.lastReleaseMs < this.nockCooldownMs) {
+        if (!this.instantChargeReady && this.nockCooldownMs > 0 && nowMs - this.lastReleaseMs < this.nockCooldownMs) {
             return false;
         }
         this.chargeStartMs = nowMs;
@@ -144,6 +156,9 @@ export class Bow extends Gun {
     public getChargeRatio(nowMs: number = Date.now()): number {
         if (this.chargeStartMs === null) {
             return 0;
+        }
+        if (this.instantChargeReady) {
+            return 1;
         }
         const elapsed = Math.max(0, nowMs - this.chargeStartMs);
         return Math.max(0, Math.min(1, elapsed / this.maxChargeMs));
@@ -166,6 +181,7 @@ export class Bow extends Gun {
         }
         const chargeRatio = this.getChargeRatio(nowMs);
         this.chargeStartMs = null;
+        this.instantChargeReady = false;
         this.lastReleaseMs = nowMs;
 
         const sceneApp = app ?? (globalThis as { app?: AppBase }).app;
@@ -239,6 +255,7 @@ export class Bow extends Gun {
                 }
                 this.chargeStartMs = null;
                 this.lastReleaseMs = -Infinity;
+                this.instantChargeReady = false;
             });
         } catch {
             // registerSceneCleanup is best-effort; the draw timeout still fires.

@@ -295,6 +295,10 @@ export class Player{
         return this.equippedWeapon instanceof Bow && this.equippedWeapon.isCharging();
     }
 
+    public isBowInstantChargeReady(): boolean {
+        return this.equippedWeapon instanceof Bow && this.equippedWeapon.hasInstantCharge();
+    }
+
     public getBowChargeRatio(): number {
         return this.equippedWeapon instanceof Bow ? this.equippedWeapon.getChargeRatio() : 0;
     }
@@ -343,6 +347,11 @@ export class Player{
                         hitPoint: details.hitPoint,
                         specialTag: details.hitIndex > 0 ? 'PIERCE!' : undefined,
                     });
+                    if (details.isHeadshot && this.bowWeapon instanceof Bow) {
+                        this.bowWeapon.grantInstantCharge();
+                        flashScreenVfx('chargeFull', 220);
+                        spawnFloatingCombatText('INSTANT CHARGE!', 'special');
+                    }
                     if (details.isChargedFire && !killed && hit.isAlive()) {
                         this.igniteNpc(hit);
                     }
@@ -548,6 +557,11 @@ export class Player{
                             hitPoint: details.hitPoint,
                             specialTag: details.hitIndex > 0 ? 'PIERCE!' : undefined,
                         });
+                        if (details.isHeadshot && this.bowWeapon instanceof Bow) {
+                            this.bowWeapon.grantInstantCharge();
+                            flashScreenVfx('chargeFull', 220);
+                            spawnFloatingCombatText('INSTANT CHARGE!', 'special');
+                        }
                         if (details.isChargedFire && !killed && hit.isAlive()) {
                             this.igniteNpc(hit);
                         }
@@ -593,14 +607,25 @@ export class Player{
                 hitPoint,
             });
             if (isMusket) {
+                if (isHeadshot) {
+                    this.equippedWeapon.resetCooldown();
+                    flashScreenVfx('chargeFull', 220);
+                    spawnFloatingCombatText('INSTANT RELOAD!', 'special');
+                }
                 this.triggerMusketBlast(target, damage, hitPoint, foes);
             } else {
                 // Gun specials: vent barrel heat on headshots/kills + ricochet to a nearby foe.
+                // Headshots also reset fire cooldown for an instant follow-up shot.
                 if (killed) {
                     this.equippedWeapon.coolHeat(DEFAULT_WEAPON_STATS.gun.killHeatVent);
                     spawnFloatingCombatText('VENTED!', 'special');
                 } else if (isHeadshot) {
                     this.equippedWeapon.coolHeat(DEFAULT_WEAPON_STATS.gun.headshotHeatVent);
+                }
+                if (isHeadshot) {
+                    this.equippedWeapon.resetCooldown();
+                    flashScreenVfx('chargeFull', 220);
+                    spawnFloatingCombatText('INSTANT RELOAD!', 'special');
                 }
                 this.triggerGunRicochet(target, damage, foes);
             }
@@ -644,8 +669,10 @@ export class Player{
         const baseDamage = Math.round(this.getDamageAmount() * (isDashStrike ? DASH_STRIKE_MULTIPLIER : 1));
         const playerPos = this.cameraEntity.getPosition();
 
+        let landedHeadshot = false;
         for (const foe of cleaveTargets) {
             const isHeadshot = foe === target && isHeadshotPoint(foe, hitPoint, HEADSHOT_HEIGHT_RATIO);
+            if (isHeadshot) landedHeadshot = true;
             const damage = isHeadshot ? Math.round(baseDamage * HEADSHOT_MULTIPLIER) : baseDamage;
             const killed = foe.takeDamage(damage);
             if (!killed) {
@@ -659,6 +686,10 @@ export class Player{
                 isHeadshot,
                 hitPoint: isHeadshot ? hitPoint : undefined,
             });
+        }
+        if (landedHeadshot) {
+            this.equippedWeapon.resetCooldown();
+            flashScreenVfx('chargeFull', 220);
         }
     }
 

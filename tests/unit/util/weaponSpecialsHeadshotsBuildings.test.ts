@@ -276,6 +276,50 @@ describe('Weapon specials', () => {
     expect(target.isAlive()).toBe(false);
     expect(player.getHealth()).toBe(60 + DEFAULT_WEAPON_STATS.sword.killHealAmount);
   });
+
+  it('Headshots grant instant reload on Musket/Gun/Sword and instant full charge on Bow', () => {
+    const app = makeFakeApp();
+    const player = new Player(app, new Vec3(0, 2, 0));
+
+    // Musket: headshot immediately resets the 1.2s reload cooldown.
+    player.equipWeapon(4);
+    const foeA = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 600);
+    app.root.addChild(foeA.getEntity());
+    player.attack(foeA, [foeA], new Vec3(0, 1.8, -10));
+    expect(foeA.getHealth()).toBe(600 - DEFAULT_WEAPON_STATS.musket.damage * 2);
+    // Fire again with 0ms elapsed -> succeeds immediately because headshot reset cooldown!
+    player.attack(foeA, [foeA], new Vec3(0, 0.8, -10));
+    expect(foeA.getHealth()).toBe(600 - DEFAULT_WEAPON_STATS.musket.damage * 3);
+
+    // Body shot does NOT reset cooldown -> immediate third shot is blocked.
+    player.attack(foeA, [foeA], new Vec3(0, 0.8, -10));
+    expect(foeA.getHealth()).toBe(600 - DEFAULT_WEAPON_STATS.musket.damage * 3);
+
+    // Gun: headshot resets 0.25s cooldown for immediate follow-up shot.
+    player.equipWeapon(2);
+    const foeB = makeNpcWithBounds(2, new Vec3(0, 0, -10), 0, 2, 300);
+    app.root.addChild(foeB.getEntity());
+    player.attack(foeB, [foeB], new Vec3(0, 1.8, -10));
+    expect(foeB.getHealth()).toBe(200);
+    player.attack(foeB, [foeB], new Vec3(0, 0.8, -10));
+    expect(foeB.getHealth()).toBe(150);
+
+    // Bow: grantInstantCharge bypasses nock cooldown and gives instant 100% charge on next draw.
+    player.equipWeapon(3);
+    const bow = player.getEquippedWeapon() as Bow;
+    expect(bow.startDraw(1000)).toBe(true);
+    expect(bow.releaseDraw(app, () => ({ origin: new Vec3(0, 0.8, 0), direction: new Vec3(0, 0, -1) }), [], null, 1100)).toBe(true);
+    // Inside 300ms nock cooldown -> blocked normally.
+    expect(bow.startDraw(1150)).toBe(false);
+    // Headshot reward clears nock cooldown and charges next draw instantly to 1.0.
+    bow.grantInstantCharge();
+    expect(player.isBowInstantChargeReady()).toBe(true);
+    expect(bow.startDraw(1150)).toBe(true);
+    expect(bow.getChargeRatio(1150)).toBe(1);
+    expect(bow.releaseDraw(app, () => ({ origin: new Vec3(0, 0.8, 0), direction: new Vec3(0, 0, -1) }), [], null, 1150)).toBe(true);
+    // Flag is consumed after firing.
+    expect(player.isBowInstantChargeReady()).toBe(false);
+  });
 });
 
 describe('Procedural building materials', () => {
