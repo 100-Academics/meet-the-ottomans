@@ -19,6 +19,16 @@ afterEach(() => {
 });
 
 describe('Christ holy ray beam alignment', () => {
+  it('keeps the beam horizontal even if the player is above the caster', () => {
+    const boss = makeChrist();
+    const player = new Entity();
+    player.setPosition(12, 50, -18);
+    const origin = (boss as any).getSpellOrigin();
+    const aim = (boss as any).getAimedTargetPosition(player);
+    expect(aim.y).toBe(origin.y);
+    expect((boss as any).calculateHolyRayEnd(origin, player.getPosition()).y).toBe(origin.y);
+  });
+
   it('beam end is colinear with origin → aimed target and extends past it', () => {
     const boss = makeChrist();
     boss.getEntity().setPosition(0, 0, 0);

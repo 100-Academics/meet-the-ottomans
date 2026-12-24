@@ -156,14 +156,14 @@ export const PROCEDURAL_ANIM_CLIPS: Record<ProceduralAnimClipId, ProceduralAnimC
     evaluate({ progress, modelHeight }) {
       const phase = clamp01(progress) * Math.PI * 2;
       const stride = Math.sin(phase);
-      const hop = Math.abs(stride);
+      const hop = stride * stride;
       const impact = Math.cos(phase * 2); // +1 at contact, -1 at apex
       return {
         offsetY: hop * modelHeight * 0.038,
         offsetForward: 0,
         pitchDeg: 4.5 + impact * 1.8,
-        rollDeg: stride * 5.2,
-        yawOffsetDeg: stride * 2.8,
+        rollDeg: stride * 2.6,
+        yawOffsetDeg: -Math.sin(phase - 0.35) * 2.8,
         scaleX: 1 + impact * 0.02,
         scaleY: 1 - impact * 0.028,
         scaleZ: 1 + impact * 0.02,
@@ -180,17 +180,17 @@ export const PROCEDURAL_ANIM_CLIPS: Record<ProceduralAnimClipId, ProceduralAnimC
     evaluate({ progress, modelHeight }) {
       const phase = clamp01(progress) * Math.PI * 2;
       const stride = Math.sin(phase);
-      const hop = Math.abs(stride);
+      const hop = stride * stride;
       const impact = Math.cos(phase * 2);
       return {
-        offsetY: hop * modelHeight * 0.072,
-        offsetForward: hop * modelHeight * 0.018,
+        offsetY: hop * modelHeight * 0.049,
+        offsetForward: -Math.sin(phase * 2) * modelHeight * 0.012,
         pitchDeg: 11.5 + impact * 3.0,
-        rollDeg: stride * 7.5,
-        yawOffsetDeg: stride * 4.5,
-        scaleX: 1 + impact * 0.032,
-        scaleY: 1 - impact * 0.045,
-        scaleZ: 1 + impact * 0.032,
+        rollDeg: stride * 4,
+        yawOffsetDeg: -Math.sin(phase - 0.35) * 4.5,
+        scaleX: 1 + impact * 0.012,
+        scaleY: 1 - impact * 0.021,
+        scaleZ: 1 + impact * 0.012,
       };
     },
   },

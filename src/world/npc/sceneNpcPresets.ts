@@ -368,6 +368,7 @@ export const NPC_TYPE_MODEL_PATHS: Record<string, string> = {
   lenin: NPC_MODEL_PATHS.lenin,
   stalin: NPC_MODEL_PATHS.stalin,
   unionSoldier: NPC_MODEL_PATHS.unionSoldier,
+  idfSoldier: NPC_MODEL_PATHS.russianSoldier,
   russianSoldier: NPC_MODEL_PATHS.russianSoldier,
   towerBoss: NPC_MODEL_PATHS.towerBoss,
   airLadin: NPC_MODEL_PATHS.airLadin,
@@ -439,6 +440,7 @@ export const NPC_TYPE_SPAWN_OVERRIDES: Record<string, NpcSpawnOverrides> = {
   joanofarc: JOAN_OF_ARC_SPAWN_OVERRIDES,
   americanRevolutionist: AMERICAN_REVOLUTIONIST_SPAWN_OVERRIDES,
   unionSoldier: UNION_SOLDIER_SPAWN_OVERRIDES,
+  idfSoldier: RUSSIAN_SOLDIER_SPAWN_OVERRIDES,
   russianSoldier: RUSSIAN_SOLDIER_SPAWN_OVERRIDES,
   italian: ITALIAN_SPAWN_OVERRIDES,
   huntingrifledude: HUNTING_RIFLE_DUDE_SPAWN_OVERRIDES,
@@ -619,7 +621,7 @@ const VERDUN_ENEMY_TYPE = "modernFrenchSoldier";
 const YORKTOWN_ENEMY_TYPE = "americanRevolutionist";
 const SAIGON_ENEMY_TYPE = "vietnameseSoldier";
 const ANACONDA_ENEMY_TYPE = "huntingrifledude";
-const ARNON_ENEMY_TYPE = "mongol";
+const ARNON_ENEMY_TYPE = "idfSoldier";
 const AGINCOURT_ENEMY_TYPE = "french";
 const VIENNA_ENEMY_TYPE = "polishHussar";
 const PAVIA_ENEMY_TYPE = "italian";

@@ -1,4 +1,4 @@
-import { AppBase, Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
+import { AppBase, Quat, Color, Entity, StandardMaterial, Vec3 } from "playcanvas";
 import { PLAYER_MOVE_SPEED } from "../../../player/playerMovementConfig";
 import { Boss } from "./boss";
 import type { npc } from "../npc";
@@ -544,14 +544,7 @@ export class Christ extends Boss {
 
     private getAimedTargetPosition(targetEntity: Entity): Vec3 {
         const targetPos = targetEntity.getPosition().clone();
-        const controller = (targetEntity as any)?.script?.FirstPersonCamera
-            ?? (targetEntity as any)?.script?.firstPersonCamera;
-        const playerHeight = Number.isFinite(controller?.playerHeight) ? controller.playerHeight : 2;
-        const groundHeight = Number.isFinite(controller?.groundHeight)
-            ? controller.groundHeight
-            : targetPos.y - playerHeight;
-
-        targetPos.y = groundHeight + (playerHeight * 0.55);
+        targetPos.y = this.getSpellOrigin().y;
         return targetPos;
     }
 
@@ -583,9 +576,10 @@ export class Christ extends Boss {
 
     private calculateHolyRayEnd(origin: Vec3, targetPos: Vec3): Vec3 {
         const direction = targetPos.clone().sub(origin);
+        direction.y = 0;
         const length = direction.length();
         if (length <= 0.001) {
-            return targetPos.clone();
+            return origin.clone();
         }
 
         const totalLength = Math.max(this.holyRayRange, length) + this.holyRayOvershoot;
@@ -630,8 +624,7 @@ export class Christ extends Boss {
         beamRoot.addChild(beam);
         beamRoot.setPosition(origin.x, origin.y, origin.z);
 
-        const quaternion = this.directionToQuaternionFromUp(direction.clone().mulScalar(1 / fullDistance));
-        beamRoot.setLocalRotation(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+        beamRoot.setLocalRotation(new Quat().setFromDirections(Vec3.UP, direction.normalize()));
         return beamRoot;
     }
 
@@ -739,50 +732,4 @@ export class Christ extends Boss {
         return targetPos.distance(closest) <= hitRadius;
     }
 
-    private directionToQuaternionFromUp(dir: Vec3): { x: number; y: number; z: number; w: number } {
-        const up = dir.clone().normalize();
-        const forwardSeed = Math.abs(up.y) > 0.99 ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1);
-        const right = new Vec3().cross(forwardSeed, up).normalize();
-        const forward = new Vec3().cross(up, right).normalize();
-        return this.matrixToQuat(right, up, forward);
-    }
-
-    private matrixToQuat(right: Vec3, up: Vec3, forward: Vec3): { x: number; y: number; z: number; w: number } {
-        const m00 = right.x, m01 = up.x, m02 = forward.x;
-        const m10 = right.y, m11 = up.y, m12 = forward.y;
-        const m20 = right.z, m21 = up.z, m22 = forward.z;
-        const trace = m00 + m11 + m22;
-        let w: number;
-        let x: number;
-        let y: number;
-        let z: number;
-
-        if (trace > 0) {
-            const scale = 0.5 / Math.sqrt(trace + 1);
-            w = 0.25 / scale;
-            x = (m21 - m12) * scale;
-            y = (m02 - m20) * scale;
-            z = (m10 - m01) * scale;
-        } else if (m00 > m11 && m00 > m22) {
-            const scale = 2 * Math.sqrt(1 + m00 - m11 - m22);
-            w = (m21 - m12) / scale;
-            x = 0.25 * scale;
-            y = (m01 + m10) / scale;
-            z = (m02 + m20) / scale;
-        } else if (m11 > m22) {
-            const scale = 2 * Math.sqrt(1 + m11 - m00 - m22);
-            w = (m02 - m20) / scale;
-            x = (m01 + m10) / scale;
-            y = 0.25 * scale;
-            z = (m12 + m21) / scale;
-        } else {
-            const scale = 2 * Math.sqrt(1 + m22 - m00 - m11);
-            w = (m10 - m01) / scale;
-            x = (m02 + m20) / scale;
-            y = (m12 + m21) / scale;
-            z = 0.25 * scale;
-        }
-
-        return { x, y, z, w };
-    }
 }

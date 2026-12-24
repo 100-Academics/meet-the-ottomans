@@ -307,10 +307,10 @@ describe('Procedural building materials', () => {
     expect(resolveBuildingPaletteKey('/world/battlefields/Constantinople.glb')).toBe('constantinople');
     expect(resolveBuildingPaletteKey('/world/battlefields/Vienna.glb')).toBe('vienna');
     expect(resolveBuildingPaletteKey('/world/battlefields/Agincourt.glb')).toBe('medieval');
-    expect(resolveBuildingPaletteKey('/world/battlefields/Orleans.glb')).toBe('medieval');
+    expect(resolveBuildingPaletteKey('/world/battlefields/Orleans.glb')).toBe('orleans');
     expect(resolveBuildingPaletteKey('/world/battlefields/Gettysburg.glb')).toBe('colonial');
-    expect(resolveBuildingPaletteKey('/world/battlefields/Austerlitz.glb')).toBe('colonial');
-    expect(resolveBuildingPaletteKey('/world/battlefields/Stalingrad.glb')).toBe('concrete');
+    expect(resolveBuildingPaletteKey('/world/battlefields/Austerlitz.glb')).toBe('austerlitz');
+    expect(resolveBuildingPaletteKey('/world/battlefields/Stalingrad.glb')).toBe('stalingrad');
     expect(resolveBuildingPaletteKey('/world/battlefields/Kyiv.glb')).toBe('concrete');
     expect(resolveBuildingPaletteKey('/world/battlefields/Saigon.glb')).toBe('tropical');
 

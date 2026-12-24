@@ -1,3 +1,5 @@
+import { isDeathScreenVisible } from '../world/scenes/deathScreen';
+import { isGameplayPaused } from './pointerLock';
 import type { Entity } from 'playcanvas';
 import { Player } from '../player/player';
 import { Gun } from '../player/weapon/gun';
@@ -92,6 +94,19 @@ function ensureDebugToggleListener(): void {
 
 function getWeaponViewmodelSvg(weaponName: string): string {
   switch (weaponName) {
+    case 'Flintlock':
+      return `<svg viewBox="0 0 160 110" aria-hidden="true">
+        <path d="M24 41 H112 Q137 47 129 90 L108 95 Q108 59 84 58 H24Z" fill="#834627" stroke="#321e16" stroke-width="3"/>
+        <path d="M67 54 Q77 85 99 55 M92 42 L103 23 L90 20" fill="none" stroke="#cb9947" stroke-width="5"/>
+        <rect x="13" y="32" width="82" height="12" rx="3" fill="#9ea5aa" stroke="#333"/>
+        <path d="M24 32 V49 M108 93 L132 87" stroke="#e2b75d" stroke-width="7"/>
+      </svg>`;
+    case 'Long Rifle':
+      return `<svg viewBox="0 0 190 105" aria-hidden="true">
+        <path d="M6 35 H130 V43 H6Z M20 35 V29 H24 V35 M104 35 V25 H111 V35" fill="#535f66" stroke="#1b2126" stroke-width="2"/>
+        <path d="M32 43 H137 L177 59 V81 L125 55 H72Z" fill="#83482c" stroke="#311e14" stroke-width="3"/>
+        <path d="M49 35 V49 M94 35 V54 M171 58 V80 M105 55 Q113 72 125 55" fill="none" stroke="#d6ac60" stroke-width="4"/>
+      </svg>`;
     case 'Gun':
       return `<svg viewBox="0 0 160 110" aria-hidden="true">
         <rect x="38" y="34" width="96" height="18" rx="3" fill="#4b535e" stroke="#1e2228" stroke-width="3"/>
@@ -112,6 +127,16 @@ function getWeaponViewmodelSvg(weaponName: string): string {
         <line x1="34" y1="80" x2="112" y2="80" stroke="#d4b483" stroke-width="3.5"/>
         <polygon points="24,80 38,73 38,87" fill="#c7d0d9"/>
       </svg>`;
+    case 'Mizrak':
+    case 'Teber':
+      return `<svg viewBox="0 0 140 160" aria-hidden="true">
+        <g transform="rotate(16 70 90)" stroke="#302219" stroke-width="2">
+          <rect x="65" y="42" width="10" height="140" fill="#874824"/>
+          <path fill="#c3cfda" d="${weaponName === 'Mizrak'
+            ? 'M70 2 L83 40 L75 54 H65 L57 40 Z'
+            : 'M25 11 Q42 30 92 29 L103 40 L75 45 Q43 50 30 81 Q10 52 25 11 Z'}"/>
+          <path d="M65 58h10 M65 64h10 M65 70h10" stroke="#ecc078" stroke-width="4"/>
+        </g></svg>`;
     case 'Sword':
     default:
       return `<svg viewBox="0 0 140 160" aria-hidden="true">
@@ -123,6 +148,24 @@ function getWeaponViewmodelSvg(weaponName: string): string {
   }
 }
 
+let activePlayer: Player | undefined;
+function handleTrainingKey(event: KeyboardEvent) {
+  const player = activePlayer;
+  if (!player || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
+      isGameplayPaused() || isDeathScreenVisible() || !player.isAlive() ||
+      (event.target instanceof HTMLElement && event.target.matches('input, textarea, [contenteditable]'))) return;
+  switch (event.key) {
+    case '5': player.equipWeapon(5); break;
+    case '6': player.equipWeapon(6); break;
+    case '9': player.equipWeapon(9); break;
+    case '0': player.equipWeapon(0); break;
+    case '7': player.skills.train('assault'); break;
+    case '8': player.skills.train('guard'); break;
+    default: return;
+  }
+  updateBattleHUD(player);
+}
+
 export function createBattleHUD() {
   if (document.getElementById('battle-hud')) {
     ensureDebugToggleListener();
@@ -131,9 +174,13 @@ export function createBattleHUD() {
   }
 
   const hud = document.createElement('div');
+  window.addEventListener('keydown', handleTrainingKey);
   hud.id = 'battle-hud';
   hud.innerHTML = `
     <div id="battle-hud-content">
+      <div class="hud-special">[5] Mizrak | [6] Teber</div>
+      <div class="hud-special">[9] Flintlock | [0] Long Rifle</div>
+      <div id="hud-training" class="hud-special" style="white-space:pre-line"></div>
       <div class="hud-row">
         <span class="hud-label">Weapon:</span>
         <span class="hud-value" id="hud-weapon">Sword</span>
@@ -198,6 +245,8 @@ export function createBattleHUD() {
 }
 
 export function removeBattleHUD() {
+  window.removeEventListener('keydown', handleTrainingKey);
+  activePlayer = undefined;
   const hud = document.getElementById('battle-hud');
   if (hud) {
     hud.remove();
@@ -220,6 +269,17 @@ export function removeBattleHUD() {
 }
 
 export function updateBattleHUD(player: Player, remainingNpcs?: number) {
+  activePlayer = player;
+  const training = document.getElementById('hud-training');
+  if (training && player.skills) {
+    const { xp, points, assault, guard } = player.skills;
+    const summary = assault + guard === 4 ? 'Mastered' : `${points} pts`;
+    const lines = [`Lv ${player.skills.level} | ${xp % 100}/100 XP | ${summary}`];
+    if (points && assault < 2) lines.push(assault ? '[7] Assault II | 2.5x headshots' : '[7] Assault I | +20% melee');
+    if (points && guard < 2) lines.push(guard ? '[8] Guard II | +5 HP per kill' : '[8] Guard I | -15% damage taken');
+    const label = lines.join('\n');
+    if (training.textContent !== label) training.textContent = label;
+  }
   const weaponEl = document.getElementById('hud-weapon');
   const healthEl = document.getElementById('hud-health');
   const npcCountEl = document.getElementById('hud-npcs');

@@ -74,6 +74,12 @@ export const TROOP_WEAPON_STATS = {
     role: 'ranged-line',
     ...RANGED_TROOP_DEFAULTS,
   },
+  idfSoldier: {
+    kind: 'ranged',
+    displayName: 'IDF Rifleman',
+    role: 'ranged-line',
+    ...RANGED_TROOP_DEFAULTS,
+  },
   russianSoldier: {
     kind: 'ranged',
     displayName: 'Russian Soldier',

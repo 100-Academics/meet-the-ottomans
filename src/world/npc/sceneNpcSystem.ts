@@ -1,3 +1,4 @@
+import { IdfSoldier } from "./troops/idfSoldier";
 import { AppBase, Color, Entity, LAYERID_IMMEDIATE, OutlineRenderer, Vec3 } from "playcanvas";
 import { loadModel, type LoadModelOptions, type Model } from "../../util/loadModel";
 import { attachSplitModelAnimation } from "../../util/splitModelAnimation";
@@ -497,14 +498,14 @@ export async function spawnSceneNpcs(
         applyMaxHealthOverride(vietnameseSoldier, spawn.maxHealth);
         applyDetectionRangeOverride(vietnameseSoldier, detectionRangeOverride);
         npcs.push(vietnameseSoldier);
-    } else if (spawn.type === "russianSoldier") {
-        console.log(`Spawning Russian Soldier NPC with ID ${spawn.id} at (${spawn.x}, ${spawn.z})`);
-        const russianSoldier = new RussianSoldier(spawn.id, npcModel.modelEntity);
-        russianSoldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
-        russianSoldier.setHitboxRadius(hitboxRadius);
-        applyMaxHealthOverride(russianSoldier, spawn.maxHealth);
-        applyDetectionRangeOverride(russianSoldier, detectionRangeOverride);
-        npcs.push(russianSoldier);
+    } else if (spawn.type === "russianSoldier" || spawn.type === "idfSoldier") {
+        const Rifleman = spawn.type === "idfSoldier" ? IdfSoldier : RussianSoldier;
+        const soldier = new Rifleman(spawn.id, npcModel.modelEntity);
+        soldier.setFacingYawOffsetDegrees(facingYawOffsetDegrees);
+        soldier.setHitboxRadius(hitboxRadius);
+        applyMaxHealthOverride(soldier, spawn.maxHealth);
+        applyDetectionRangeOverride(soldier, detectionRangeOverride);
+        npcs.push(soldier);
 	} else if (spawn.type === "italian") {
         console.log(`Spawning Italian Soldier NPC with ID ${spawn.id} at (${spawn.x}, ${spawn.z})`);
         const italian = new ItalianSoldier(spawn.id, npcModel.modelEntity);

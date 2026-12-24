@@ -149,14 +149,40 @@ export const BUILDING_PALETTES: Record<string, BuildingPalette> = {
   },
 };
 
+// Keep each regional finish separately cached even when it shares a facade layout.
+const finishes: Record<string, [string, string, string, string, RoofStyle]> = {
+  orleans: ['medieval', '#eee0c4', '#b39879', '#565961', 'slate'],
+  stalingrad: ['colonial', '#975d49', '#aa977e', '#4d4946', 'concrete'],
+  austerlitz: ['vienna', '#e7d7b8', '#b29778', '#8d4633', 'terracotta'],
+  ainjalut: ['constantinople', '#d6be94', '#a18461', '#b39975', 'concrete'],
+  ridaniya: ['constantinople', '#e4c492', '#ab7951', '#c1a37e', 'concrete'],
+  shahikot: ['constantinople', '#b99976', '#886a4e', '#a18465', 'concrete'],
+  arnon: ['concrete', '#e6d8bd', '#bcae97', '#c6b8a2', 'concrete'],
+  suez: ['concrete', '#dabc91', '#b59a79', '#ad997e', 'concrete'],
+  gallipoli: ['constantinople', '#eee1cb', '#aca18a', '#b25939', 'terracotta'],
+  pavia: ['vienna', '#e3ba8a', '#cf9764', '#b65835', 'terracotta'],
+  chosin: ['medieval', '#e0dbcd', '#ab9c84', '#505461', 'slate'],
+  verdun: ['colonial', '#bd9b83', '#ded2bb', '#514f52', 'slate'],
+  legnica: ['medieval', '#cfbb98', '#af9271', '#805842', 'terracotta'],
+  yorktown: ['colonial', '#a45d46', '#e7dfcc', '#665a4f', 'slate'],
+};
+for (const [id, [base, wallBaseHex, wallAccentHex, roofBaseHex, roofStyle]] of Object.entries(finishes)) {
+  BUILDING_PALETTES[id] = {
+    ...BUILDING_PALETTES[base], id, wallBaseHex, wallAccentHex, roofBaseHex, roofStyle,
+    roofDarkHex: roofStyle === 'concrete' ? '#897c6b' : '#42342b',
+    wallTileMeters: base === 'concrete' ? 13 : 11,
+  };
+}
+
 /** Select a historical building palette from a battlefield model URL/path. */
 export function resolveBuildingPaletteKey(modelUrl: string): string {
   const lower = (modelUrl ?? '').toLowerCase();
+  for (const id of Object.keys(finishes)) if (lower.includes(id)) return id;
   if (lower.includes('constantinople')) return 'constantinople';
   if (lower.includes('vienna')) return 'vienna';
-  if (lower.includes('agincourt') || lower.includes('orleans')) return 'medieval';
-  if (lower.includes('gettysburg') || lower.includes('austerlitz')) return 'colonial';
-  if (lower.includes('stalingrad') || lower.includes('kyiv')) return 'concrete';
+  if (lower.includes('agincourt')) return 'medieval';
+  if (lower.includes('gettysburg')) return 'colonial';
+  if (lower.includes('kyiv')) return 'concrete';
   if (lower.includes('saigon')) return 'tropical';
   return 'medieval';
 }
@@ -210,8 +236,8 @@ function drawWallCanvas(palette: BuildingPalette): HTMLCanvasElement | null {
 
   if (palette.wallStyle === 'colonial') {
     // Aged brick courses.
-    const brickH = 16;
-    const brickW = 32;
+    const brickH = 8;
+    const brickW = 16;
     ctx.strokeStyle = 'rgba(220,205,190,0.38)';
     ctx.lineWidth = 1.5;
     for (let row = 0; row < size / brickH; row++) {
@@ -253,7 +279,7 @@ function drawWallCanvas(palette: BuildingPalette): HTMLCanvasElement | null {
 
   // Story layout: 4 floors × 4 bays per 512px tile (looks natural at ~12m repeat).
   const floors = 4;
-  const bays = 4;
+  const bays = ['shahikot', 'ainjalut', 'ridaniya'].includes(palette.id) ? 3 : 4;
   const floorH = size / floors;
   const bayW = size / bays;
 
@@ -277,8 +303,8 @@ function drawWallCanvas(palette: BuildingPalette): HTMLCanvasElement | null {
 
     for (let b = 0; b < bays; b++) {
       const cx = (b + 0.5) * bayW;
-      const winW = palette.wallStyle === 'concrete' ? 54 : 42;
-      const winH = palette.wallStyle === 'concrete' ? 58 : 60;
+      const winW = bays === 3 ? 29 : palette.wallStyle === 'concrete' ? 54 : 42;
+      const winH = bays === 3 ? 42 : palette.wallStyle === 'concrete' ? 58 : 60;
       const wx = cx - winW * 0.5;
       const wy = floorTop + floorH * 0.3;
 
@@ -290,6 +316,19 @@ function drawWallCanvas(palette: BuildingPalette): HTMLCanvasElement | null {
         ctx.fillRect(wx + winW + 2, wy, sw, winH);
       }
 
+      if (palette.wallStyle === 'medieval') {
+        ctx.strokeStyle = palette.shutterHex;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx - bayW / 2, floorTop + floorH);
+        ctx.lineTo(wx, floorTop + 8);
+        ctx.moveTo(cx + bayW / 2, floorTop + floorH);
+        ctx.lineTo(wx + winW, floorTop + 8);
+        ctx.stroke();
+      }
+      // Cast a narrow shadow below the projecting sill.
+      ctx.fillStyle = 'rgba(49,32,21,0.18)';
+      ctx.fillRect(wx - 4, wy + winH + 9, winW + 14, 5);
       // Recessed window frame + lintel + stone sill.
       ctx.fillStyle = 'rgba(25,20,16,0.45)';
       ctx.fillRect(wx - 4, wy - 6, winW + 8, winH + 10);
@@ -297,8 +336,26 @@ function drawWallCanvas(palette: BuildingPalette): HTMLCanvasElement | null {
       ctx.fillRect(wx - 6, wy - 8, winW + 12, 6);
       ctx.fillRect(wx - 7, wy + winH + 2, winW + 14, 7);
 
+      if (palette.id === 'constantinople' || palette.id === 'vienna') {
+        // Round-headed openings in masonry, triangular pediments on stucco.
+        ctx.fillStyle = palette.wallAccentHex;
+        ctx.beginPath();
+        if (palette.id === 'constantinople') {
+          ctx.arc(cx, wy, winW / 2 + 5, Math.PI, 2 * Math.PI);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.fillStyle = '#302c28';
+          ctx.arc(cx, wy, winW / 2, Math.PI, 2 * Math.PI);
+        } else {
+          ctx.moveTo(wx - 7, wy - 8);
+          ctx.lineTo(cx, wy - 24);
+          ctx.lineTo(wx + winW + 7, wy - 8);
+        }
+        ctx.fill();
+      }
+
       // Window glass (mostly dark sky-reflected blue-slate, occasional warm lamp glow).
-      const isLit = rand() < (palette.wallStyle === 'concrete' ? 0.14 : 0.22);
+      const isLit = palette.id !== 'stalingrad' && rand() < (palette.wallStyle === 'concrete' ? 0.14 : 0.22);
       const glassGrad = ctx.createLinearGradient(wx, wy, wx, wy + winH);
       if (isLit) {
         glassGrad.addColorStop(0, '#c89a56');
@@ -311,6 +368,17 @@ function drawWallCanvas(palette: BuildingPalette): HTMLCanvasElement | null {
       ctx.fillStyle = glassGrad;
       ctx.fillRect(wx, wy, winW, winH);
 
+      if (bays === 3) {
+        ctx.fillStyle = palette.shutterHex;
+        for (let j = 5; j < winW; j += 6) ctx.fillRect(wx + j, wy, 2, winH);
+        continue;
+      }
+      if (palette.id === 'tropical' || (palette.id === 'stalingrad' && rand() < 0.35)) {
+        ctx.fillStyle = palette.shutterHex;
+        const spacing = palette.id === 'tropical' ? 6 : 17;
+        for (let j = 0; j < winH; j += spacing) ctx.fillRect(wx, wy + j, winW, spacing - 3);
+        continue;
+      }
       // Subtle window pane mullions.
       ctx.fillStyle = palette.wallStyle === 'concrete' ? '#8c9094' : '#e4dac8';
       ctx.fillRect(wx + winW * 0.5 - 1.5, wy, 3, winH);
@@ -356,8 +424,8 @@ function drawRoofCanvas(palette: BuildingPalette): HTMLCanvasElement | null {
     }
   } else {
     // Staggered clay tiles or slate shingles.
-    const rowH = palette.roofStyle === 'slate' ? 16 : 20;
-    const colW = palette.roofStyle === 'slate' ? 24 : 18;
+    const rowH = palette.roofStyle === 'slate' ? 8 : 16;
+    const colW = palette.roofStyle === 'slate' ? 16 : 8;
     for (let row = 0; row < size / rowH; row++) {
       const y = row * rowH;
       const offset = (row % 2) * (colW * 0.5);
@@ -411,16 +479,12 @@ void getAlbedo() {
     dAlbedo = material_diffuse.rgb;
 #else
     vec3 n = normalize(vNormalW);
-    vec3 absN = abs(n);
     float isRoof = smoothstep(0.6, 0.85, n.y);
 
-    vec2 uvX = vec2(vPositionW.z, vPositionW.y) * uBuildingWallScale;
-    vec2 uvZ = vec2(vPositionW.x, vPositionW.y) * uBuildingWallScale;
-    float blendX = smoothstep(0.42, 0.58, absN.x / max(absN.x + absN.z, 0.0001));
-
-    vec3 wallRawX = texture2D(uBuildingWallTex, uvX).rgb;
-    vec3 wallRawZ = texture2D(uBuildingWallTex, uvZ).rgb;
-    vec3 wallTex = pow(max(mix(wallRawZ, wallRawX, blendX), vec3(0.0)), vec3(2.2));
+    // Project along the facade tangent so diagonal walls keep full-width windows.
+    vec2 tangent = vec2(n.z, -n.x) / max(length(n.xz), 0.0001);
+    vec2 wallUV = vec2(dot(vPositionW.xz, tangent), -vPositionW.y) * uBuildingWallScale;
+    vec3 wallTex = pow(texture2D(uBuildingWallTex, wallUV).rgb, vec3(2.2));
 
     vec2 uvRoof = vPositionW.xz * uBuildingRoofScale;
     vec3 roofTex = pow(max(texture2D(uBuildingRoofTex, uvRoof).rgb, vec3(0.0)), vec3(2.2));
@@ -466,6 +530,8 @@ function getOrCreateBuildingMaterial(
     addressV: ADDRESS_REPEAT,
     minFilter: FILTER_LINEAR_MIPMAP_LINEAR,
     magFilter: FILTER_LINEAR,
+    flipY: false,
+    anisotropy: 4,
     name: `building-wall-${palette.id}`,
   });
   wallTex.setSource(wallCanvas);
