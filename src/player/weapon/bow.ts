@@ -25,6 +25,8 @@ export interface BowReleaseOptions {
     fireChargeThreshold?: number;
     maxPierceTargets?: number;
     pierceDamageMultiplier?: number;
+    headshotExtraPierceTargets?: number;
+    headshotPierceDamageMultiplier?: number;
     onHitNpc?: (hit: npc, damage: number, killed: boolean, details: BowHitDetails) => void;
 }
 
@@ -276,12 +278,15 @@ export class Bow extends Gun {
     ): void {
         const fireThreshold = options.fireChargeThreshold ?? 0.85;
         const isChargedFire = chargeRatio >= fireThreshold;
-        const maxPierceTargets = Math.max(0, options.maxPierceTargets ?? 2);
-        const pierceMult = options.pierceDamageMultiplier ?? 0.8;
+        const maxPierceTargets = Math.max(0, options.maxPierceTargets ?? 1);
+        const pierceMult = options.pierceDamageMultiplier ?? 0.7;
+        const hsExtraPierce = Math.max(0, options.headshotExtraPierceTargets ?? 4);
+        const hsPierceMult = options.headshotPierceDamageMultiplier ?? 0.9;
         const headshotMult = options.headshotMultiplier ?? 2.0;
-        const headshotRatio = options.headshotHeightRatio ?? 0.74;
-        const maxHits = isChargedFire ? 1 + maxPierceTargets : 1;
+        const headshotRatio = options.headshotHeightRatio ?? 0.66;
+        const baseMaxHits = isChargedFire ? 1 + maxPierceTargets : 1;
         let hitIndex = 0;
+        let headshotBoosted = false;
 
         const targets: ProjectileTarget[] = [];
         const addTarget = (candidate?: npc | null) => {
@@ -291,11 +296,16 @@ export class Bow extends Gun {
             targets.push({
                 entity: candidate.getEntity(),
                 hitRadius: Math.max(1.0, candidate.getHitboxRadius()),
-                onHit: (hitPoint: Vec3) => {
+                onHit: (hitPoint: Vec3, controls) => {
                     if (candidate.isAlive() && candidate.getTeam() === 'foe') {
                         const currentHitIndex = hitIndex++;
                         const isHeadshot = isHeadshotPoint(candidate, hitPoint, headshotRatio);
-                        const pierceScale = currentHitIndex > 0 ? pierceMult : 1;
+                        if (isHeadshot) {
+                            headshotBoosted = true;
+                            controls.setMinMaxHits(1 + hsExtraPierce);
+                        }
+                        const activePierceMult = headshotBoosted ? hsPierceMult : pierceMult;
+                        const pierceScale = currentHitIndex > 0 ? activePierceMult : 1;
                         const finalDamage = Math.max(
                             1,
                             Math.round(damage * pierceScale * (isHeadshot ? headshotMult : 1)),
@@ -304,7 +314,7 @@ export class Bow extends Gun {
                         options.onHitNpc?.(candidate, finalDamage, killed, {
                             hitPoint,
                             isHeadshot,
-                            isChargedFire,
+                            isChargedFire: isChargedFire || headshotBoosted,
                             hitIndex: currentHitIndex,
                         });
                     }
@@ -329,7 +339,7 @@ export class Bow extends Gun {
             maxRange: Math.max(1, this.getRange()),
             gravity: this.arrowGravity,
             targets,
-            maxHits,
+            maxHits: baseMaxHits,
             tracerType: 'cylinder',
             tracerScale: [0.035 + c * 0.015, 0.035 + c * 0.015, 0.95 + c * 0.25],
             color: arrowColor,

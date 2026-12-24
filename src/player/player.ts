@@ -35,10 +35,10 @@ import { flashScreenVfx, spawnBeamStrike, spawnDustRing, spawnImpactBurst, spawn
  * There is no physics body on the player.
  *
  * Weapons are pre-constructed and swapped by number-key slot:
- *   1 = Sword (cleave + lifesteal +15 HP on kill),
- *   2 = Gun (rapid + heat; ricochets to nearby foe + vents heat on headshot/kill),
- *   3 = Bow (hold-to-charge arced arrow; 85%+ charge pierces & burns),
- *   4 = Musket (heavy handcannon; shrapnel splash blast + strong knockback).
+ *   1 = Sword (cleave + always heals +15 HP on kill),
+ *   2 = Gun/SMG (rapid + heat + light ricochet; headshot grants instant next bullet + heat vent),
+ *   3 = Bow (hold-to-charge arced arrow; headshot pierces up to 4 extra foes + heavy burn),
+ *   4 = Musket (heavy handcannon with splash blast; headshot triggers massive splash blast).
  *
  * Death flow: takeDamage → die → showDeathScreen (with a boss taunt if a boss is
  * active) → quiz to revive or back to map. A hasDied latch prevents the screen
@@ -341,19 +341,16 @@ export class Player{
                 fireChargeThreshold: DEFAULT_WEAPON_STATS.bow.fireChargeThreshold,
                 maxPierceTargets: DEFAULT_WEAPON_STATS.bow.maxPierceTargets,
                 pierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.pierceDamageMultiplier,
+                headshotExtraPierceTargets: DEFAULT_WEAPON_STATS.bow.headshotExtraPierceTargets,
+                headshotPierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.headshotPierceDamageMultiplier,
                 onHitNpc: (hit, dmg, killed, details) => {
                     this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false, {
                         isHeadshot: details.isHeadshot,
                         hitPoint: details.hitPoint,
-                        specialTag: details.hitIndex > 0 ? 'PIERCE!' : undefined,
+                        specialTag: details.hitIndex > 0 ? 'PIERCE!' : details.isHeadshot ? 'SUPER PIERCE!' : undefined,
                     });
-                    if (details.isHeadshot && this.bowWeapon instanceof Bow) {
-                        this.bowWeapon.grantInstantCharge();
-                        flashScreenVfx('chargeFull', 220);
-                        spawnFloatingCombatText('INSTANT CHARGE!', 'special');
-                    }
                     if (details.isChargedFire && !killed && hit.isAlive()) {
-                        this.igniteNpc(hit);
+                        this.igniteNpc(hit, details.isHeadshot);
                     }
                 },
             },
@@ -364,11 +361,15 @@ export class Player{
         return fired;
     }
 
-    private igniteNpc(target: npc): void {
-        spawnFloatingCombatText('BURN!', 'burn');
+    private igniteNpc(target: npc, isHeadshotBoost = false): void {
+        spawnFloatingCombatText(isHeadshotBoost ? 'INFERNO!' : 'BURN!', 'burn');
         applyNpcBurn(this.app, target, {
-            tickDamage: DEFAULT_WEAPON_STATS.bow.burnTickDamage,
-            ticks: DEFAULT_WEAPON_STATS.bow.burnTicks,
+            tickDamage: isHeadshotBoost
+                ? DEFAULT_WEAPON_STATS.bow.headshotBurnTickDamage
+                : DEFAULT_WEAPON_STATS.bow.burnTickDamage,
+            ticks: isHeadshotBoost
+                ? DEFAULT_WEAPON_STATS.bow.headshotBurnTicks
+                : DEFAULT_WEAPON_STATS.bow.burnTicks,
             intervalMs: DEFAULT_WEAPON_STATS.bow.burnIntervalMs,
             onTick: (burned, _dmg, killed) => {
                 try {
@@ -439,10 +440,20 @@ export class Player{
         }
     }
 
-    private triggerGunRicochet(primaryTarget: npc, primaryDamage: number, foes?: npc[]): void {
+    private triggerGunRicochet(
+        primaryTarget: npc,
+        primaryOrigin: Vec3,
+        primaryDamage: number,
+        foes: npc[] | undefined,
+        isHeadshot: boolean,
+    ): void {
         if (!foes || foes.length === 0) return;
-        const primaryPos = primaryTarget.getEntity().getPosition();
-        const maxDist: number = DEFAULT_WEAPON_STATS.gun.ricochetRange;
+        const maxDist: number = isHeadshot
+            ? DEFAULT_WEAPON_STATS.gun.headshotRicochetRange
+            : DEFAULT_WEAPON_STATS.gun.ricochetRange;
+        const damageMult: number = isHeadshot
+            ? DEFAULT_WEAPON_STATS.gun.headshotRicochetDamageMultiplier
+            : DEFAULT_WEAPON_STATS.gun.ricochetDamageMultiplier;
         let nearest: npc | null = null;
         let nearestDist: number = maxDist;
 
@@ -451,7 +462,7 @@ export class Player{
                 continue;
             }
             const cPos = candidate.getEntity().getPosition();
-            const d = primaryPos.distance(cPos);
+            const d = primaryOrigin.distance(cPos);
             if (d <= nearestDist) {
                 nearestDist = d;
                 nearest = candidate;
@@ -459,51 +470,65 @@ export class Player{
         }
 
         if (!nearest) return;
-        const bounceDamage = Math.max(1, Math.round(primaryDamage * DEFAULT_WEAPON_STATS.gun.ricochetDamageMultiplier));
+        const bounceDamage = Math.max(1, Math.round(primaryDamage * damageMult));
         const nearestPos = nearest.getEntity().getPosition();
         const killed = nearest.takeDamage(bounceDamage);
         if (!killed) {
-            applyNpcKnockback(nearest, primaryPos, 0.7);
+            applyNpcKnockback(nearest, primaryOrigin, isHeadshot ? 1.2 : 0.6);
         }
         try {
             spawnBeamStrike(
                 this.app,
-                new Vec3(primaryPos.x, primaryPos.y + 1.1, primaryPos.z),
+                new Vec3(primaryOrigin.x, primaryOrigin.y + 1.1, primaryOrigin.z),
                 new Vec3(nearestPos.x, nearestPos.y + 1.1, nearestPos.z),
-                { color: [1.0, 0.86, 0.3], width: 0.14, durationSeconds: 0.2 },
+                { color: isHeadshot ? [0.45, 0.92, 1.0] : [1.0, 0.86, 0.3], width: isHeadshot ? 0.2 : 0.12, durationSeconds: 0.22 },
             );
         } catch {
             // Headless-safe.
         }
-        this.handleNpcHitFeedback(nearest, bounceDamage, killed, false, false, {
+        this.handleNpcHitFeedback(nearest, bounceDamage, killed, isHeadshot, false, {
             specialTag: 'RICOCHET!',
         });
     }
 
-    private triggerMusketBlast(primaryTarget: npc, primaryDamage: number, hitPoint: Vec3 | null | undefined, foes?: npc[]): void {
-        const originPos = primaryTarget.getEntity().getPosition();
+    private triggerMusketBlast(
+        primaryTarget: npc,
+        originPos: Vec3,
+        primaryDamage: number,
+        hitPoint: Vec3 | null | undefined,
+        foes: npc[] | undefined,
+        isHeadshot: boolean,
+    ): void {
         const blastPos = hitPoint ? hitPoint.clone() : new Vec3(originPos.x, originPos.y + 1.0, originPos.z);
-        const radius = DEFAULT_WEAPON_STATS.musket.blastRadius;
+        const radius: number = isHeadshot
+            ? DEFAULT_WEAPON_STATS.musket.headshotBlastRadius
+            : DEFAULT_WEAPON_STATS.musket.blastRadius;
+        const damageMult: number = isHeadshot
+            ? DEFAULT_WEAPON_STATS.musket.headshotBlastDamageMultiplier
+            : DEFAULT_WEAPON_STATS.musket.blastDamageMultiplier;
+        const blastKnockback: number = isHeadshot
+            ? DEFAULT_WEAPON_STATS.musket.headshotBlastKnockback
+            : DEFAULT_WEAPON_STATS.musket.blastKnockback;
 
         try {
             spawnDustRing(this.app, new Vec3(blastPos.x, Math.max(originPos.y + 0.2, blastPos.y - 0.6), blastPos.z), {
-                color: [1.0, 0.62, 0.22],
-                scale: radius * 0.42,
-                durationSeconds: 0.42,
+                color: isHeadshot ? [1.0, 0.42, 0.12] : [1.0, 0.62, 0.22],
+                scale: radius * (isHeadshot ? 0.52 : 0.42),
+                durationSeconds: isHeadshot ? 0.55 : 0.4,
             });
             spawnImpactBurst(this.app, blastPos, {
-                color: [1.0, 0.72, 0.26],
-                secondaryColor: [1.0, 0.32, 0.08],
-                scale: 1.8,
-                sparkCount: 14,
-                durationSeconds: 0.4,
+                color: isHeadshot ? [1.0, 0.85, 0.3] : [1.0, 0.72, 0.26],
+                secondaryColor: [1.0, 0.28, 0.08],
+                scale: isHeadshot ? 2.6 : 1.7,
+                sparkCount: isHeadshot ? 20 : 12,
+                durationSeconds: isHeadshot ? 0.52 : 0.38,
             });
         } catch {
             // Headless-safe.
         }
 
         if (!foes || foes.length === 0) return;
-        const splashDamage = Math.max(1, Math.round(primaryDamage * DEFAULT_WEAPON_STATS.musket.blastDamageMultiplier));
+        const splashDamage = Math.max(1, Math.round(primaryDamage * damageMult));
         let splashedAny = false;
 
         for (const candidate of foes) {
@@ -517,13 +542,13 @@ export class Player{
             splashedAny = true;
             const killed = candidate.takeDamage(splashDamage);
             if (!killed) {
-                applyNpcKnockback(candidate, originPos, DEFAULT_WEAPON_STATS.musket.blastKnockback);
+                applyNpcKnockback(candidate, originPos, blastKnockback);
             }
-            this.handleNpcHitFeedback(candidate, splashDamage, killed, false, false);
+            this.handleNpcHitFeedback(candidate, splashDamage, killed, isHeadshot, false);
         }
 
         if (splashedAny) {
-            spawnFloatingCombatText('BLAST!', 'special');
+            spawnFloatingCombatText(isHeadshot ? 'MEGA BLAST!' : 'BLAST!', 'special');
         }
     }
 
@@ -551,19 +576,16 @@ export class Player{
                     fireChargeThreshold: DEFAULT_WEAPON_STATS.bow.fireChargeThreshold,
                     maxPierceTargets: DEFAULT_WEAPON_STATS.bow.maxPierceTargets,
                     pierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.pierceDamageMultiplier,
+                    headshotExtraPierceTargets: DEFAULT_WEAPON_STATS.bow.headshotExtraPierceTargets,
+                    headshotPierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.headshotPierceDamageMultiplier,
                     onHitNpc: (hit, dmg, killed, details) => {
                         this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false, {
                             isHeadshot: details.isHeadshot,
                             hitPoint: details.hitPoint,
-                            specialTag: details.hitIndex > 0 ? 'PIERCE!' : undefined,
+                            specialTag: details.hitIndex > 0 ? 'PIERCE!' : details.isHeadshot ? 'SUPER PIERCE!' : undefined,
                         });
-                        if (details.isHeadshot && this.bowWeapon instanceof Bow) {
-                            this.bowWeapon.grantInstantCharge();
-                            flashScreenVfx('chargeFull', 220);
-                            spawnFloatingCombatText('INSTANT CHARGE!', 'special');
-                        }
                         if (details.isChargedFire && !killed && hit.isAlive()) {
-                            this.igniteNpc(hit);
+                            this.igniteNpc(hit, details.isHeadshot);
                         }
                     },
                 },
@@ -598,6 +620,7 @@ export class Player{
                 * (isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1)
                 * (isHeadshot ? HEADSHOT_MULTIPLIER : 1),
             );
+            const impactOrigin = target.getEntity().getPosition().clone();
             const killed = target.takeDamage(damage);
             if (!killed) {
                 applyNpcKnockback(target, this.cameraEntity.getPosition(), knockback);
@@ -607,27 +630,19 @@ export class Player{
                 hitPoint,
             });
             if (isMusket) {
+                this.triggerMusketBlast(target, impactOrigin, damage, hitPoint, foes, isHeadshot);
+            } else {
+                // Gun/SMG special: headshots grant an instant next bullet + heavy barrel heat vent + stronger ricochet.
                 if (isHeadshot) {
+                    this.equippedWeapon.coolHeat(DEFAULT_WEAPON_STATS.gun.headshotHeatVent);
                     this.equippedWeapon.resetCooldown();
                     flashScreenVfx('chargeFull', 220);
-                    spawnFloatingCombatText('INSTANT RELOAD!', 'special');
-                }
-                this.triggerMusketBlast(target, damage, hitPoint, foes);
-            } else {
-                // Gun specials: vent barrel heat on headshots/kills + ricochet to a nearby foe.
-                // Headshots also reset fire cooldown for an instant follow-up shot.
-                if (killed) {
+                    spawnFloatingCombatText('INSTANT SHOT!', 'special');
+                } else if (killed) {
                     this.equippedWeapon.coolHeat(DEFAULT_WEAPON_STATS.gun.killHeatVent);
                     spawnFloatingCombatText('VENTED!', 'special');
-                } else if (isHeadshot) {
-                    this.equippedWeapon.coolHeat(DEFAULT_WEAPON_STATS.gun.headshotHeatVent);
                 }
-                if (isHeadshot) {
-                    this.equippedWeapon.resetCooldown();
-                    flashScreenVfx('chargeFull', 220);
-                    spawnFloatingCombatText('INSTANT RELOAD!', 'special');
-                }
-                this.triggerGunRicochet(target, damage, foes);
+                this.triggerGunRicochet(target, impactOrigin, damage, foes, isHeadshot);
             }
             return;
         }
@@ -669,10 +684,8 @@ export class Player{
         const baseDamage = Math.round(this.getDamageAmount() * (isDashStrike ? DASH_STRIKE_MULTIPLIER : 1));
         const playerPos = this.cameraEntity.getPosition();
 
-        let landedHeadshot = false;
         for (const foe of cleaveTargets) {
             const isHeadshot = foe === target && isHeadshotPoint(foe, hitPoint, HEADSHOT_HEIGHT_RATIO);
-            if (isHeadshot) landedHeadshot = true;
             const damage = isHeadshot ? Math.round(baseDamage * HEADSHOT_MULTIPLIER) : baseDamage;
             const killed = foe.takeDamage(damage);
             if (!killed) {
@@ -686,10 +699,6 @@ export class Player{
                 isHeadshot,
                 hitPoint: isHeadshot ? hitPoint : undefined,
             });
-        }
-        if (landedHeadshot) {
-            this.equippedWeapon.resetCooldown();
-            flashScreenVfx('chargeFull', 220);
         }
     }
 

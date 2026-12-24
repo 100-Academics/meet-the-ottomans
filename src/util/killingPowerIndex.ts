@@ -85,14 +85,14 @@ export const MAP_AREA_EXPONENT = 0.25;
  * heat-simulated Gun ~126.7 DPS in P4-P8; no Bow tap-spam exploit).
  */
 export const TIME_PERIOD_TARGET_KPI: Record<number, number> = {
-  1: 19.8, // 1200-1300
-  2: 22.5, // 1400-1500
-  3: 25.2, // 1500-1700
-  4: 25.7, // 1700-1900
-  5: 28.2, // 1900-1945
-  6: 30.7, // 1945-2000
-  7: 33.2, // 2000-2026
-  8: 47.4, // ∞ (Northwood High School secret boss rush)
+  1: 47.8, // 1200-1300 (50-60 spread troops + scaled bosses)
+  2: 58.0, // 1400-1500 (70 spread troops + scaled bosses)
+  3: 63.5, // 1500-1700 (55-65 spread troops + scaled bosses)
+  4: 69.6, // 1700-1900 (65-70 spread troops + scaled bosses)
+  5: 71.6, // 1900-1945 (55-75 spread troops + scaled bosses)
+  6: 79.6, // 1945-2000 (55-70 spread troops + scaled bosses)
+  7: 92.1, // 2000-2026 (65-80 spread troops + scaled bosses)
+  8: 120.7, // ∞ (Northwood High School secret boss rush)
 };
 
 export interface BattleKpiSpec {

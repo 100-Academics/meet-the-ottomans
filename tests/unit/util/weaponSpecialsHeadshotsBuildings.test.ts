@@ -44,10 +44,10 @@ describe('Headshot detection', () => {
     // Legs & chest -> body shot
     expect(isHeadshotPoint(unit, new Vec3(0, 0.4, -5))).toBe(false);
     expect(isHeadshotPoint(unit, new Vec3(0, 1.2, -5))).toBe(false);
-    // Just below threshold (0.74 * 2 = 1.48)
-    expect(isHeadshotPoint(unit, new Vec3(0, 1.45, -5))).toBe(false);
+    // Just below threshold (0.66 * 2 = 1.32)
+    expect(isHeadshotPoint(unit, new Vec3(0, 1.28, -5))).toBe(false);
     // Head / helmet area -> headshot
-    expect(isHeadshotPoint(unit, new Vec3(0, 1.55, -5))).toBe(true);
+    expect(isHeadshotPoint(unit, new Vec3(0, 1.4, -5))).toBe(true);
     expect(isHeadshotPoint(unit, new Vec3(0, 1.98, -5))).toBe(true);
     // Far above model -> not a valid headshot
     expect(isHeadshotPoint(unit, new Vec3(0, 5.0, -5))).toBe(false);
@@ -116,9 +116,9 @@ describe('Weapon specials', () => {
 
   it('exposes special metadata for all 4 weapons and displays it on the Battle HUD', () => {
     expect(getWeaponSpecialInfo('Sword').label).toBe('Lifesteal');
-    expect(getWeaponSpecialInfo('Gun').label).toBe('Ricochet');
-    expect(getWeaponSpecialInfo('Bow').label).toBe('Fire Pierce');
-    expect(getWeaponSpecialInfo('Musket').label).toBe('Shrapnel Blast');
+    expect(getWeaponSpecialInfo('Gun').label).toBe('Rapid Headshot');
+    expect(getWeaponSpecialInfo('Bow').label).toBe('Piercing');
+    expect(getWeaponSpecialInfo('Musket').label).toBe('Shrapnel');
 
     const app = makeFakeApp();
     const player = new Player(app, new Vec3(0, 2, 0));
@@ -128,49 +128,43 @@ describe('Weapon specials', () => {
 
     player.equipWeapon(2);
     updateBattleHUD(player);
-    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Ricochet');
+    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Rapid Headshot');
 
     player.equipWeapon(3);
     updateBattleHUD(player);
-    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Fire Pierce');
+    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Piercing');
 
     player.equipWeapon(4);
     updateBattleHUD(player);
-    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Shrapnel Blast');
+    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Shrapnel');
   });
 
-  it('Gun ricochets to a nearby foe, deals 2x on headshots, and vents barrel heat on kill/headshot', () => {
+  it('Gun/SMG headshot grants instant next bullet, vents heat, and boosts ricochet', () => {
     const app = makeFakeApp();
     const player = new Player(app, new Vec3(0, 2, 0));
     player.equipWeapon(2);
     const gun = player.getEquippedWeapon() as Gun;
 
-    const primary = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 200);
+    const primary = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 300);
     const nearby = makeNpcWithBounds(2, new Vec3(5, 0, -10), 0, 2, 200);
     const far = makeNpcWithBounds(3, new Vec3(40, 0, -10), 0, 2, 200);
     app.root.addChild(primary.getEntity());
     app.root.addChild(nearby.getEntity());
     app.root.addChild(far.getEntity());
 
-    // Aimed headshot at y=1.8 -> 50 * 2 = 100 damage, vents headshot heat, ricochets 45% (45 dmg) to nearby.
+    // Aimed headshot at y=1.8 -> 50 * 2 = 100 damage, vents 22 heat (-> 0), boosted ricochet 50% (50 dmg) to nearby, AND instant next bullet!
     player.attack(primary, [primary, nearby, far], new Vec3(0, 1.8, -10));
-    expect(primary.getHealth()).toBe(100);
-    expect(nearby.getHealth()).toBe(155);
+    expect(primary.getHealth()).toBe(200);
+    expect(nearby.getHealth()).toBe(150);
     expect(far.getHealth()).toBe(200);
-    // Shot added heatPerShot (15), headshot vented headshotHeatVent (12) -> 3 remaining.
-    expect(gun.getHeat()).toBeCloseTo(
-      Math.max(0, DEFAULT_WEAPON_STATS.gun.heatPerShot - DEFAULT_WEAPON_STATS.gun.headshotHeatVent),
-      1,
-    );
-
-    // Wait out cooldown and finish primary with two body shots (or one headshot) -> vents kill heat (25 -> 0).
-    vi.advanceTimersByTime(300);
-    player.attack(primary, [primary, nearby, far], new Vec3(0, 0.8, -10));
-    expect(primary.getHealth()).toBe(50);
-    vi.advanceTimersByTime(300);
-    player.attack(primary, [primary, nearby, far], new Vec3(0, 0.8, -10));
-    expect(primary.isAlive()).toBe(false);
     expect(gun.getHeat()).toBe(0);
+
+    // 0ms elapsed -> immediate follow-up body shot succeeds because headshot reset cooldown!
+    player.attack(primary, [primary, nearby, far], new Vec3(0, 0.8, -10));
+    expect(primary.getHealth()).toBe(150);
+    // Body shot does NOT reset cooldown -> immediate third shot is blocked.
+    player.attack(primary, [primary, nearby, far], new Vec3(0, 0.8, -10));
+    expect(primary.getHealth()).toBe(150);
   });
 
   it('Gun.coolHeat clears overheat lockout when heat drops below 100', () => {
@@ -186,35 +180,55 @@ describe('Weapon specials', () => {
     expect(gun.getHeat()).toBeLessThan(100);
   });
 
-  it('Musket triggers shrapnel splash damage and knockback to foes within blastRadius', () => {
+  it('Musket deals normal splash damage on body shot and LARGE splash blast on headshot', () => {
     const app = makeFakeApp();
     const player = new Player(app, new Vec3(0, 2, 0));
     player.equipWeapon(4);
 
-    const primary = makeNpcWithBounds(1, new Vec3(0, 0, -15), 0, 2, 300);
-    const splashed = makeNpcWithBounds(2, new Vec3(4, 0, -15), 0, 2, 300);
-    const outside = makeNpcWithBounds(3, new Vec3(20, 0, -15), 0, 2, 300);
-    app.root.addChild(primary.getEntity());
-    app.root.addChild(splashed.getEntity());
-    app.root.addChild(outside.getEntity());
+    // Body shot: 6m radius, 35% splash.
+    const primary = makeNpcWithBounds(1, new Vec3(0, 0, -15), 0, 2, 1000);
+    const close = makeNpcWithBounds(2, new Vec3(4, 0, -15), 0, 2, 400);
+    const mid = makeNpcWithBounds(3, new Vec3(10, 0, -15), 0, 2, 400);
+    const outside = makeNpcWithBounds(4, new Vec3(20, 0, -15), 0, 2, 400);
+    for (const f of [primary, close, mid, outside]) app.root.addChild(f.getEntity());
 
-    player.attack(primary, [primary, splashed, outside], new Vec3(0, 1.0, -15));
-    expect(primary.getHealth()).toBe(300 - DEFAULT_WEAPON_STATS.musket.damage);
-    const expectedSplash = Math.round(
+    player.attack(primary, [primary, close, mid, outside], new Vec3(0, 0.8, -15));
+    expect(primary.getHealth()).toBe(1000 - DEFAULT_WEAPON_STATS.musket.damage);
+    const baseSplash = Math.round(
       DEFAULT_WEAPON_STATS.musket.damage * DEFAULT_WEAPON_STATS.musket.blastDamageMultiplier,
     );
-    expect(splashed.getHealth()).toBe(300 - expectedSplash);
-    expect(splashed.getEntity().getPosition().x).toBeGreaterThan(4);
-    expect(outside.getHealth()).toBe(300);
+    expect(close.getHealth()).toBe(400 - baseSplash);
+    expect(mid.getHealth()).toBe(400); // outside 6m base radius
+    expect(outside.getHealth()).toBe(400);
+
+    // Wait out 1.2s reload (body shot did NOT instant reload).
+    player.attack(primary, [primary, close, mid, outside], new Vec3(0, 0.8, -15));
+    expect(primary.getHealth()).toBe(1000 - DEFAULT_WEAPON_STATS.musket.damage);
+    vi.advanceTimersByTime(1250);
+
+    // Headshot: 14m radius, 80% of headshot dmg (280 * 0.8 = 224) — hits `close` AND `mid`, NOT `outside`!
+    player.attack(primary, [primary, close, mid, outside], new Vec3(0, 1.8, -15));
+    const hsDmg = DEFAULT_WEAPON_STATS.musket.damage * 2;
+    const megaSplash = Math.round(hsDmg * DEFAULT_WEAPON_STATS.musket.headshotBlastDamageMultiplier);
+    expect(primary.getHealth()).toBe(1000 - DEFAULT_WEAPON_STATS.musket.damage - hsDmg);
+    expect(mid.getHealth()).toBe(400 - megaSplash);
+    expect(outside.getHealth()).toBe(400);
+    // Musket headshot triggers mega splash, NOT instant reload.
+    player.attack(primary, [primary, close, mid, outside], new Vec3(0, 0.8, -15));
+    expect(primary.getHealth()).toBe(1000 - DEFAULT_WEAPON_STATS.musket.damage - hsDmg);
   });
 
-  it('Bow fully charged Fire Pierce arrow pierces multiple foes and applies burn DoT', () => {
+  it('Bow headshot dynamically expands pierce mid-flight through 4 extra foes', () => {
     const app = makeFakeApp();
-    const foeA = makeNpcWithBounds(1, new Vec3(0, 0, -3), 0, 2, 300);
-    const foeB = makeNpcWithBounds(2, new Vec3(0, 0, -7), 0, 2, 300);
-    const foeC = makeNpcWithBounds(3, new Vec3(0, 0, -11), 0, 2, 300);
-    const foeD = makeNpcWithBounds(4, new Vec3(0, 0, -15), 0, 2, 300);
-    for (const f of [foeA, foeB, foeC, foeD]) app.root.addChild(f.getEntity());
+    const foes = [
+      makeNpcWithBounds(1, new Vec3(0, 0, -3), 0, 2, 400),
+      makeNpcWithBounds(2, new Vec3(0, 0, -6), 0, 2, 400),
+      makeNpcWithBounds(3, new Vec3(0, 0, -9), 0, 2, 400),
+      makeNpcWithBounds(4, new Vec3(0, 0, -12), 0, 2, 400),
+      makeNpcWithBounds(5, new Vec3(0, 0, -15), 0, 2, 400),
+      makeNpcWithBounds(6, new Vec3(0, 0, -18), 0, 2, 400),
+    ];
+    for (const f of foes) app.root.addChild(f.getEntity());
 
     const hitIndices: number[] = [];
     const bow = new Bow(55, 200, 20, 250, {
@@ -224,29 +238,29 @@ describe('Weapon specials', () => {
       gravity: 0,
     });
     expect(bow.startDraw(1000)).toBe(true);
+    // Partial draw shot aimed at head height (y=1.7) -> headshot boosts maxHits from 1 -> 5!
     expect(bow.releaseDraw(
       app,
-      () => ({ origin: new Vec3(0, 0.8, 0), direction: new Vec3(0, 0, -1) }),
-      [foeA, foeB, foeC, foeD],
+      () => ({ origin: new Vec3(0, 1.7, 0), direction: new Vec3(0, 0, -1) }),
+      foes,
       null,
-      2000, // full charge >= 0.85
+      1100,
       {
         fireChargeThreshold: 0.85,
-        maxPierceTargets: 2,
-        pierceDamageMultiplier: 0.8,
+        maxPierceTargets: 1,
+        pierceDamageMultiplier: 0.7,
+        headshotExtraPierceTargets: 4,
+        headshotPierceDamageMultiplier: 0.9,
         onHitNpc: (_hit, _dmg, _killed, details) => {
           hitIndices.push(details.hitIndex);
         },
       },
     )).toBe(true);
 
-    vi.advanceTimersByTime(600);
-    // Primary + 2 pierced foes hit (3 total); 4th foe untouched.
-    expect(hitIndices).toEqual([0, 1, 2]);
-    expect(foeA.getHealth()).toBeLessThan(300);
-    expect(foeB.getHealth()).toBeLessThan(300);
-    expect(foeC.getHealth()).toBeLessThan(300);
-    expect(foeD.getHealth()).toBe(300);
+    vi.advanceTimersByTime(800);
+    // Primary + 4 extra pierced foes (5 total); 6th foe untouched.
+    expect(hitIndices).toEqual([0, 1, 2, 3, 4]);
+    expect(foes[5].getHealth()).toBe(400);
   });
 
   it('applyNpcBurn deals timed ticks without stacking duplicate intervals', () => {
@@ -262,7 +276,7 @@ describe('Weapon specials', () => {
     expect(target.getHealth()).toBe(100 - 24);
   });
 
-  it('Sword keeps Lifesteal heal-on-kill and awards 2x headshot on aimed strike', () => {
+  it('Sword keeps Lifesteal heal-on-kill and awards 2x headshot without altering cooldown rules', () => {
     const app = makeFakeApp();
     const player = new Player(app, new Vec3(0, 2, 0));
     player.takeDamage(40);
@@ -275,50 +289,6 @@ describe('Weapon specials', () => {
     player.attack(target, [target], new Vec3(0, 1.85, -3));
     expect(target.isAlive()).toBe(false);
     expect(player.getHealth()).toBe(60 + DEFAULT_WEAPON_STATS.sword.killHealAmount);
-  });
-
-  it('Headshots grant instant reload on Musket/Gun/Sword and instant full charge on Bow', () => {
-    const app = makeFakeApp();
-    const player = new Player(app, new Vec3(0, 2, 0));
-
-    // Musket: headshot immediately resets the 1.2s reload cooldown.
-    player.equipWeapon(4);
-    const foeA = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 600);
-    app.root.addChild(foeA.getEntity());
-    player.attack(foeA, [foeA], new Vec3(0, 1.8, -10));
-    expect(foeA.getHealth()).toBe(600 - DEFAULT_WEAPON_STATS.musket.damage * 2);
-    // Fire again with 0ms elapsed -> succeeds immediately because headshot reset cooldown!
-    player.attack(foeA, [foeA], new Vec3(0, 0.8, -10));
-    expect(foeA.getHealth()).toBe(600 - DEFAULT_WEAPON_STATS.musket.damage * 3);
-
-    // Body shot does NOT reset cooldown -> immediate third shot is blocked.
-    player.attack(foeA, [foeA], new Vec3(0, 0.8, -10));
-    expect(foeA.getHealth()).toBe(600 - DEFAULT_WEAPON_STATS.musket.damage * 3);
-
-    // Gun: headshot resets 0.25s cooldown for immediate follow-up shot.
-    player.equipWeapon(2);
-    const foeB = makeNpcWithBounds(2, new Vec3(0, 0, -10), 0, 2, 300);
-    app.root.addChild(foeB.getEntity());
-    player.attack(foeB, [foeB], new Vec3(0, 1.8, -10));
-    expect(foeB.getHealth()).toBe(200);
-    player.attack(foeB, [foeB], new Vec3(0, 0.8, -10));
-    expect(foeB.getHealth()).toBe(150);
-
-    // Bow: grantInstantCharge bypasses nock cooldown and gives instant 100% charge on next draw.
-    player.equipWeapon(3);
-    const bow = player.getEquippedWeapon() as Bow;
-    expect(bow.startDraw(1000)).toBe(true);
-    expect(bow.releaseDraw(app, () => ({ origin: new Vec3(0, 0.8, 0), direction: new Vec3(0, 0, -1) }), [], null, 1100)).toBe(true);
-    // Inside 300ms nock cooldown -> blocked normally.
-    expect(bow.startDraw(1150)).toBe(false);
-    // Headshot reward clears nock cooldown and charges next draw instantly to 1.0.
-    bow.grantInstantCharge();
-    expect(player.isBowInstantChargeReady()).toBe(true);
-    expect(bow.startDraw(1150)).toBe(true);
-    expect(bow.getChargeRatio(1150)).toBe(1);
-    expect(bow.releaseDraw(app, () => ({ origin: new Vec3(0, 0.8, 0), direction: new Vec3(0, 0, -1) }), [], null, 1150)).toBe(true);
-    // Flag is consumed after firing.
-    expect(player.isBowInstantChargeReady()).toBe(false);
   });
 });
 

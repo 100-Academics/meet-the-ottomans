@@ -273,6 +273,70 @@ export interface BattleGroundResult {
  * #4 — Load the battlefield ground model, tag it `ground`, and place the
  * player on the terrain surface (center probe, then a fallback grid search).
  */
+async function loadGroundWithRetry(
+  app: AppBase,
+  path: string,
+  opts: BattleGroundOpts,
+): Promise<Awaited<ReturnType<typeof loadModel>> | null> {
+  const loadOpts = {
+    rigidbodyType: "static" as const,
+    includeDescendants: true,
+    position: new Vec3(0, 0, 0),
+    rotation: new Vec3(0, 0, 0),
+    scale: new Vec3(1, 1, 1),
+    ...(opts.tagCollisionMeshes ? { tagCollisionMeshes: opts.tagCollisionMeshes } : {}),
+  };
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return await loadModel(path, app, loadOpts);
+    } catch (err) {
+      console.warn(`[Ground] Attempt ${attempt} failed for "${path}"`, err);
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    }
+  }
+  return null;
+}
+
+function createFallbackGround(app: AppBase, player: BattlePlayerLike): BattleGroundResult {
+  const size = 900;
+  const fallback = new Entity("ground");
+  fallback.tags.add("ground");
+  const mat = new StandardMaterial();
+  mat.diffuse = new Color(0.26, 0.34, 0.21);
+  mat.useMetalness = true;
+  mat.metalness = 0;
+  mat.gloss = 0.08;
+  mat.update();
+  try {
+    fallback.addComponent("render", { type: "box", material: mat });
+  } catch {
+    // Headless-safe.
+  }
+  fallback.setPosition(0, -0.5, 0);
+  fallback.setLocalScale(size, 1, size);
+  try {
+    fallback.addComponent("collision", { type: "box", halfExtents: new Vec3(size / 2, 0.5, size / 2) });
+    fallback.addComponent("rigidbody", { type: "static" });
+  } catch {
+    // Headless-safe.
+  }
+  app.root.addChild(fallback);
+  const camCtrl = player.getCameraController();
+  const spawnY = (camCtrl?.playerHeight ?? 2) + 0.05;
+  player.setPosition(new Vec3(0, spawnY, 0));
+  if (camCtrl) {
+    camCtrl.groundHeight = 0;
+  }
+  console.warn("[Ground] Using fallback flat battlefield slab so the player stays grounded.");
+  return {
+    entity: fallback,
+    bounds: { minX: -size / 2, maxX: size / 2, minZ: -size / 2, maxZ: size / 2, minY: -1, maxY: 0 },
+    respawnGroundY: 0,
+  };
+}
+
 export async function loadBattleGround(
   app: AppBase,
   path: string,
@@ -281,14 +345,10 @@ export async function loadBattleGround(
 ): Promise<BattleGroundResult> {
   let respawnGroundY = 0;
   try {
-    const ground = await loadModel(path, app, {
-      rigidbodyType: "static", // Ground doesn't move
-      includeDescendants: true, // Load child entities too
-      position: new Vec3(0, 0, 0),
-      rotation: new Vec3(0, 0, 0),
-      scale: new Vec3(1, 1, 1),
-      ...(opts.tagCollisionMeshes ? { tagCollisionMeshes: opts.tagCollisionMeshes } : {}),
-    });
+    const ground = await loadGroundWithRetry(app, path, opts);
+    if (!ground) {
+      return createFallbackGround(app, player);
+    }
 
     ground.modelEntity.name = "ground";
     ground.modelEntity.tags.add("ground");
@@ -421,7 +481,7 @@ export async function loadBattleGround(
     return { entity: ground.modelEntity, bounds, respawnGroundY };
   } catch (error) {
     console.error("[Ground] model load failed", error);
-    return { entity: undefined, bounds: undefined, respawnGroundY };
+    return createFallbackGround(app, player);
   }
 }
 

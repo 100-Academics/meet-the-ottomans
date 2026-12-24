@@ -624,493 +624,202 @@ const AGINCOURT_ENEMY_TYPE = "french";
 const VIENNA_ENEMY_TYPE = "polishHussar";
 const PAVIA_ENEMY_TYPE = "italian";
 
-/** Helper to stamp a uniform `maxHealth` across a battle's troop spawn list (KPI tuning). */
-function withTroopMaxHealth(points: NpcSpawnPoint[], maxHealth: number): NpcSpawnPoint[] {
-  return points.map((point) => ({ ...point, maxHealth }));
+/**
+ * Deterministically scatter `count` enemies across an elliptical battlefield
+ * band around `(0, 0)` using a golden-angle spiral so squads spread widely
+ * across the map with zero overlap and a safe player-spawn buffer.
+ */
+function generateSpreadSpawnPoints(
+  count: number,
+  type: string,
+  opts: {
+    minRadius?: number;
+    maxX: number;
+    maxZ: number;
+    maxHealth?: number;
+    seed?: number;
+    centerX?: number;
+    centerZ?: number;
+  },
+): NpcSpawnPoint[] {
+  const minRadius = opts.minRadius ?? 26;
+  const maxX = Math.max(minRadius + 10, opts.maxX);
+  const maxZ = Math.max(minRadius + 10, opts.maxZ);
+  const cx = opts.centerX ?? 0;
+  const cz = opts.centerZ ?? 0;
+  const seed = opts.seed ?? 1;
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const used = new Set<string>();
+  const points: NpcSpawnPoint[] = [];
+
+  for (let i = 0; i < count; i++) {
+    // Spread uniformly in area from inner ring out to outer edge.
+    const t = Math.sqrt((i + 0.5) / Math.max(1, count));
+    const angle = i * goldenAngle + seed * 1.13;
+    const jitter = 0.88 + (((i * 37 + seed * 19) % 25) / 100);
+    const rx = Math.min(maxX, (minRadius + t * (maxX - minRadius)) * jitter);
+    const rz = Math.min(maxZ, (minRadius + t * (maxZ - minRadius)) * jitter);
+
+    let x = Math.round((cx + Math.cos(angle) * rx) * 10) / 10;
+    let z = Math.round((cz + Math.sin(angle) * rz) * 10) / 10;
+
+    // Guarantee safe standoff from player spawn (0, 0) and strictly unique coords.
+    const distFromOrigin = Math.hypot(x, z);
+    if (distFromOrigin < minRadius) {
+      const scale = minRadius / Math.max(0.01, distFromOrigin || 1);
+      x = Math.round(x * scale * 10) / 10;
+      z = Math.round(z * scale * 10) / 10;
+    }
+    let key = `${x},${z}`;
+    let bump = 1;
+    while (used.has(key)) {
+      x = Math.round((x + 4.5 * bump) * 10) / 10;
+      z = Math.round((z + 3.2 * bump) * 10) / 10;
+      key = `${x},${z}`;
+      bump += 1;
+    }
+    used.add(key);
+
+    points.push({
+      id: i + 1,
+      team: "foe",
+      x,
+      z,
+      type,
+      ...(opts.maxHealth !== undefined ? { maxHealth: opts.maxHealth } : {}),
+    });
+  }
+  return points;
 }
 
-export const ORLEANS_BOSS_MAX_HEALTH = 590;
+export const ORLEANS_BOSS_MAX_HEALTH = 1950;
 
-// Legnica
-export const LEGNICA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = withTroopMaxHealth([
-  { id: 1, team: "foe", x: 19.73, z: 3.29, type: LEGNICA_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 22.5, z: 2.5, type: LEGNICA_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 30, z: 2.5, type: LEGNICA_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 37.5, z: 2.5, type: LEGNICA_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 17.89, z: -8.94, type: LEGNICA_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 22.5, z: -7.5, type: LEGNICA_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 30, z: -7.5, type: LEGNICA_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 37.5, z: -7.5, type: LEGNICA_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 15.36, z: 12.8, type: LEGNICA_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 22.5, z: 12.5, type: LEGNICA_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 30, z: 12.5, type: "mongol" },
-  { id: 12, team: "foe", x: 37.5, z: 12.5, type: "mongol" },
-  { id: 13, team: "foe", x: -19.73, z: 3.29, type: "mongol" },
-  { id: 14, team: "foe", x: -22.5, z: 2.5, type: "mongol" },
-  { id: 15, team: "foe", x: -17.89, z: -8.94, type: "mongol" },
-  { id: 16, team: "foe", x: -22.5, z: -7.5, type: "mongol" },
-  { id: 17, team: "foe", x: -15.36, z: 12.8, type: "mongol" },
-  { id: 18, team: "foe", x: -22.5, z: 12.5, type: "mongol" },
-  { id: 19, team: "foe", x: 0, z: 20, type: "mongol" },
-  { id: 20, team: "foe", x: 7.5, z: 20, type: "mongol" },
-  { id: 21, team: "foe", x: -8.94, z: -17.89, type: "mongol" },
-  { id: 22, team: "foe", x: 0, z: -20, type: "mongol" },
-  { id: 23, team: "foe", x: 8.94, z: -17.89, type: "mongol" },
-  { id: 24, team: "foe", x: -7.5, z: 20, type: "mongol" },
-  { id: 25, team: "foe", x: 45, z: 2.5, type: "mongol" },
-], 100);
-export const LEGNICA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 30, maxHealth: 800, type: "genghisKhan" }];
+// Legnica (1260x760m) — Period 1
+export const LEGNICA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(50, LEGNICA_ENEMY_TYPE, {
+  minRadius: 28, maxX: 240, maxZ: 170, maxHealth: 110, seed: 1,
+});
+export const LEGNICA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 65, maxHealth: 2400, type: "genghisKhan" }];
 
-// Ain Jalut
-export const AIN_JALUT_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: 20, z: 16, type: AIN_JALUT_ENEMY_TYPE },
-  { id: 3, team: "foe", x: -20, z: 16, type: AIN_JALUT_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 20, z: -16, type: AIN_JALUT_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 12.86, z: 7.72, type: AIN_JALUT_ENEMY_TYPE },
-  { id: 7, team: "foe", x: -12.86, z: 7.72, type: AIN_JALUT_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 12.86, z: -7.72, type: AIN_JALUT_ENEMY_TYPE },
-  { id: 9, team: "foe", x: -12.86, z: -7.72, type: AIN_JALUT_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 20, z: 0, type: AIN_JALUT_ENEMY_TYPE },
-  // { id: 11, team: "foe", x: -10, z: 0, type: "mongol" },
-  // { id: 12, team: "foe", x: 0, z: 6, type: "mongol" },
-  // { id: 13, team: "foe", x: 0, z: -6, type: "mongol" },
-  // { id: 14, team: "foe", x: 8, z: 6, type: "mongol" },
-  // { id: 15, team: "foe", x: -8, z: 6, type: "mongol" },
-  // { id: 16, team: "foe", x: 8, z: -6, type: "mongol" },
-  // { id: 17, team: "foe", x: -8, z: -6, type: "mongol" },
-  // { id: 18, team: "foe", x: 15, z: 3, type: "mongol" },
-  // { id: 19, team: "foe", x: -15, z: 3, type: "mongol" },
-  // { id: 20, team: "foe", x: 15, z: -3, type: "mongol" },
-  // { id: 21, team: "foe", x: -15, z: -3, type: "mongol" },
-  // { id: 22, team: "foe", x: 3, z: 10, type: "mongol" },
-  // { id: 23, team: "foe", x: -3, z: 10, type: "mongol" },
-  // { id: 24, team: "foe", x: 3, z: -10, type: "mongol" },
-  // { id: 25, team: "foe", x: -3, z: -10, type: "mongol" },
-];
-export const AIN_JALUT_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 30, maxHealth: 1510, type: "kingGeser" }];
+// Ain Jalut (2600x1530m) — Period 1
+export const AIN_JALUT_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(60, AIN_JALUT_ENEMY_TYPE, {
+  minRadius: 30, maxX: 340, maxZ: 240, maxHealth: 60, seed: 2,
+});
+export const AIN_JALUT_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 70, maxHealth: 2000, type: "kingGeser" }];
 
-// Constantinople
-export const CONSTANTINOPLE_NPC_SPAWN_POINTS: NpcSpawnPoint[] = withTroopMaxHealth([
-  { id: 1, team: "foe", x: 6, z: -37, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 9, z: -37, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 12, z: -37, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 6, z: -41, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 9, z: -41, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 12, z: -41, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 15, z: -37, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 15, z: -41, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 18, z: -37, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 18, z: -41, type: CONSTANTINOPLE_ENEMY_TYPE },
-  { id: 11, team: "foe", x: -6, z: -37, type: "templar" },
-  { id: 12, team: "foe", x: -9, z: -37, type: "templar" },
-  { id: 13, team: "foe", x: -6, z: -41, type: "templar" },
-  { id: 14, team: "foe", x: -9, z: -41, type: "templar" },
-  { id: 15, team: "foe", x: -12, z: -37, type: "templar" },
-  { id: 16, team: "foe", x: -12, z: -41, type: "templar" },
-  { id: 17, team: "foe", x: 6, z: -45, type: "templar" },
-  { id: 18, team: "foe", x: 9, z: -45, type: "templar" },
-  { id: 19, team: "foe", x: 12, z: -45, type: "templar" },
-  { id: 20, team: "foe", x: -6, z: -45, type: "templar" },
-  { id: 21, team: "foe", x: -9, z: -45, type: "templar" },
-  { id: 22, team: "foe", x: -12, z: -45, type: "templar" },
-  { id: 23, team: "foe", x: 0, z: -33, type: "templar" },
-  { id: 24, team: "foe", x: 3, z: -33, type: "templar" },
-  { id: 25, team: "foe", x: -3, z: -33, type: "templar" },
-], 45);
-export const CONSTANTINOPLE_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: -178, z: 77, maxHealth: 440, type: "christ" }];
+// Constantinople (5200x3360m) — Period 1
+export const CONSTANTINOPLE_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(60, CONSTANTINOPLE_ENEMY_TYPE, {
+  minRadius: 35, maxX: 400, maxZ: 290, maxHealth: 45, seed: 3,
+});
+export const CONSTANTINOPLE_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: -178, z: 77, maxHealth: 1100, type: "christ" }];
 
-// Orléans
-export const ORLEANS_NPC_SPAWN_POINTS: NpcSpawnPoint[] = withTroopMaxHealth([
-  { id: 1, team: "foe", x: 18, z: -18, type: ORLEANS_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 27, z: -18, type: ORLEANS_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 36, z: -18, type: ORLEANS_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 45, z: -18, type: ORLEANS_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 54, z: -18, type: ORLEANS_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 18, z: -30, type: ORLEANS_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 27, z: -30, type: ORLEANS_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 36, z: -30, type: ORLEANS_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 45, z: -30, type: ORLEANS_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 54, z: -30, type: ORLEANS_ENEMY_TYPE },
-  { id: 11, team: "foe", x: -18, z: -18, type: ORLEANS_ENEMY_TYPE },
-  { id: 12, team: "foe", x: -27, z: -18, type: ORLEANS_ENEMY_TYPE },
-  { id: 13, team: "foe", x: -18, z: -30, type: ORLEANS_ENEMY_TYPE },
-  { id: 14, team: "foe", x: -27, z: -30, type: ORLEANS_ENEMY_TYPE },
-  { id: 15, team: "foe", x: 23.72, z: -7.91, type: ORLEANS_ENEMY_TYPE },
-  { id: 16, team: "foe", x: 27, z: -6, type: ORLEANS_ENEMY_TYPE },
-  { id: 17, team: "foe", x: 36, z: -6, type: ORLEANS_ENEMY_TYPE },
-  { id: 18, team: "foe", x: -23.72, z: -7.91, type: ORLEANS_ENEMY_TYPE },
-  { id: 19, team: "foe", x: -27, z: -6, type: ORLEANS_ENEMY_TYPE },
-  { id: 20, team: "foe", x: 0, z: -25, type: ORLEANS_ENEMY_TYPE },
-  { id: 21, team: "foe", x: 11.18, z: -22.36, type: ORLEANS_ENEMY_TYPE },
-  { id: 22, team: "foe", x: -11.18, z: -22.36, type: ORLEANS_ENEMY_TYPE },
-  { id: 23, team: "foe", x: 0, z: -30, type: ORLEANS_ENEMY_TYPE },
-  { id: 24, team: "foe", x: 9, z: -30, type: ORLEANS_ENEMY_TYPE },
-  { id: 25, team: "foe", x: -9, z: -30, type: ORLEANS_ENEMY_TYPE },
-], 50);
+// Orléans (5200x2900m) — Period 2
+export const ORLEANS_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(70, ORLEANS_ENEMY_TYPE, {
+  minRadius: 34, maxX: 410, maxZ: 290, maxHealth: 40, seed: 4,
+});
 
-// Chosin Reservoir
-export const CHOSIN_RESERVOIR_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: 19.73, z: 3.29, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 22.5, z: 2.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 30, z: 2.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 37.5, z: 2.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 17.89, z: -8.94, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 22.5, z: -7.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 30, z: -7.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 37.5, z: -7.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 15.36, z: 12.8, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 22.5, z: 12.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 30, z: 12.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 12, team: "foe", x: 37.5, z: 12.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 13, team: "foe", x: -19.73, z: 3.29, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 14, team: "foe", x: -22.5, z: 2.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 15, team: "foe", x: -17.89, z: -8.94, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 16, team: "foe", x: -22.5, z: -7.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 17, team: "foe", x: -15.36, z: 12.8, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 18, team: "foe", x: -22.5, z: 12.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 19, team: "foe", x: 0, z: 20, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 20, team: "foe", x: 7.5, z: 20, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 21, team: "foe", x: -8.94, z: -17.89, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 22, team: "foe", x: 0, z: -20, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 23, team: "foe", x: 8.94, z: -17.89, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 24, team: "foe", x: -7.5, z: 20, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-  { id: 25, team: "foe", x: 45, z: 2.5, type: CHOSIN_RESERVOIR_ENEMY_TYPE },
-];
-export const CHOSIN_RESERVOIR_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 30, maxHealth: 1440, type: "nineTailedFox" }];
+// Chosin Reservoir (2600x1450m) — Period 6
+export const CHOSIN_RESERVOIR_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(70, CHOSIN_RESERVOIR_ENEMY_TYPE, {
+  minRadius: 30, maxX: 340, maxZ: 240, maxHealth: 85, seed: 5,
+});
+export const CHOSIN_RESERVOIR_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 75, maxHealth: 4200, type: "nineTailedFox" }];
 
-// Gallipoli
-export const GALLIPOLI_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: 19.73, z: 3.29, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 22.5, z: 2.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 30, z: 2.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 37.5, z: 2.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 17.89, z: -8.94, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 22.5, z: -7.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 30, z: -7.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 37.5, z: -7.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 15.36, z: 12.8, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 22.5, z: 12.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 30, z: 12.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 12, team: "foe", x: 37.5, z: 12.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 13, team: "foe", x: -19.73, z: 3.29, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 14, team: "foe", x: -22.5, z: 2.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 15, team: "foe", x: -17.89, z: -8.94, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 16, team: "foe", x: -22.5, z: -7.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 17, team: "foe", x: -15.36, z: 12.8, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 18, team: "foe", x: -22.5, z: 12.5, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 19, team: "foe", x: 0, z: 20, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 20, team: "foe", x: 7.5, z: 20, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 21, team: "foe", x: -8.94, z: -17.89, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 22, team: "foe", x: 0, z: -20, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 23, team: "foe", x: 8.94, z: -17.89, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 24, team: "foe", x: -7.5, z: 20, type: GALLIPOLI_ENEMY_TYPE },
-  { id: 25, team: "foe", x: 45, z: 2.5, type: GALLIPOLI_ENEMY_TYPE },
-];
-export const GALLIPOLI_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 30, maxHealth: 2560, type: "kinGerorge" }];
+// Gallipoli (1300x760m) — Period 5
+export const GALLIPOLI_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(55, GALLIPOLI_ENEMY_TYPE, {
+  minRadius: 28, maxX: 250, maxZ: 175, maxHealth: 140, seed: 6,
+});
+export const GALLIPOLI_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 65, maxHealth: 5200, type: "kinGerorge" }];
 
-// Ridaniya — ~30 Mamluk troops spread far from center (±200–300) in small clusters (~3-5 per group). Baybars arrives as reinforcement after they fall.
-export const RIDANIYA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = withTroopMaxHealth([
-  // Cluster A — far northwest corner
-  { id: 1, team: "foe", x: -240, z: 260, type: RIDANIYA_ENEMY_TYPE },
-  { id: 2, team: "foe", x: -235, z: 270, type: RIDANIYA_ENEMY_TYPE },
-  { id: 3, team: "foe", x: -245, z: 250, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster B — far northeast corner
-  { id: 4, team: "foe", x: 230, z: 260, type: RIDANIYA_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 240, z: 270, type: RIDANIYA_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 235, z: 250, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster C — far southwest corner
-  { id: 7, team: "foe", x: -250, z: -240, type: RIDANIYA_ENEMY_TYPE },
-  { id: 8, team: "foe", x: -260, z: -235, type: RIDANIYA_ENEMY_TYPE },
-  { id: 9, team: "foe", x: -245, z: -245, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster D — far southeast corner
-  { id: 10, team: "foe", x: 240, z: -260, type: RIDANIYA_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 250, z: -250, type: RIDANIYA_ENEMY_TYPE },
-  { id: 12, team: "foe", x: 235, z: -245, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster E — far north line
-  { id: 13, team: "foe", x: -200, z: 280, type: RIDANIYA_ENEMY_TYPE },
-  { id: 14, team: "foe", x: -210, z: 290, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster F — far south line
-  { id: 15, team: "foe", x: 200, z: -280, type: RIDANIYA_ENEMY_TYPE },
-  { id: 16, team: "foe", x: 210, z: -290, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster G — far west line
-  { id: 17, team: "foe", x: -280, z: 200, type: RIDANIYA_ENEMY_TYPE },
-  { id: 18, team: "foe", x: -290, z: 210, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster H — far east line
-  { id: 19, team: "foe", x: 270, z: 230, type: RIDANIYA_ENEMY_TYPE },
-  { id: 20, team: "foe", x: 280, z: 240, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster I — mid-north skirmish line
-  { id: 21, team: "foe", x: -260, z: 270, type: RIDANIYA_ENEMY_TYPE },
-  { id: 22, team: "foe", x: -255, z: 280, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster J — mid-south skirmish line
-  { id: 23, team: "foe", x: 250, z: -270, type: RIDANIYA_ENEMY_TYPE },
-  { id: 24, team: "foe", x: 260, z: -265, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster K — mid-west skirmish line
-  { id: 25, team: "foe", x: -270, z: -230, type: RIDANIYA_ENEMY_TYPE },
-  { id: 26, team: "foe", x: -280, z: -240, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster L — mid-east skirmish line
-  { id: 27, team: "foe", x: 260, z: 250, type: RIDANIYA_ENEMY_TYPE },
-  { id: 28, team: "foe", x: 270, z: 260, type: RIDANIYA_ENEMY_TYPE },
-  // Cluster M — scattered advanced scouts
-  { id: 29, team: "foe", x: -220, z: -280, type: RIDANIYA_ENEMY_TYPE },
-  { id: 30, team: "foe", x: 230, z: 280, type: RIDANIYA_ENEMY_TYPE },
-], 65);
-export const RIDANIYA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 30, maxHealth: 1000, type: "baybars" }];
+// Ridaniya (2600x1530m) — Period 3
+export const RIDANIYA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(65, RIDANIYA_ENEMY_TYPE, {
+  minRadius: 35, maxX: 360, maxZ: 260, maxHealth: 75, seed: 7,
+});
+export const RIDANIYA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 75, maxHealth: 2600, type: "baybars" }];
 
-// Gettysburg
-export const GETTYSBURG_NPC_SPAWN_POINTS: NpcSpawnPoint[] = withTroopMaxHealth([
-  { id: 1, team: "foe", x: 50, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 55, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 60, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 65, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 70, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 50, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 55, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 60, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 65, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 70, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 11, team: "foe", x: -50, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 12, team: "foe", x: -55, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 13, team: "foe", x: -50, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 14, team: "foe", x: -55, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 15, team: "foe", x: 50, z: -40, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 16, team: "foe", x: 55, z: -40, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 17, team: "foe", x: 60, z: -40, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 18, team: "foe", x: -50, z: -40, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 19, team: "foe", x: -55, z: -40, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 20, team: "foe", x: 0, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 21, team: "foe", x: 10, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 22, team: "foe", x: -10, z: -50, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 23, team: "foe", x: 0, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 24, team: "foe", x: 10, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-  { id: 25, team: "foe", x: -10, z: -60, type: GETTYSBURG_ENEMY_TYPE },
-], 90);
-export const GETTYSBURG_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 80, maxHealth: 1010, type: "uncleSam" }];
+// Gettysburg (2600x1530m) — Period 4
+export const GETTYSBURG_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(70, GETTYSBURG_ENEMY_TYPE, {
+  minRadius: 34, maxX: 360, maxZ: 260, maxHealth: 80, seed: 8,
+});
+export const GETTYSBURG_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 85, maxHealth: 3200, type: "uncleSam" }];
 
-// Kyiv
-export const KYIV_NPC_SPAWN_POINTS: NpcSpawnPoint[] = withTroopMaxHealth([
-  { id: 1, team: "foe", x: 20, z: 15, type: KYIV_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 30, z: 10, type: KYIV_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 40, z: 5, type: KYIV_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 25, z: -5, type: KYIV_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 35, z: -10, type: KYIV_ENEMY_TYPE },
-  { id: 6, team: "foe", x: -20, z: 15, type: KYIV_ENEMY_TYPE },
-  { id: 7, team: "foe", x: -30, z: 10, type: KYIV_ENEMY_TYPE },
-  { id: 8, team: "foe", x: -40, z: 5, type: KYIV_ENEMY_TYPE },
-  { id: 9, team: "foe", x: -25, z: -5, type: KYIV_ENEMY_TYPE },
-  { id: 10, team: "foe", x: -35, z: -10, type: KYIV_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 15, z: 25, type: KYIV_ENEMY_TYPE },
-  { id: 12, team: "foe", x: -15, z: 25, type: KYIV_ENEMY_TYPE },
-  { id: 13, team: "foe", x: 0, z: 20, type: KYIV_ENEMY_TYPE },
-  { id: 14, team: "foe", x: 10, z: -20, type: KYIV_ENEMY_TYPE },
-  { id: 15, team: "foe", x: -10, z: -20, type: KYIV_ENEMY_TYPE },
-  { id: 16, team: "foe", x: 0, z: -15, type: KYIV_ENEMY_TYPE },
-  { id: 17, team: "foe", x: 45, z: 15, type: KYIV_ENEMY_TYPE },
-  { id: 18, team: "foe", x: -45, z: 15, type: KYIV_ENEMY_TYPE },
-  { id: 19, team: "foe", x: 10, z: 30, type: KYIV_ENEMY_TYPE },
-  { id: 20, team: "foe", x: -10, z: 30, type: KYIV_ENEMY_TYPE },
-  { id: 21, team: "foe", x: 20, z: -25, type: KYIV_ENEMY_TYPE },
-  { id: 22, team: "foe", x: -20, z: -25, type: KYIV_ENEMY_TYPE },
-  { id: 23, team: "foe", x: 5, z: -30, type: KYIV_ENEMY_TYPE },
-  { id: 24, team: "foe", x: -5, z: -30, type: KYIV_ENEMY_TYPE },
-  { id: 25, team: "foe", x: 0, z: 35, type: KYIV_ENEMY_TYPE },
-], 75);
-export const KYIV_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 0, maxHealth: 990, type: "stalin" }];
+// Kyiv (5200x3060m) — Period 7
+export const KYIV_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(80, KYIV_ENEMY_TYPE, {
+  minRadius: 36, maxX: 430, maxZ: 300, maxHealth: 70, seed: 9,
+});
+export const KYIV_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 75, maxHealth: 2400, type: "stalin" }];
 
-// Stalingrad
-export const STALINGRAD_NPC_SPAWN_POINTS: NpcSpawnPoint[] = withTroopMaxHealth([
-  { id: 1, team: "foe", x: 19.73, z: 3.29,    type: STALINGRAD_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 22.5, z: 2.5,    type: STALINGRAD_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 30, z: 2.5,   type: STALINGRAD_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 37.5, z: 2.5,   type: STALINGRAD_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 17.89, z: -8.94,   type: STALINGRAD_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 22.5, z: -7.5,   type: STALINGRAD_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 30, z: -7.5,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 37.5, z: -7.5,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 15.36, z: 12.8,    type: STALINGRAD_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 22.5, z: 12.5,   type: STALINGRAD_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 30, z: 12.5,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 12, team: "foe", x: 37.5, z: 12.5,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 13, team: "foe", x: -19.73, z: 3.29,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 14, team: "foe", x: -22.5, z: 2.5,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 15, team: "foe", x: -17.89, z: -8.94, type: STALINGRAD_ENEMY_TYPE },
-  { id: 16, team: "foe", x: -22.5, z: -7.5, type: STALINGRAD_ENEMY_TYPE },
-  { id: 17, team: "foe", x: -15.36, z: 12.8,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 18, team: "foe", x: -22.5, z: 12.5,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 19, team: "foe", x: 0, z: 20,   type: STALINGRAD_ENEMY_TYPE },
-  { id: 20, team: "foe", x: 7.5, z: 20,   type: STALINGRAD_ENEMY_TYPE },
-  { id: 21, team: "foe", x: -8.94, z: -17.89, type: STALINGRAD_ENEMY_TYPE },
-  { id: 22, team: "foe", x: 0, z: -20,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 23, team: "foe", x: 8.94, z: -17.89,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 24, team: "foe", x: -7.5, z: 20,  type: STALINGRAD_ENEMY_TYPE },
-  { id: 25, team: "foe", x: 45, z: 2.5,  type: STALINGRAD_ENEMY_TYPE },
-], 65);
-export const STALINGRAD_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 0, maxHealth: 820, type: "lenin" }];
+// Stalingrad (5200x3060m) — Period 5
+export const STALINGRAD_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(75, STALINGRAD_ENEMY_TYPE, {
+  minRadius: 36, maxX: 430, maxZ: 300, maxHealth: 50, seed: 10,
+});
+export const STALINGRAD_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 75, maxHealth: 2450, type: "lenin" }];
 
-// Three Emperors
-export const THREE_EMPERORS_NPC_SPAWN_POINTS: NpcSpawnPoint[] = withTroopMaxHealth([
-  { id: 1, team: "foe", x: 19.73, z: 3.29, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 22.5, z: 2.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 30, z: 2.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 37.5, z: 2.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 17.89, z: -8.94, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 22.5, z: -7.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 30, z: -7.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 37.5, z: -7.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 15.36, z: 12.8, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 22.5, z: 12.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 30, z: 12.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 12, team: "foe", x: 37.5, z: 12.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 13, team: "foe", x: -19.73, z: 3.29, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 14, team: "foe", x: -22.5, z: 2.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 15, team: "foe", x: -17.89, z: -8.94, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 16, team: "foe", x: -22.5, z: -7.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 17, team: "foe", x: -15.36, z: 12.8, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 18, team: "foe", x: -22.5, z: 12.5, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 19, team: "foe", x: 0, z: 20, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 20, team: "foe", x: 7.5, z: 20, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 21, team: "foe", x: -8.94, z: -17.89, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 22, team: "foe", x: 0, z: -20, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 23, team: "foe", x: 8.94, z: -17.89, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 24, team: "foe", x: -7.5, z: 20, type: THREE_EMPERORS_ENEMY_TYPE },
-  { id: 25, team: "foe", x: 45, z: 2.5, type: THREE_EMPERORS_ENEMY_TYPE },
-], 60);
-export const THREE_EMPERORS_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 0, maxHealth: 800, type: "napoleon" }];
+// Three Emperors / Austerlitz (5200x3060m) — Period 4
+export const THREE_EMPERORS_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(70, THREE_EMPERORS_ENEMY_TYPE, {
+  minRadius: 36, maxX: 420, maxZ: 295, maxHealth: 55, seed: 11,
+});
+export const THREE_EMPERORS_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 75, maxHealth: 2400, type: "napoleon" }];
 
-// Verdun
-export const VERDUN_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: 19.73, z: 3.29, type: VERDUN_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 22.5, z: 2.5, type: VERDUN_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 30, z: 2.5, type: VERDUN_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 37.5, z: 2.5, type: VERDUN_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 17.89, z: -8.94, type: VERDUN_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 22.5, z: -7.5, type: VERDUN_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 30, z: -7.5, type: VERDUN_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 37.5, z: -7.5, type: VERDUN_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 15.36, z: 12.8, type: VERDUN_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 22.5, z: 12.5, type: VERDUN_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 30, z: 12.5, type: VERDUN_ENEMY_TYPE },
-  { id: 12, team: "foe", x: 37.5, z: 12.5, type: VERDUN_ENEMY_TYPE },
-  { id: 13, team: "foe", x: -19.73, z: 3.29, type: VERDUN_ENEMY_TYPE },
-  { id: 14, team: "foe", x: -22.5, z: 2.5, type: VERDUN_ENEMY_TYPE },
-  { id: 15, team: "foe", x: -17.89, z: -8.94, type: VERDUN_ENEMY_TYPE },
-  { id: 16, team: "foe", x: -22.5, z: -7.5, type: VERDUN_ENEMY_TYPE },
-  { id: 17, team: "foe", x: -15.36, z: 12.8, type: VERDUN_ENEMY_TYPE },
-  { id: 18, team: "foe", x: -22.5, z: 12.5, type: VERDUN_ENEMY_TYPE },
-  { id: 19, team: "foe", x: 0, z: 20, type: VERDUN_ENEMY_TYPE },
-  { id: 20, team: "foe", x: 7.5, z: 20, type: VERDUN_ENEMY_TYPE },
-  { id: 21, team: "foe", x: -8.94, z: -17.89, type: VERDUN_ENEMY_TYPE },
-  { id: 22, team: "foe", x: 0, z: -20, type: VERDUN_ENEMY_TYPE },
-  { id: 23, team: "foe", x: 8.94, z: -17.89, type: VERDUN_ENEMY_TYPE },
-  { id: 24, team: "foe", x: -7.5, z: 20, type: VERDUN_ENEMY_TYPE },
-  { id: 25, team: "foe", x: 45, z: 2.5, type: VERDUN_ENEMY_TYPE },
-];
-export const VERDUN_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 0, maxHealth: 1610, type: "napoleon" }];
+// Verdun (1990x1150m) — Period 5
+export const VERDUN_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(65, VERDUN_ENEMY_TYPE, {
+  minRadius: 32, maxX: 320, maxZ: 220, maxHealth: 105, seed: 12,
+});
+export const VERDUN_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 70, maxHealth: 3600, type: "napoleon" }];
 
-// Yorktown — player spawns near the battlefield center (getRenderableBounds center
-// fallback is (0,?,0)); keep troop spawns >= ~12 units away from (0,0) so the
-// player is not ambushed from spawn.
-export const YORKTOWN_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: 20, z: -14, type: YORKTOWN_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 26, z: -10, type: YORKTOWN_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 32, z: -14, type: YORKTOWN_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 38, z: -10, type: YORKTOWN_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 44, z: -14, type: YORKTOWN_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 20, z: -20, type: YORKTOWN_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 26, z: -20, type: YORKTOWN_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 32, z: -20, type: YORKTOWN_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 38, z: -20, type: YORKTOWN_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 44, z: -20, type: YORKTOWN_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 20, z: -26, type: YORKTOWN_ENEMY_TYPE },
-  { id: 12, team: "foe", x: 26, z: -28, type: YORKTOWN_ENEMY_TYPE },
-  { id: 13, team: "foe", x: 32, z: -28, type: YORKTOWN_ENEMY_TYPE },
-  { id: 14, team: "foe", x: 38, z: -28, type: YORKTOWN_ENEMY_TYPE },
-  { id: 15, team: "foe", x: 44, z: -28, type: YORKTOWN_ENEMY_TYPE },
-];
-export const YORKTOWN_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 0, maxHealth: 1760, type: "georgeWashington" }];
+// Yorktown (2600x1530m) — Period 4
+export const YORKTOWN_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(65, YORKTOWN_ENEMY_TYPE, {
+  minRadius: 28, maxX: 350, maxZ: 250, maxHealth: 85, seed: 13,
+});
+export const YORKTOWN_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 80, maxHealth: 3300, type: "georgeWashington" }];
 
-// Saigon — fall of Saigon ambush of Viet Cong / NVA soldiers around the player's entry waypoint.
-export const SAIGON_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: 19.73, z: 3.29, type: SAIGON_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 22.5, z: -5, type: SAIGON_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 30, z: 2.5, type: SAIGON_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 37.5, z: -7.5, type: SAIGON_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 15.36, z: 12.8, type: SAIGON_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 22.5, z: 12.5, type: SAIGON_ENEMY_TYPE },
-  { id: 7, team: "foe", x: -19.73, z: 3.29, type: SAIGON_ENEMY_TYPE },
-  { id: 8, team: "foe", x: -22.5, z: -7.5, type: SAIGON_ENEMY_TYPE },
-];
-export const SAIGON_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 0, maxHealth: 4380, type: "vietnamDragonKing" }];
+// Saigon (1300x760m) — Period 6
+export const SAIGON_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(55, SAIGON_ENEMY_TYPE, {
+  minRadius: 28, maxX: 240, maxZ: 170, maxHealth: 125, seed: 14,
+});
+export const SAIGON_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 65, maxHealth: 6600, type: "vietnamDragonKing" }];
 
-// ginbirey Halev — Suez canal assault. Rifle-cover squads hold the crossing
-// point, biblical twins Cain & Abel flank the boss pedestal.
-export const ABIREY_HALEV_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: 20, z: 0, type: ABIREY_HALEV_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 0, z: 20, type: ABIREY_HALEV_ENEMY_TYPE },
-  { id: 3, team: "foe", x: -20, z: 0, type: ABIREY_HALEV_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 0, z: -20, type: ABIREY_HALEV_ENEMY_TYPE },
-];
+// Abirey-Halev / Suez (1376x840m) — Period 6
+export const ABIREY_HALEV_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(55, ABIREY_HALEV_ENEMY_TYPE, {
+  minRadius: 28, maxX: 250, maxZ: 180, maxHealth: 115, seed: 15,
+});
 export const ABIREY_HALEV_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [
-  { id: 99, team: "foe", x: -4, z: 0, maxHealth: 2450, type: "cain" },
-  { id: 100, team: "foe", x: 4, z: 0, maxHealth: 2450, type: "abel" },
+  { id: 99, team: "foe", x: -12, z: 55, maxHealth: 3750, type: "cain" },
+  { id: 100, team: "foe", x: 12, z: 55, maxHealth: 3750, type: "abel" },
 ];
 
-// Anaconda
-export const ANACONDA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-{ id: 1, team: "foe", x: 20, z: -16, type: ANACONDA_ENEMY_TYPE },
-{ id: 2, team: "foe", x: -16, z: 20, type: ANACONDA_ENEMY_TYPE },
-{ id: 3, team: "foe", x: 30, z: 10, type: ANACONDA_ENEMY_TYPE },
-];
-export const ANACONDA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: -20, z: 25, maxHealth: 3910, type: "binLadin" }];
+// Anaconda / Shahikot (2600x1530m) — Period 7
+export const ANACONDA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(65, ANACONDA_ENEMY_TYPE, {
+  minRadius: 32, maxX: 350, maxZ: 250, maxHealth: 90, seed: 16,
+});
+export const ANACONDA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: -20, z: 75, maxHealth: 5800, type: "binLadin" }];
 
-// Arnon
-export const ARNON_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: 19.73, z: 3.29, type: ARNON_ENEMY_TYPE },
-];
-export const ARNON_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 0, maxHealth: 4080, type: "moses" }];
+// Arnon (2675x1530m) — Period 7
+export const ARNON_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(65, ARNON_ENEMY_TYPE, {
+  minRadius: 32, maxX: 350, maxZ: 250, maxHealth: 90, seed: 17,
+});
+export const ARNON_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 70, maxHealth: 5750, type: "moses" }];
 
-// Agincourt
-export const AGINCOURT_NPC_SPAWN_POINTS: NpcSpawnPoint[] = withTroopMaxHealth([
-  { id: 1, team: "foe", x: 14.4, z: 5.4, type: AGINCOURT_ENEMY_TYPE },
-  { id: 2, team: "foe", x: 14.4, z: 7.2, type: AGINCOURT_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 14.4, z: 9, type: AGINCOURT_ENEMY_TYPE },
-  { id: 4, team: "foe", x: 14.4, z: 10.8, type: AGINCOURT_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 14.4, z: 12.6, type: AGINCOURT_ENEMY_TYPE },
-  { id: 6, team: "foe", x: 14.4, z: 14.4, type: AGINCOURT_ENEMY_TYPE },
-  { id: 7, team: "foe", x: 14.4, z: 16.2, type: AGINCOURT_ENEMY_TYPE },
-  { id: 8, team: "foe", x: 14.4, z: 18, type: AGINCOURT_ENEMY_TYPE },
-  { id: 9, team: "foe", x: 14.4, z: 19.8, type: AGINCOURT_ENEMY_TYPE },
-  { id: 10, team: "foe", x: 14.4, z: 21.6, type: AGINCOURT_ENEMY_TYPE },
-  { id: 11, team: "foe", x: 14.4, z: 23.4, type: AGINCOURT_ENEMY_TYPE },
-  { id: 12, team: "foe", x: 14.4, z: 25.2, type: AGINCOURT_ENEMY_TYPE },
-  { id: 13, team: "foe", x: 14.4, z: 27, type: AGINCOURT_ENEMY_TYPE },
-], 90);
-// Change boss spawn type for Agincourt to William the Conquerer
-export const AGINCOURT_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 0, maxHealth: 660, type: "williamTheConquerer" }];
+// Agincourt (5500x3060m) — Period 2
+export const AGINCOURT_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(70, AGINCOURT_ENEMY_TYPE, {
+  minRadius: 35, maxX: 410, maxZ: 290, maxHealth: 40, seed: 18,
+});
+export const AGINCOURT_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 75, maxHealth: 1920, type: "williamTheConquerer" }];
 
-// Vienna
-export const VIENNA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: 15, z: 2.5, type: VIENNA_ENEMY_TYPE },
-  { id: 2, team: "foe", x: -12.86, z: 7.72, type: VIENNA_ENEMY_TYPE },
-  { id: 3, team: "foe", x: 10.61, z: -10.61, type: VIENNA_ENEMY_TYPE },
-  { id: 4, team: "foe", x: -7.72, z: -12.86, type: VIENNA_ENEMY_TYPE },
-  { id: 5, team: "foe", x: 20, z: 5, type: VIENNA_ENEMY_TYPE },
-];
-export const VIENNA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 0, maxHealth: 3630, type: "wingedHussarBoss" }];
+// Vienna (1300x760m) — Period 3
+export const VIENNA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(55, VIENNA_ENEMY_TYPE, {
+  minRadius: 28, maxX: 240, maxZ: 170, maxHealth: 110, seed: 19,
+});
+export const VIENNA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 65, maxHealth: 4300, type: "wingedHussarBoss" }];
 
-// Pavia
-export const PAVIA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = [
-  { id: 1, team: "foe", x: -150, z: 100, type: PAVIA_ENEMY_TYPE },
-  { id: 2, team: "foe", x: -150, z: 100, type: PAVIA_ENEMY_TYPE },
-  { id: 3, team: "foe", x: -150, z: 100, type: PAVIA_ENEMY_TYPE },
-  { id: 4, team: "foe", x: -150, z: 100, type: PAVIA_ENEMY_TYPE },
-  { id: 5, team: "foe", x: -150, z: 100, type: PAVIA_ENEMY_TYPE },
-];
-export const PAVIA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 80, maxHealth: 3670, type: "caesar" }];
+// Pavia (1300x760m) — Period 3
+export const PAVIA_NPC_SPAWN_POINTS: NpcSpawnPoint[] = generateSpreadSpawnPoints(55, PAVIA_ENEMY_TYPE, {
+  minRadius: 28, maxX: 240, maxZ: 170, maxHealth: 110, seed: 20,
+});
+export const PAVIA_BOSS_SPAWN_POINT: NpcSpawnPoint[] = [{ id: 99, team: "foe", x: 0, z: 80, maxHealth: 4400, type: "caesar" }];
 
-// Northwood High School — do not investigate further
+// Northwood High School — secret boss rush
 export const NORTHWOOD_HIGH_AIR_LADIN_SPAWN_POINT: NpcSpawnPoint[] = [
- { id: 98, team: "foe", x: 0, z: 0, maxHealth: 500, type: "AirLadin" }
+  { id: 98, team: "foe", x: 0, z: 0, maxHealth: 3200, type: "AirLadin" }
 ];
 export const NORTHWOOD_HIGH_TOWER_SPAWN_POINT: NpcSpawnPoint[] = [
-  { id: 99, team: "foe", x: 0, z: 0, maxHealth: 9000, type: "towerBoss" }
+  { id: 99, team: "foe", x: 0, z: 0, maxHealth: 21000, type: "towerBoss" }
 ];

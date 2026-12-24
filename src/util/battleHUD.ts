@@ -310,13 +310,9 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
   const bowChargeEl = document.getElementById('hud-bow-charge');
   const bowChargeFill = document.getElementById('hud-bow-charge-fill');
   if (bowChargeEl && bowChargeFill) {
-    const isBow = typeof (player as any).isBowEquipped === 'function' && (player as any).isBowEquipped();
-    const instantReady = isBow && typeof (player as any).isBowInstantChargeReady === 'function' && (player as any).isBowInstantChargeReady();
     const charging = typeof (player as any).isBowCharging === 'function' && (player as any).isBowCharging();
-    if (charging || instantReady) {
-      const ratio = instantReady
-        ? 1
-        : (typeof (player as any).getBowChargeRatio === 'function' ? (player as any).getBowChargeRatio() : 0);
+    if (charging) {
+      const ratio = typeof (player as any).getBowChargeRatio === 'function' ? (player as any).getBowChargeRatio() : 0;
       bowChargeEl.classList.add('visible');
       bowChargeFill.style.width = `${Math.round(ratio * 100)}%`;
       bowChargeFill.classList.toggle('full', ratio >= 0.95);

@@ -420,10 +420,10 @@ void getAlbedo() {
 
     vec3 wallRawX = texture2D(uBuildingWallTex, uvX).rgb;
     vec3 wallRawZ = texture2D(uBuildingWallTex, uvZ).rgb;
-    vec3 wallTex = pow(mix(wallRawZ, wallRawX, blendX), vec3(2.2));
+    vec3 wallTex = pow(max(mix(wallRawZ, wallRawX, blendX), vec3(0.0)), vec3(2.2));
 
     vec2 uvRoof = vPositionW.xz * uBuildingRoofScale;
-    vec3 roofTex = pow(texture2D(uBuildingRoofTex, uvRoof).rgb, vec3(2.2));
+    vec3 roofTex = pow(max(texture2D(uBuildingRoofTex, uvRoof).rgb, vec3(0.0)), vec3(2.2));
 
     float nA = buildingValueNoise(vPositionW.xz * 0.032);
     float nB = buildingValueNoise(vPositionW.xz * 0.068 + vec2(11.3, 7.1));

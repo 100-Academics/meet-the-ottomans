@@ -8,7 +8,7 @@ export interface WeaponRaycastHit {
     isHeadshot: boolean;
 }
 
-const DEFAULT_HEADSHOT_HEIGHT_RATIO = 0.74;
+const DEFAULT_HEADSHOT_HEIGHT_RATIO = 0.66;
 
 /**
  * Determine whether a world-space hit point landed inside the upper head zone

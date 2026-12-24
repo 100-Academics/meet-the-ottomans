@@ -1,4 +1,5 @@
 import { AppBase, Entity, StandardMaterial, Vec3 } from 'playcanvas';
+import { measureEntityVerticalMetrics } from '../world/npc/npcProceduralAnim';
 import { registerSceneCleanup } from './sceneCleanup';
 import { createVfxMaterial, spawnImpactBurst, spawnMuzzleFlash } from './vfx';
 
@@ -25,12 +26,17 @@ import { createVfxMaterial, spawnImpactBurst, spawnMuzzleFlash } from './vfx';
  *   - All timers are cleared on expiry, on hit, and via scene cleanup.
  */
 
+export interface ProjectileHitControls {
+  /** Expand the projectile's remaining hit budget mid-flight (e.g. headshot pierce). */
+  setMinMaxHits: (minTotalHits: number) => void;
+}
+
 export interface ProjectileTarget {
   entity: Entity;
   /** NPC hitbox radius; defaults to 1.0 when omitted. */
   hitRadius?: number;
-  /** Called (once per target) when the projectile hits; receives world impact point. */
-  onHit?: (hitPoint: Vec3) => void;
+  /** Called (once per target) when the projectile hits; receives world impact point and hit controls. */
+  onHit?: (hitPoint: Vec3, controls: ProjectileHitControls) => void;
 }
 
 export interface SpawnProjectileOptions {
@@ -161,7 +167,14 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
     raycastFirst?: (start: Vec3, end: Vec3) => { entity?: Entity | null; point?: Vec3 } | null;
   } | undefined;
 
-  const maxHits = Math.max(1, Math.floor(opts.maxHits ?? 1));
+  let maxHits = Math.max(1, Math.floor(opts.maxHits ?? 1));
+  const hitControls: ProjectileHitControls = {
+    setMinMaxHits: (minTotalHits: number) => {
+      if (Number.isFinite(minTotalHits) && minTotalHits > maxHits) {
+        maxHits = Math.floor(minTotalHits);
+      }
+    },
+  };
   const hitEntities = new Set<Entity>();
   let hitCount = 0;
 
@@ -230,7 +243,7 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
             scale: isArrow ? 0.85 : 0.75,
             sparkCount: 6,
           });
-          target.onHit?.(hitPos);
+          target.onHit?.(hitPos, hitControls);
           if (hitCount >= maxHits) {
             destroy();
             return;
@@ -252,27 +265,32 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
       }
     }
 
-    // Radius fallback (also used when no raycast hit the target's body).
+    // Vertical-cylinder radius fallback (also used when raycast misses the body mesh).
     for (const target of opts.targets) {
       if (!target.entity.parent || hitEntities.has(target.entity)) continue;
       const targetPos = target.entity.getPosition();
       const dx = targetPos.x - newPos.x;
-      const dy = targetPos.y - newPos.y;
       const dz = targetPos.z - newPos.z;
-      if (Math.sqrt(dx * dx + dy * dy + dz * dz) <= Math.max(1.0, target.hitRadius ?? 1.0)) {
-        const impactPos = newPos.clone();
-        hitEntities.add(target.entity);
-        hitCount += 1;
-        spawnImpactBurst(app, impactPos, {
-          color: opts.impactColor ?? tracerColor,
-          scale: isArrow ? 0.85 : 0.75,
-          sparkCount: 6,
-        });
-        target.onHit?.(impactPos);
-        if (hitCount >= maxHits) {
-          destroy();
-          return;
-        }
+      const radius = Math.max(1.0, target.hitRadius ?? 1.0);
+      if (Math.hypot(dx, dz) > radius) continue;
+
+      const metrics = measureEntityVerticalMetrics(target.entity, 2.0);
+      const minY = targetPos.y - metrics.pivotToFeetY - 0.35;
+      const maxY = targetPos.y - metrics.pivotToFeetY + metrics.height + 0.35;
+      if (newPos.y < minY || newPos.y > maxY) continue;
+
+      const impactPos = newPos.clone();
+      hitEntities.add(target.entity);
+      hitCount += 1;
+      spawnImpactBurst(app, impactPos, {
+        color: opts.impactColor ?? tracerColor,
+        scale: isArrow ? 0.85 : 0.75,
+        sparkCount: 6,
+      });
+      target.onHit?.(impactPos, hitControls);
+      if (hitCount >= maxHits) {
+        destroy();
+        return;
       }
     }
 
