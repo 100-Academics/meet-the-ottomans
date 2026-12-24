@@ -1,6 +1,6 @@
 /**
  * Title card splash screen displayed before the intro slides.
- * Shows "A 100% Academic Game", small text "totallyacademic.dpns.org",
+ * Shows "A 100% Academic Game", small text "https://100-academics.github.io/website/",
  * and the 100% Academics logo. Click or press any key to continue.
  */
 
@@ -20,7 +20,7 @@ export async function showTitleCard(): Promise<void> {
         <img src="100-percent-academics-logo.png" alt="100% Academics logo" class="logo-image" />
       </div>
       <h1 class="title-card-heading">A 100% Academic Game</h1>
-      <p class="title-card-subtitle">totallyacademic.dpns.org</p>
+      <p class="title-card-subtitle">https://100-academics.github.io/website/</p>
       <p class="title-card-hint">Click or press any key to continue</p>
     </div>
   `;
