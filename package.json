@@ -4,11 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "node ./scripts/ensure-node-version.cjs && node ./scripts/extract-tower.cjs",
+    "predev": "node ./scripts/ensure-node-version.cjs",
     "dev": "vite",
-    "prebuild": "node ./scripts/extract-tower.cjs",
     "build": "tsc && vite build",
-    "prepreview": "node ./scripts/extract-tower.cjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

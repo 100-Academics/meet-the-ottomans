@@ -173,8 +173,6 @@ file for the authoritative list.
 
 - `scripts/ensure-node-version.cjs` (predev) enforces the pinned Node range
   (`^20.19.0 || >=22.12.0`).
-- `scripts/extract-tower.cjs` (predev/prebuild/prepreview) unpacks
-  `src/assets/models/Tower_00001_.7z` via 7zip-bin, cached by sha256 marker.
 - `scripts/world/sphereHeightmap.js`, `sphereTexture.js` — plain-JS globe
   displacement/texture helpers with no type declarations; imported in `default.ts`
   behind `@ts-expect-error`. Keep those comments in place.
