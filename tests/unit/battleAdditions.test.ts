@@ -1,3 +1,4 @@
+import { BossWaves } from '@/world/npc/bossWaves';
 import { expect, it } from 'vitest';
 import { BattleSkills } from '@/player/skills';
 import { createWeaponForSlot } from '@/player/weapon/weaponLoadout';
@@ -14,11 +15,11 @@ it('spends one point per five kills and caps each branch at two', () => {
   expect(skills.points).toBe(0);
 });
 
-it('trades reach for damage when switching from spear to axe', () => {
-  const spear = createWeaponForSlot(5);
-  const axe = createWeaponForSlot(6);
-  expect(spear.getRange()).toBeGreaterThan(axe.getRange());
-  expect(axe.getDamage()).toBeGreaterThan(spear.getDamage());
+it('limits rifle damage and sustained fire', () => {
+  const rifle = createWeaponForSlot(0);
+  expect(rifle.getDamage()).toBe(85);
+  expect(rifle.getMaxDps()).toBeLessThan(55);
+  expect(rifle.getRange()).toBe(320);
 });
 
 it('spawns riflemen throughout Arnon', () => {
@@ -46,4 +47,24 @@ it('offers a fast sidearm and a slower long-range rifle', () => {
   expect(pistol.getCooldownSeconds()).toBeLessThan(rifle.getCooldownSeconds());
   expect(pistol.getRange()).toBeLessThan(rifle.getRange());
   expect(pistol.getDamage()).toBeLessThan(rifle.getDamage());
+});
+
+it('calls two finite flank waves per boss with unique IDs and space for the player', () => {
+  const waves = new BossWaves();
+  const boss = {};
+  const plan = (hp: number) => waves.plan(boss, hp, { x: 0, z: 0 }, { x: 100, z: 0 }, 'idfSoldier');
+  expect(plan(1)).toHaveLength(0);
+  const first = plan(0.7);
+  expect(first).toHaveLength(2);
+  expect(plan(0.6)).toHaveLength(0);
+  const last = plan(0.35);
+  expect(last).toHaveLength(3);
+  expect(plan(0.1)).toHaveLength(0);
+  const troops = [...first, ...last];
+  expect(new Set(troops.map(p => p.id)).size).toBe(5);
+  for (const p of troops) {
+    expect(p.type).toBe('idfSoldier');
+    expect(Math.hypot(p.x, p.z)).toBeCloseTo(20);
+    expect(p.x).toBeGreaterThan(0);
+  }
 });

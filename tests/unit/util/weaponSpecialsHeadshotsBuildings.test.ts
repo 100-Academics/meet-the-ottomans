@@ -139,6 +139,30 @@ describe('Weapon specials', () => {
     expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Shrapnel');
   });
 
+  it.each([1, 2, 3, 4, 9, 0] as const)('shares alt-fire cooldown across swaps from slot %i', slot => {
+    const player = new Player(makeFakeApp(), new Vec3(0, 2, 0));
+    player.equipWeapon(slot);
+    player.attack(null, [], null, true);
+    expect(player.getAltCooldown()).toBeGreaterThan(3);
+    player.equipWeapon(slot === 2 ? 9 : 2);
+    const target = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 300);
+    player.attack(target, [target], null, true);
+    expect(target.getHealth()).toBe(300);
+  });
+
+  it('removes the rifle headshot bonus and ricochets only on alt fire', () => {
+    const player = new Player(makeFakeApp(), new Vec3(0, 2, 0));
+    player.equipWeapon(0);
+    const target = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 500);
+    const other = makeNpcWithBounds(2, new Vec3(5, 0, -10), 0, 2, 300);
+    player.attack(target, [target, other], new Vec3(0, 1.8, -10));
+    expect(target.getHealth()).toBe(330);
+    expect(other.getHealth()).toBe(300);
+    player.getEquippedWeapon().resetCooldown();
+    player.attack(target, [target, other], new Vec3(0, 0.8, -10), true);
+    expect(other.getHealth()).toBe(257);
+  });
+
   it('Gun/SMG headshot grants instant next bullet, vents heat, and boosts ricochet', () => {
     const app = makeFakeApp();
     const player = new Player(app, new Vec3(0, 2, 0));

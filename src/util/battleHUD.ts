@@ -127,16 +127,6 @@ function getWeaponViewmodelSvg(weaponName: string): string {
         <line x1="34" y1="80" x2="112" y2="80" stroke="#d4b483" stroke-width="3.5"/>
         <polygon points="24,80 38,73 38,87" fill="#c7d0d9"/>
       </svg>`;
-    case 'Mizrak':
-    case 'Teber':
-      return `<svg viewBox="0 0 140 160" aria-hidden="true">
-        <g transform="rotate(16 70 90)" stroke="#302219" stroke-width="2">
-          <rect x="65" y="42" width="10" height="140" fill="#874824"/>
-          <path fill="#c3cfda" d="${weaponName === 'Mizrak'
-            ? 'M70 2 L83 40 L75 54 H65 L57 40 Z'
-            : 'M25 11 Q42 30 92 29 L103 40 L75 45 Q43 50 30 81 Q10 52 25 11 Z'}"/>
-          <path d="M65 58h10 M65 64h10 M65 70h10" stroke="#ecc078" stroke-width="4"/>
-        </g></svg>`;
     case 'Sword':
     default:
       return `<svg viewBox="0 0 140 160" aria-hidden="true">
@@ -148,6 +138,11 @@ function getWeaponViewmodelSvg(weaponName: string): string {
   }
 }
 
+const altLabels: Record<string, string> = {
+  Sword: 'Wide sweep', Gun: 'Power shot', Bow: 'Fire arrow',
+  Musket: 'Wide blast', Flintlock: 'Knockback shot', 'Long Rifle': 'Ricochet',
+};
+
 let activePlayer: Player | undefined;
 function handleTrainingKey(event: KeyboardEvent) {
   const player = activePlayer;
@@ -155,8 +150,6 @@ function handleTrainingKey(event: KeyboardEvent) {
       isGameplayPaused() || isDeathScreenVisible() || !player.isAlive() ||
       (event.target instanceof HTMLElement && event.target.matches('input, textarea, [contenteditable]'))) return;
   switch (event.key) {
-    case '5': player.equipWeapon(5); break;
-    case '6': player.equipWeapon(6); break;
     case '9': player.equipWeapon(9); break;
     case '0': player.equipWeapon(0); break;
     case '7': player.skills.train('assault'); break;
@@ -178,7 +171,7 @@ export function createBattleHUD() {
   hud.id = 'battle-hud';
   hud.innerHTML = `
     <div id="battle-hud-content">
-      <div class="hud-special">[5] Mizrak | [6] Teber</div>
+      <div class="hud-special" id="hud-alt"></div>
       <div class="hud-special">[9] Flintlock | [0] Long Rifle</div>
       <div id="hud-training" class="hud-special" style="white-space:pre-line"></div>
       <div class="hud-row">
@@ -285,6 +278,11 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
   const npcCountEl = document.getElementById('hud-npcs');
   const weaponName = player.getEquippedWeaponName();
 
+  const alt = document.getElementById('hud-alt');
+  if (alt) {
+    const left = Math.ceil(player.getAltCooldown?.() ?? 0);
+    alt.textContent = 'RMB | ' + altLabels[weaponName] + (left ? ' (' + left + 's)' : '');
+  }
   if (weaponEl) {
     weaponEl.textContent = weaponName;
   }

@@ -1,3 +1,5 @@
+import { BossWaves } from "./bossWaves";
+import { DEFAULT_BATTLE_NPC_SPAWN_OPTIONS } from "./sceneNpcPresets";
 import { IdfSoldier } from "./troops/idfSoldier";
 import { AppBase, Color, Entity, LAYERID_IMMEDIATE, OutlineRenderer, Vec3 } from "playcanvas";
 import { loadModel, type LoadModelOptions, type Model } from "../../util/loadModel";
@@ -300,6 +302,8 @@ async function loadNpcModelWithFallback(
 
     throw new Error(`Failed to load NPC model: ${primaryPath}`);
 }
+
+const troopTypes = new WeakMap<npc, string>();
 
 export async function spawnSceneNpcs(
     app: AppBase,
@@ -718,6 +722,10 @@ export async function spawnSceneNpcs(
       applyDetectionRangeOverride(hunter, detectionRangeOverride ?? 1000);
       npcs.push(hunter);
     }
+    const spawned = npcs[npcs.length - 1];
+    if (spawned && spawn.type && spawn.team === "foe" && !(spawned instanceof Boss)) {
+        troopTypes.set(spawned, spawn.type);
+    }
   } catch (error) {
             console.error(`[NPC] Failed to spawn NPC ${spawn.id} at (${spawn.x}, ${spawn.z})`, error);
         }
@@ -1009,6 +1017,32 @@ export function bindNpcCombatLoop(
     // re-probe on a throttled cadence (~10 Hz at 60 fps) instead.
     let groundProbeFrame = 0;
 
+    const waves = new BossWaves();
+    const loading = new WeakSet<Boss>();
+    const generation = getSceneGeneration();
+    let troopType: string | undefined;
+
+    function callReinforcements(boss: Boss, player: Entity) {
+        if (!boss.isAlive() || loading.has(boss)) return;
+        // Boss-only arenas have no opening squad to copy.
+        const points = waves.plan(boss, boss.getHealth() / boss.getMaxHealth(),
+            player.getPosition(), boss.getEntity().getPosition(), troopType ?? "huntingrifledude");
+        if (!points.length) return;
+        loading.add(boss);
+        spawnSceneNpcs(app, rigidbodySystem, points, {
+            ...DEFAULT_BATTLE_NPC_SPAWN_OPTIONS,
+            getPlayerPosition: () => player.getPosition(),
+            playerSafeRadius: 10,
+        }).then(squad => {
+            if (cleanedUp || generation !== getSceneGeneration() || !boss.isAlive()) {
+                for (const soldier of squad) soldier.getEntity().destroy();
+                return;
+            }
+            npcs.push(...squad);
+        }).catch(error => console.error("Boss reinforcements failed", error))
+          .finally(() => loading.delete(boss));
+    }
+
     const updateHandler = (deltaTime: number) => {
         if (isDeathScreenVisible() || isGameplayPaused()) {
             return;
@@ -1042,8 +1076,10 @@ export function bindNpcCombatLoop(
         updateEnemyCompass(playerEntity, npcs);
 
         for (const currentNpc of npcs) {
-            if (currentNpc instanceof Boss && playerHealth) {
-                currentNpc.setCombatContext(playerHealth.current, playerHealth.max);
+            troopType ??= troopTypes.get(currentNpc);
+            if (currentNpc instanceof Boss) {
+                if (playerHealth) currentNpc.setCombatContext(playerHealth.current, playerHealth.max);
+                if (playerEntity) callReinforcements(currentNpc, playerEntity);
             }
             currentNpc.updateCombatAI(
                 deltaTime,

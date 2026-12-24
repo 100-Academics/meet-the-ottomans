@@ -1,5 +1,4 @@
 import { campaignSkills } from './skills';
-import { Sword } from './weapon/sword';
 import { AppBase, Entity, Color, Vec3 } from 'playcanvas';
 import { FirstPersonCamera } from './FirstPersonCamera';
 import { changeScene } from '../App';
@@ -67,8 +66,7 @@ export class Player{
  public readonly skills = campaignSkills;
  private readonly flintlock = createWeaponForSlot(9);
  private readonly rifle = createWeaponForSlot(0);
- private readonly spear = createWeaponForSlot(5);
- private readonly axe = createWeaponForSlot(6);
+ private altReadyAt = 0;
  private readonly swordWeapon = createWeaponForSlot(1);
  private readonly gunWeapon = createWeaponForSlot(2);
  private readonly bowWeapon = createWeaponForSlot(3);
@@ -282,7 +280,7 @@ export class Player{
         };
     }
 
-    public equipWeapon(slot: 1 | 2 | 3 | 4 | 5 | 6 | 9 | 0): void {
+    public equipWeapon(slot: 1 | 2 | 3 | 4 | 9 | 0): void {
         if (this.equippedWeapon instanceof Bow) {
             this.equippedWeapon.cancelDraw();
         }
@@ -296,8 +294,6 @@ export class Player{
             this.equippedWeapon = this.oldGunWeapon;
         } else if (slot === 9 || slot === 0) {
             this.equippedWeapon = slot === 9 ? this.flintlock : this.rifle;
-        } else if (slot === 5 || slot === 6) {
-            this.equippedWeapon = slot === 5 ? this.spear : this.axe;
         }
         flashScreenVfx('weaponSwap', 180);
         console.log(`Equipped ${this.equippedWeapon.getName()}`);
@@ -335,7 +331,7 @@ export class Player{
     }
 
     /** Release a charged bow shot on mouseup. */
-    public releaseBowCharge(target?: npc | null, foes?: npc[]): boolean {
+    public releaseBowCharge(target?: npc | null, foes?: npc[], fireArrow = false): boolean {
         if (!(this.equippedWeapon instanceof Bow)) {
             return false;
         }
@@ -354,7 +350,7 @@ export class Player{
                 damageMultiplier: multiplier,
                 headshotMultiplier: this.headshotMultiplier,
                 headshotHeightRatio: HEADSHOT_HEIGHT_RATIO,
-                fireChargeThreshold: DEFAULT_WEAPON_STATS.bow.fireChargeThreshold,
+                fireChargeThreshold: fireArrow ? 0 : DEFAULT_WEAPON_STATS.bow.fireChargeThreshold,
                 maxPierceTargets: DEFAULT_WEAPON_STATS.bow.maxPierceTargets,
                 pierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.pierceDamageMultiplier,
                 headshotExtraPierceTargets: DEFAULT_WEAPON_STATS.bow.headshotExtraPierceTargets,
@@ -575,7 +571,17 @@ export class Player{
         }
     }
 
-    public attack(target?: npc | null, foes?: npc[], hitPoint?: Vec3 | null): void {
+    public getAltCooldown(): number {
+        return Math.max(0, (this.altReadyAt - Date.now()) / 1000);
+    }
+
+    public attack(target?: npc | null, foes?: npc[], hitPoint?: Vec3 | null, alternate = false): void {
+        if (alternate && (!this.isAlive() || this.getAltCooldown() > 0)) return;
+        if (alternate && this.equippedWeapon instanceof Bow) {
+            if (this.isBowCharging() || !this.beginBowCharge()) return;
+            if (this.releaseBowCharge(target, foes, true)) this.altReadyAt = Date.now() + 4000;
+            return;
+        }
         if (this.equippedWeapon instanceof Bow) {
             const isAirborne = !!this.cameraController?.isAirborne?.();
             const multiplier = isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1;
@@ -623,10 +629,11 @@ export class Player{
             if (!fired) {
                 return;
             }
+            if (alternate) this.altReadyAt = Date.now() + 4000;
             triggerWeaponViewmodelAction('recoil');
             const isMusket = this.equippedWeapon.getName() === 'Musket';
             const kick = this.equippedWeapon === this.rifle ? 1.6 : isMusket ? DEFAULT_WEAPON_STATS.musket.cameraKick : DEFAULT_WEAPON_STATS.gun.cameraKick;
-            const knockback = isMusket ? DEFAULT_WEAPON_STATS.musket.knockback : DEFAULT_WEAPON_STATS.gun.knockback;
+            const knockback = alternate && this.equippedWeapon === this.flintlock ? 7 : isMusket ? DEFAULT_WEAPON_STATS.musket.knockback : DEFAULT_WEAPON_STATS.gun.knockback;
             this.cameraController?.triggerCameraKick?.(kick, 0);
 
             if (!target) {
@@ -642,7 +649,7 @@ export class Player{
                 this.getDamageAmount()
                 * (isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1)
                 * (isHeadshot ? this.headshotMultiplier : 1)
-                * (isHeadshot && this.equippedWeapon === this.rifle ? 1.5 : 1),
+                * (alternate && this.equippedWeapon === this.gunWeapon ? 1.6 : 1),
             );
             const impactOrigin = target.getEntity().getPosition().clone();
             const killed = target.takeDamage(damage);
@@ -654,7 +661,9 @@ export class Player{
                 hitPoint,
             });
             if (isMusket) {
-                this.triggerMusketBlast(target, impactOrigin, damage, hitPoint, foes, isHeadshot);
+                this.triggerMusketBlast(target, impactOrigin, damage, hitPoint, foes, isHeadshot || alternate);
+            } else if (alternate && this.equippedWeapon === this.rifle) {
+                this.triggerGunRicochet(target, impactOrigin, damage, foes, true);
             } else if (this.equippedWeapon === this.flintlock && killed) {
                 this.equippedWeapon.resetCooldown();
                 spawnFloatingCombatText('QUICKDRAW!', 'special');
@@ -678,8 +687,8 @@ export class Player{
         if (!this.equippedWeapon.tryConsumeAttack()) {
             return;
         }
-        const cone = this.equippedWeapon instanceof Sword
-            ? this.equippedWeapon.halfCone : DEFAULT_WEAPON_STATS.sword.cleaveHalfConeDeg;
+        if (alternate) this.altReadyAt = Date.now() + 4000;
+        const cone = alternate ? 90 : DEFAULT_WEAPON_STATS.sword.cleaveHalfConeDeg;
         playSwordSwing();
         triggerWeaponViewmodelAction('swing');
         const isDashStrike = !!this.cameraController?.isDashStrikeActive?.();
@@ -688,7 +697,7 @@ export class Player{
             accentColor: isDashStrike ? [1.0, 0.28, 0.12] : [1.0, 0.62, 0.2],
             radius: Math.min(4.8, this.equippedWeapon.getRange() * 0.75),
             arcDegrees: cone * 2,
-            heavy: isDashStrike || this.equippedWeapon === this.axe,
+            heavy: isDashStrike || alternate,
         });
 
         const candidates = foes && foes.length > 0 ? foes : (target ? [target] : []);
@@ -721,7 +730,7 @@ export class Player{
                 applyNpcKnockback(
                     foe,
                     playerPos,
-                    isDashStrike ? DEFAULT_WEAPON_STATS.sword.dashKnockback : DEFAULT_WEAPON_STATS.sword.knockback,
+                    isDashStrike || alternate ? DEFAULT_WEAPON_STATS.sword.dashKnockback : DEFAULT_WEAPON_STATS.sword.knockback,
                 );
             }
             this.handleNpcHitFeedback(foe, damage, killed, isDashStrike, true, {

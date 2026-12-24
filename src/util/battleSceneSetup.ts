@@ -583,14 +583,17 @@ export function wireBattleAttackAndPause(
     getCameraController: () => player.getCameraController(),
   });
 
+  app.mouse?.disableContextMenu?.();
+  registerSceneCleanup(app, () => app.mouse?.enableContextMenu?.());
   app.mouse?.on("mousedown", (event: { x: number; y: number; button: number }) => {
     if (isDeathScreenVisible() || isGameplayPaused()) {
       return;
     }
-    if (event.button !== 0) {
+    const alternate = event.button === 2;
+    if (!alternate && event.button !== 0) {
       return;
     }
-    if (typeof player.isBowEquipped === "function" && player.isBowEquipped() && typeof player.beginBowCharge === "function") {
+    if (!alternate && typeof player.isBowEquipped === "function" && player.isBowEquipped() && typeof player.beginBowCharge === "function") {
       player.beginBowCharge();
       updateBattleHUD(player);
       return;
@@ -602,7 +605,8 @@ export function wireBattleAttackAndPause(
     const hitNpc = hitInfo ? hitInfo.npc : cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
     // Pass the full foe list so melee cleave, gun ricochet, musket blast, and bow check every living foe,
     // plus the exact raycast impact point so aimed headshots trigger cleanly.
-    player.attack(hitNpc ?? null, npcs, hitInfo?.point ?? null);
+    if (alternate) player.attack(hitNpc ?? null, npcs, hitInfo?.point ?? null, true);
+    else player.attack(hitNpc ?? null, npcs, hitInfo?.point ?? null);
     updateBattleHUD(player);
     if (hitNpc) {
       console.log(hitInfo?.isHeadshot ? `Headshot NPC` : `Hit NPC`);

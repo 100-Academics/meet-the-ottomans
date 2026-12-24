@@ -105,11 +105,7 @@ export function getWeaponSpecialInfo(weaponName: string): WeaponSpecialInfo {
     case 'Flintlock':
       return { label: 'Quickdraw', description: 'Kill resets reload' };
     case 'Long Rifle':
-      return { label: 'Marksman', description: '+50% headshot damage' };
-    case 'Mizrak':
-      return { label: 'Spear', description: 'Long reach / narrow thrust' };
-    case 'Teber':
-      return { label: 'Axe', description: 'Heavy / wide sweep' };
+      return { label: 'Marksman', description: 'Long range, slow reload' };
     case 'Gun':
       return {
         label: DEFAULT_WEAPON_STATS.gun.specialLabel,
@@ -134,11 +130,9 @@ export function getWeaponSpecialInfo(weaponName: string): WeaponSpecialInfo {
   }
 }
 
-export function createWeaponForSlot(slot: WeaponSlot | 5 | 6 | 9 | 0): Weapon {
+export function createWeaponForSlot(slot: WeaponSlot | 9 | 0): Weapon {
   if (slot === 9) return new Gun(75, 55, 1, 'Flintlock', 0.65);
-  if (slot === 0) return new Gun(110, 650, 1, 'Long Rifle', 1.05);
-  if (slot === 5) return new Sword(8.5, 46, 0.55, 'Mizrak', 13);
-  if (slot === 6) return new Sword(4.5, 72, 0.9, 'Teber', 62);
+  if (slot === 0) return new Gun(85, 320, 1, 'Long Rifle', 1.6);
   if (slot === 1) {
     return new Sword(
       DEFAULT_WEAPON_STATS.sword.range,
