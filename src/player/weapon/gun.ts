@@ -133,6 +133,23 @@ export class Gun extends Weapon {
         return nowMs < this.overheatedUntilMs;
     }
 
+    /**
+     * Vent barrel heat (rewarded on Gun headshots and kills). If heat drops
+     * below the overheat threshold, any active overheat lockout is cleared.
+     */
+    public coolHeat(amount: number, nowMs: number = Date.now()): number {
+        if (!Number.isFinite(amount) || amount <= 0) {
+            return 0;
+        }
+        this.decayHeat(nowMs);
+        const before = this.heat;
+        this.heat = Math.max(0, this.heat - amount);
+        if (this.heat < 100 && nowMs < this.overheatedUntilMs) {
+            this.overheatedUntilMs = -Infinity;
+        }
+        return before - this.heat;
+    }
+
     public shoot(app?: AppBase, origin?: Vec3, direction?: Vec3): boolean {
         const sceneApp = app ?? (globalThis as { app?: AppBase }).app;
         if (!sceneApp?.root) {

@@ -199,6 +199,36 @@ export function playHitConfirm(isSpecial = false): void {
   osc.stop(now + 0.085);
 }
 
+/** Bright double-harmonic metallic ping when landing a headshot. */
+export function playHeadshot(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc1 = ctx.createOscillator();
+  osc1.type = 'triangle';
+  osc1.frequency.setValueAtTime(1280, now);
+  osc1.frequency.exponentialRampToValueAtTime(1720, now + 0.06);
+  const g1 = ctx.createGain();
+  g1.gain.setValueAtTime(0.24, now);
+  g1.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+  osc1.connect(g1).connect(ctx.destination);
+  osc1.start(now);
+  osc1.stop(now + 0.12);
+
+  const osc2 = ctx.createOscillator();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(1980, now + 0.025);
+  osc2.frequency.exponentialRampToValueAtTime(2460, now + 0.12);
+  const g2 = ctx.createGain();
+  g2.gain.setValueAtTime(0.001, now);
+  g2.gain.linearRampToValueAtTime(0.18, now + 0.03);
+  g2.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  osc2.connect(g2).connect(ctx.destination);
+  osc2.start(now + 0.025);
+  osc2.stop(now + 0.17);
+}
+
 /** Low bass sting when the player takes damage. */
 export function playPlayerHurt(): void {
   const ctx = getAudioContext();

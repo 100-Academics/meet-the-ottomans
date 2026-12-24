@@ -1,5 +1,43 @@
 import { AppBase, Entity, Vec3 } from 'playcanvas';
 import { npc } from '../../world/npc/npc';
+import { measureEntityVerticalMetrics } from '../../world/npc/npcProceduralAnim';
+
+export interface WeaponRaycastHit {
+    npc: npc;
+    point: Vec3 | null;
+    isHeadshot: boolean;
+}
+
+const DEFAULT_HEADSHOT_HEIGHT_RATIO = 0.74;
+
+/**
+ * Determine whether a world-space hit point landed inside the upper head zone
+ * of an NPC's vertical bounding box (computed from mesh AABBs when available,
+ * falling back to entity Y + default 2m height in headless tests).
+ */
+export function isHeadshotPoint(
+    target: npc | null | undefined,
+    hitPoint: Vec3 | null | undefined,
+    heightRatio: number = DEFAULT_HEADSHOT_HEIGHT_RATIO,
+): boolean {
+    if (!target || !hitPoint || !Number.isFinite(hitPoint.y)) {
+        return false;
+    }
+    const entity = target.getEntity?.();
+    if (!entity || typeof entity.getPosition !== 'function') {
+        return false;
+    }
+    const metrics = measureEntityVerticalMetrics(entity, 2.0);
+    const pivotY = entity.getPosition().y;
+    if (!Number.isFinite(pivotY) || !Number.isFinite(metrics.height) || metrics.height <= 0) {
+        return false;
+    }
+    const minY = pivotY - metrics.pivotToFeetY;
+    const maxY = minY + metrics.height;
+    const headMinY = minY + metrics.height * Math.max(0.1, Math.min(0.95, heightRatio));
+    const headMaxY = maxY + Math.max(0.5, metrics.height * 0.25);
+    return hitPoint.y >= headMinY && hitPoint.y <= headMaxY;
+}
 
 export class Weapon {
 
@@ -73,7 +111,7 @@ export class Weapon {
     }
 
     // Raycast helper moved into Weapon so hit-checking is owned by weapons.
-    public static getClickedNpcInRange(app: AppBase, cameraEntity: Entity | undefined | null, screenX: number, screenY: number, npcs: npc[], maxRange: number): npc | null {
+    public static getClickedNpcHitInRange(app: AppBase, cameraEntity: Entity | undefined | null, screenX: number, screenY: number, npcs: npc[], maxRange: number): WeaponRaycastHit | null {
         if (!Number.isFinite(maxRange) || maxRange <= 0) {
             return null;
         }
@@ -125,7 +163,16 @@ export class Weapon {
             return null;
         }
 
-        return clickedNpc;
+        const point = hit.point ? hit.point.clone() : null;
+        return {
+            npc: clickedNpc,
+            point,
+            isHeadshot: isHeadshotPoint(clickedNpc, point),
+        };
+    }
+
+    public static getClickedNpcInRange(app: AppBase, cameraEntity: Entity | undefined | null, screenX: number, screenY: number, npcs: npc[], maxRange: number): npc | null {
+        return Weapon.getClickedNpcHitInRange(app, cameraEntity, screenX, screenY, npcs, maxRange)?.npc ?? null;
     }
 
     /**

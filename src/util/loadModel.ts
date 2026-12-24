@@ -1,5 +1,6 @@
 import { Vec3, type AppBase, type Asset, type Entity } from "playcanvas";
 import { applyMeshCollision } from "./applyCollision";
+import { applyProceduralBuildingMaterials } from "./buildingMaterials";
 import { getSceneGeneration } from "./sceneCleanup";
 
 const modelAssetUrls = import.meta.glob("../assets/**/*.{glb,gltf}", {
@@ -232,6 +233,12 @@ export function loadModel(url: string, appArg?: AppBase, options: LoadModelOptio
           }
         } catch (e) {
           console.warn("Failed to add model entity to app.root:", e);
+        }
+
+        try {
+          applyProceduralBuildingMaterials(modelEntity, url, app.graphicsDevice);
+        } catch (error) {
+          console.warn(`Building material setup failed for "${url}"`, error);
         }
 
         if (options.autoCollision ?? true) {

@@ -1,6 +1,7 @@
 import type { Entity } from 'playcanvas';
 import { Player } from '../player/player';
 import { Gun } from '../player/weapon/gun';
+import { getWeaponSpecialInfo } from '../player/weapon/weaponLoadout';
 import type { npc } from '../world/npc/npc';
 import { clearCombatFeedbackOverlays } from './combatFeedback';
 import { flashScreenVfx } from './vfx';
@@ -137,6 +138,7 @@ export function createBattleHUD() {
         <span class="hud-label">Weapon:</span>
         <span class="hud-value" id="hud-weapon">Sword</span>
       </div>
+      <div class="hud-special" id="hud-weapon-special">Lifesteal &middot; +15 HP on kill</div>
       <div class="hud-row">
         <span class="hud-label">Health:</span>
         <span class="hud-value" id="hud-health">100/100</span>
@@ -225,6 +227,12 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
 
   if (weaponEl) {
     weaponEl.textContent = weaponName;
+  }
+
+  const specialEl = document.getElementById('hud-weapon-special');
+  if (specialEl) {
+    const info = getWeaponSpecialInfo(weaponName);
+    specialEl.textContent = `${info.label} \u00b7 ${info.description}`;
   }
 
   const vm = document.getElementById('hud-weapon-viewmodel');

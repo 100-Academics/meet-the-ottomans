@@ -32,7 +32,7 @@ import {
     PLAYER_SLIDE_SPEED,
 } from './playerMovementConfig';
 import { npc } from '../world/npc/npc';
-import { Weapon } from './weapon/weapon';
+import { Weapon, type WeaponRaycastHit } from './weapon/weapon';
 import { registerSceneCleanup } from '../util/sceneCleanup';
 import { isGameplayPaused } from '../util/pointerLock';
 import { playDash } from '../util/soundEffects';
@@ -602,6 +602,11 @@ export class FirstPersonCamera extends ScriptType {
  }
  return false;
  }
+
+ // Raycast from click position and return the hit NPC (plus world point & headshot flag) if within maxRange.
+    public getClickedNpcHitInRange(screenX: number, screenY: number, npcs: npc[], maxRange: number): WeaponRaycastHit | null {
+        return Weapon.getClickedNpcHitInRange(this.app, this.entity, screenX, screenY, npcs, maxRange);
+    }
 
  // Raycast from click position and return the hit NPC if it is within maxRange.
     public getClickedNpcInRange(screenX: number, screenY: number, npcs: npc[], maxRange: number): npc | null {

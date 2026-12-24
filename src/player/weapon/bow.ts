@@ -1,6 +1,7 @@
 import { AppBase, Vec3 } from 'playcanvas';
 import { npc } from '../../world/npc/npc';
 import { Gun } from './gun';
+import { isHeadshotPoint } from './weapon';
 import { spawnProjectile, type ProjectileTarget } from '../../util/projectile';
 import { registerSceneCleanup } from '../../util/sceneCleanup';
 import { playBowRelease } from '../../util/soundEffects';
@@ -10,9 +11,21 @@ export interface BowShotSource {
     direction: Vec3;
 }
 
+export interface BowHitDetails {
+    hitPoint: Vec3;
+    isHeadshot: boolean;
+    isChargedFire: boolean;
+    hitIndex: number;
+}
+
 export interface BowReleaseOptions {
     damageMultiplier?: number;
-    onHitNpc?: (hit: npc, damage: number, killed: boolean) => void;
+    headshotMultiplier?: number;
+    headshotHeightRatio?: number;
+    fireChargeThreshold?: number;
+    maxPierceTargets?: number;
+    pierceDamageMultiplier?: number;
+    onHitNpc?: (hit: npc, damage: number, killed: boolean, details: BowHitDetails) => void;
 }
 
 export interface BowChargeTuning {
@@ -170,7 +183,7 @@ export class Bow extends Gun {
         const arrowSpeed = this.minArrowSpeed + chargeRatio * (this.maxArrowSpeed - this.minArrowSpeed);
 
         playBowRelease(chargeRatio);
-        this.launchArrow(sceneApp, resolved, arrowSpeed, scaledDamage, foes, target, options.onHitNpc, chargeRatio);
+        this.launchArrow(sceneApp, resolved, arrowSpeed, scaledDamage, foes, target, options, chargeRatio);
         return true;
     }
 
@@ -212,7 +225,7 @@ export class Bow extends Gun {
             const multiplier = options.damageMultiplier ?? 1;
             const damage = Math.max(1, Math.round(this.getDamage() * multiplier));
             playBowRelease(0.6);
-            this.launchArrow(sceneApp, resolved, 35, damage, foes, target, options.onHitNpc, 0.6);
+            this.launchArrow(sceneApp, resolved, 35, damage, foes, target, options, 0.6);
         }, this.drawTimeMs);
 
         // A scene change mid-draw must not leave the bow stuck "drawing"
@@ -241,9 +254,18 @@ export class Bow extends Gun {
         damage: number,
         foes?: npc[],
         target?: npc | null,
-        onHitNpc?: (hit: npc, damage: number, killed: boolean) => void,
+        options: BowReleaseOptions = {},
         chargeRatio = 0.5,
     ): void {
+        const fireThreshold = options.fireChargeThreshold ?? 0.85;
+        const isChargedFire = chargeRatio >= fireThreshold;
+        const maxPierceTargets = Math.max(0, options.maxPierceTargets ?? 2);
+        const pierceMult = options.pierceDamageMultiplier ?? 0.8;
+        const headshotMult = options.headshotMultiplier ?? 2.0;
+        const headshotRatio = options.headshotHeightRatio ?? 0.74;
+        const maxHits = isChargedFire ? 1 + maxPierceTargets : 1;
+        let hitIndex = 0;
+
         const targets: ProjectileTarget[] = [];
         const addTarget = (candidate?: npc | null) => {
             if (!candidate || !candidate.isAlive() || targets.some((t) => t.entity === candidate.getEntity())) {
@@ -252,10 +274,22 @@ export class Bow extends Gun {
             targets.push({
                 entity: candidate.getEntity(),
                 hitRadius: Math.max(1.0, candidate.getHitboxRadius()),
-                onHit: () => {
+                onHit: (hitPoint: Vec3) => {
                     if (candidate.isAlive() && candidate.getTeam() === 'foe') {
-                        const killed = candidate.takeDamage(damage);
-                        onHitNpc?.(candidate, damage, killed);
+                        const currentHitIndex = hitIndex++;
+                        const isHeadshot = isHeadshotPoint(candidate, hitPoint, headshotRatio);
+                        const pierceScale = currentHitIndex > 0 ? pierceMult : 1;
+                        const finalDamage = Math.max(
+                            1,
+                            Math.round(damage * pierceScale * (isHeadshot ? headshotMult : 1)),
+                        );
+                        const killed = candidate.takeDamage(finalDamage);
+                        options.onHitNpc?.(candidate, finalDamage, killed, {
+                            hitPoint,
+                            isHeadshot,
+                            isChargedFire,
+                            hitIndex: currentHitIndex,
+                        });
                     }
                 },
             });
@@ -267,7 +301,9 @@ export class Bow extends Gun {
         addTarget(target);
 
         const c = Math.max(0, Math.min(1, chargeRatio));
-        const arrowColor: [number, number, number] = [1.0, 0.78 + c * 0.16, 0.32 + c * 0.38];
+        const arrowColor: [number, number, number] = isChargedFire
+            ? [1.0, 0.45, 0.12]
+            : [1.0, 0.78 + c * 0.16, 0.32 + c * 0.38];
         spawnProjectile(sceneApp, {
             name: `${this.getName()} arrow`,
             origin: resolved.origin,
@@ -276,11 +312,12 @@ export class Bow extends Gun {
             maxRange: Math.max(1, this.getRange()),
             gravity: this.arrowGravity,
             targets,
+            maxHits,
             tracerType: 'cylinder',
             tracerScale: [0.035 + c * 0.015, 0.035 + c * 0.015, 0.95 + c * 0.25],
             color: arrowColor,
-            emissiveIntensity: 2.2 + c * 2.4,
-            impactColor: c >= 0.9 ? [1.0, 0.88, 0.3] : [1.0, 0.65, 0.25],
+            emissiveIntensity: isChargedFire ? 5.2 : 2.2 + c * 2.4,
+            impactColor: isChargedFire ? [1.0, 0.42, 0.08] : [1.0, 0.65, 0.25],
             arrowFletching: true,
         });
     }

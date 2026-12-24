@@ -77,7 +77,7 @@ export interface BattlePlayerLike {
   getCameraController(): any;
   getCameraEntity(): Entity;
   getAttackRange(): number;
-  attack(target: unknown | null, foes?: unknown[]): void;
+  attack(target: unknown | null, foes?: unknown[], hitPoint?: Vec3 | null): void;
   equipWeapon(slot: number): void;
 }
 
@@ -536,12 +536,16 @@ export function wireBattleAttackAndPause(
       return;
     }
     const { x: targetX, y: targetY } = getScreenCenter(app);
-    const hitNpc = cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
-    // Pass the full foe list so melee cleave and bow check every living foe.
-    player.attack(hitNpc ?? null, npcs);
+    const hitInfo = typeof cameraController?.getClickedNpcHitInRange === "function"
+      ? cameraController.getClickedNpcHitInRange(targetX, targetY, npcs, player.getAttackRange())
+      : null;
+    const hitNpc = hitInfo ? hitInfo.npc : cameraController?.getClickedNpcInRange(targetX, targetY, npcs, player.getAttackRange());
+    // Pass the full foe list so melee cleave, gun ricochet, musket blast, and bow check every living foe,
+    // plus the exact raycast impact point so aimed headshots trigger cleanly.
+    player.attack(hitNpc ?? null, npcs, hitInfo?.point ?? null);
     updateBattleHUD(player);
     if (hitNpc) {
-      console.log(`Hit NPC`);
+      console.log(hitInfo?.isHeadshot ? `Headshot NPC` : `Hit NPC`);
       try {
         if ((hitNpc as any) instanceof Boss) {
           (hitNpc as unknown as Boss).updateHealthBar();

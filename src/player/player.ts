@@ -3,12 +3,13 @@ import { FirstPersonCamera } from './FirstPersonCamera';
 import { changeScene } from '../App';
 import { hideDeathScreen, showDeathScreen } from '../world/scenes/deathScreen';
 import { npc } from '../world/npc/npc';
-import { Weapon } from './weapon/weapon';
+import { Weapon, isHeadshotPoint } from './weapon/weapon';
 import { Gun } from './weapon/gun';
 import { createWeaponForSlot, DEFAULT_WEAPON_STATS, PLAYER_COMBAT_CONSTANTS } from './weapon/weaponLoadout';
 import { Bow } from './weapon/bow';
 import { Boss } from '../world/npc/bosses/boss';
 import {
+    applyNpcBurn,
     applyNpcKnockback,
     computeAttackerDirectionDeg,
     flashCrosshairHit,
@@ -18,12 +19,13 @@ import {
     triggerWeaponViewmodelAction,
 } from '../util/combatFeedback';
 import {
+    playHeadshot,
     playHeal,
     playHitConfirm,
     playPlayerHurt,
     playSwordSwing,
 } from '../util/soundEffects';
-import { flashScreenVfx, spawnImpactBurst, spawnSwordSlashArc } from '../util/vfx';
+import { flashScreenVfx, spawnBeamStrike, spawnDustRing, spawnImpactBurst, spawnSwordSlashArc } from '../util/vfx';
 
 /**
  * Player — the first-person player character.
@@ -33,8 +35,10 @@ import { flashScreenVfx, spawnImpactBurst, spawnSwordSlashArc } from '../util/vf
  * There is no physics body on the player.
  *
  * Weapons are pre-constructed and swapped by number-key slot:
- *   1 = Sword (cleave + melee-kill heal), 2 = Gun (rapid + heat),
- *   3 = Bow (hold-to-charge arced arrow), 4 = Musket (high-damage handcannon).
+ *   1 = Sword (cleave + lifesteal +15 HP on kill),
+ *   2 = Gun (rapid + heat; ricochets to nearby foe + vents heat on headshot/kill),
+ *   3 = Bow (hold-to-charge arced arrow; 85%+ charge pierces & burns),
+ *   4 = Musket (heavy handcannon; shrapnel splash blast + strong knockback).
  *
  * Death flow: takeDamage → die → showDeathScreen (with a boss taunt if a boss is
  * active) → quiz to revive or back to map. A hasDied latch prevents the screen
@@ -48,6 +52,8 @@ import { flashScreenVfx, spawnImpactBurst, spawnSwordSlashArc } from '../util/vf
 const MELEE_KILL_HEAL_AMOUNT = DEFAULT_WEAPON_STATS.sword.killHealAmount;
 const DASH_STRIKE_MULTIPLIER = DEFAULT_WEAPON_STATS.sword.dashStrikeMultiplier;
 const MIDAIR_SHOT_MULTIPLIER = PLAYER_COMBAT_CONSTANTS.midairShotMultiplier;
+const HEADSHOT_MULTIPLIER = PLAYER_COMBAT_CONSTANTS.headshotMultiplier;
+const HEADSHOT_HEIGHT_RATIO = PLAYER_COMBAT_CONSTANTS.headshotHeightRatio;
 
 export class Player{
  private cameraEntity: Entity;
@@ -326,8 +332,20 @@ export class Player{
             Date.now(),
             {
                 damageMultiplier: multiplier,
-                onHitNpc: (hit, dmg, killed) => {
-                    this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false);
+                headshotMultiplier: HEADSHOT_MULTIPLIER,
+                headshotHeightRatio: HEADSHOT_HEIGHT_RATIO,
+                fireChargeThreshold: DEFAULT_WEAPON_STATS.bow.fireChargeThreshold,
+                maxPierceTargets: DEFAULT_WEAPON_STATS.bow.maxPierceTargets,
+                pierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.pierceDamageMultiplier,
+                onHitNpc: (hit, dmg, killed, details) => {
+                    this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false, {
+                        isHeadshot: details.isHeadshot,
+                        hitPoint: details.hitPoint,
+                        specialTag: details.hitIndex > 0 ? 'PIERCE!' : undefined,
+                    });
+                    if (details.isChargedFire && !killed && hit.isAlive()) {
+                        this.igniteNpc(hit);
+                    }
                 },
             },
         );
@@ -337,31 +355,69 @@ export class Player{
         return fired;
     }
 
+    private igniteNpc(target: npc): void {
+        spawnFloatingCombatText('BURN!', 'burn');
+        applyNpcBurn(this.app, target, {
+            tickDamage: DEFAULT_WEAPON_STATS.bow.burnTickDamage,
+            ticks: DEFAULT_WEAPON_STATS.bow.burnTicks,
+            intervalMs: DEFAULT_WEAPON_STATS.bow.burnIntervalMs,
+            onTick: (burned, _dmg, killed) => {
+                try {
+                    if (burned instanceof Boss) {
+                        burned.updateHealthBar();
+                    }
+                } catch {
+                    // ignore
+                }
+                if (killed) {
+                    flashCrosshairHit(true);
+                    playHitConfirm(true);
+                }
+            },
+        });
+    }
+
     private handleNpcHitFeedback(
         hit: npc,
         damage: number,
         killed: boolean,
         isBonus: boolean,
         applyMeleeHeal: boolean,
+        extras: { isHeadshot?: boolean; hitPoint?: Vec3 | null; specialTag?: string } = {},
     ): void {
+        const isHeadshot = !!extras.isHeadshot;
         flashNpcHit(hit.getEntity());
-        flashCrosshairHit(killed || isBonus);
-        playHitConfirm(killed || isBonus);
+        flashCrosshairHit(killed || isBonus, isHeadshot);
+        if (isHeadshot) {
+            playHeadshot();
+        } else {
+            playHitConfirm(killed || isBonus);
+        }
         try {
-            const hitPos = hit.getEntity().getPosition();
-            spawnImpactBurst(this.app, new Vec3(hitPos.x, hitPos.y + 1.0, hitPos.z), {
-                color: killed ? [1.0, 0.25, 0.18] : isBonus ? [1.0, 0.88, 0.25] : [1.0, 0.72, 0.3],
-                secondaryColor: killed ? [1.0, 0.65, 0.2] : [1.0, 0.35, 0.12],
-                scale: killed ? 1.35 : isBonus ? 1.25 : 0.9,
-                sparkCount: killed ? 10 : isBonus ? 9 : 6,
+            const hitPos = extras.hitPoint ?? (() => {
+                const p = hit.getEntity().getPosition();
+                return new Vec3(p.x, p.y + 1.0, p.z);
+            })();
+            spawnImpactBurst(this.app, hitPos, {
+                color: isHeadshot ? [1.0, 0.96, 0.45] : killed ? [1.0, 0.25, 0.18] : isBonus ? [1.0, 0.88, 0.25] : [1.0, 0.72, 0.3],
+                secondaryColor: isHeadshot ? [0.45, 0.92, 1.0] : killed ? [1.0, 0.65, 0.2] : [1.0, 0.35, 0.12],
+                scale: isHeadshot ? 1.45 : killed ? 1.35 : isBonus ? 1.25 : 0.9,
+                sparkCount: isHeadshot ? 12 : killed ? 10 : isBonus ? 9 : 6,
             });
         } catch {
             // Headless-safe.
         }
-        spawnFloatingCombatText(
-            isBonus ? `-${damage}!` : `-${damage}`,
-            isBonus ? 'bonus' : 'damage',
-        );
+        if (isHeadshot) {
+            spawnFloatingCombatText(`HEADSHOT -${damage}!`, 'headshot');
+        } else {
+            spawnFloatingCombatText(
+                isBonus ? `-${damage}!` : `-${damage}`,
+                isBonus ? 'bonus' : 'damage',
+            );
+        }
+        if (extras.specialTag) {
+            spawnFloatingCombatText(extras.specialTag, 'special');
+        }
         try {
             if (hit instanceof Boss) {
                 hit.updateHealthBar();
@@ -374,7 +430,95 @@ export class Player{
         }
     }
 
-    public attack(target?: npc | null, foes?: npc[]): void {
+    private triggerGunRicochet(primaryTarget: npc, primaryDamage: number, foes?: npc[]): void {
+        if (!foes || foes.length === 0) return;
+        const primaryPos = primaryTarget.getEntity().getPosition();
+        const maxDist: number = DEFAULT_WEAPON_STATS.gun.ricochetRange;
+        let nearest: npc | null = null;
+        let nearestDist: number = maxDist;
+
+        for (const candidate of foes) {
+            if (!candidate || candidate === primaryTarget || !candidate.isAlive() || candidate.getTeam() !== 'foe') {
+                continue;
+            }
+            const cPos = candidate.getEntity().getPosition();
+            const d = primaryPos.distance(cPos);
+            if (d <= nearestDist) {
+                nearestDist = d;
+                nearest = candidate;
+            }
+        }
+
+        if (!nearest) return;
+        const bounceDamage = Math.max(1, Math.round(primaryDamage * DEFAULT_WEAPON_STATS.gun.ricochetDamageMultiplier));
+        const nearestPos = nearest.getEntity().getPosition();
+        const killed = nearest.takeDamage(bounceDamage);
+        if (!killed) {
+            applyNpcKnockback(nearest, primaryPos, 0.7);
+        }
+        try {
+            spawnBeamStrike(
+                this.app,
+                new Vec3(primaryPos.x, primaryPos.y + 1.1, primaryPos.z),
+                new Vec3(nearestPos.x, nearestPos.y + 1.1, nearestPos.z),
+                { color: [1.0, 0.86, 0.3], width: 0.14, durationSeconds: 0.2 },
+            );
+        } catch {
+            // Headless-safe.
+        }
+        this.handleNpcHitFeedback(nearest, bounceDamage, killed, false, false, {
+            specialTag: 'RICOCHET!',
+        });
+    }
+
+    private triggerMusketBlast(primaryTarget: npc, primaryDamage: number, hitPoint: Vec3 | null | undefined, foes?: npc[]): void {
+        const originPos = primaryTarget.getEntity().getPosition();
+        const blastPos = hitPoint ? hitPoint.clone() : new Vec3(originPos.x, originPos.y + 1.0, originPos.z);
+        const radius = DEFAULT_WEAPON_STATS.musket.blastRadius;
+
+        try {
+            spawnDustRing(this.app, new Vec3(blastPos.x, Math.max(originPos.y + 0.2, blastPos.y - 0.6), blastPos.z), {
+                color: [1.0, 0.62, 0.22],
+                scale: radius * 0.42,
+                durationSeconds: 0.42,
+            });
+            spawnImpactBurst(this.app, blastPos, {
+                color: [1.0, 0.72, 0.26],
+                secondaryColor: [1.0, 0.32, 0.08],
+                scale: 1.8,
+                sparkCount: 14,
+                durationSeconds: 0.4,
+            });
+        } catch {
+            // Headless-safe.
+        }
+
+        if (!foes || foes.length === 0) return;
+        const splashDamage = Math.max(1, Math.round(primaryDamage * DEFAULT_WEAPON_STATS.musket.blastDamageMultiplier));
+        let splashedAny = false;
+
+        for (const candidate of foes) {
+            if (!candidate || candidate === primaryTarget || !candidate.isAlive() || candidate.getTeam() !== 'foe') {
+                continue;
+            }
+            const cPos = candidate.getEntity().getPosition();
+            if (originPos.distance(cPos) > radius) {
+                continue;
+            }
+            splashedAny = true;
+            const killed = candidate.takeDamage(splashDamage);
+            if (!killed) {
+                applyNpcKnockback(candidate, originPos, DEFAULT_WEAPON_STATS.musket.blastKnockback);
+            }
+            this.handleNpcHitFeedback(candidate, splashDamage, killed, false, false);
+        }
+
+        if (splashedAny) {
+            spawnFloatingCombatText('BLAST!', 'special');
+        }
+    }
+
+    public attack(target?: npc | null, foes?: npc[], hitPoint?: Vec3 | null): void {
         if (this.equippedWeapon instanceof Bow) {
             const isAirborne = !!this.cameraController?.isAirborne?.();
             const multiplier = isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1;
@@ -393,8 +537,20 @@ export class Player{
                 }),
                 {
                     damageMultiplier: multiplier,
-                    onHitNpc: (hit, dmg, killed) => {
-                        this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false);
+                    headshotMultiplier: HEADSHOT_MULTIPLIER,
+                    headshotHeightRatio: HEADSHOT_HEIGHT_RATIO,
+                    fireChargeThreshold: DEFAULT_WEAPON_STATS.bow.fireChargeThreshold,
+                    maxPierceTargets: DEFAULT_WEAPON_STATS.bow.maxPierceTargets,
+                    pierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.pierceDamageMultiplier,
+                    onHitNpc: (hit, dmg, killed, details) => {
+                        this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false, {
+                            isHeadshot: details.isHeadshot,
+                            hitPoint: details.hitPoint,
+                            specialTag: details.hitIndex > 0 ? 'PIERCE!' : undefined,
+                        });
+                        if (details.isChargedFire && !killed && hit.isAlive()) {
+                            this.igniteNpc(hit);
+                        }
                     },
                 },
             );
@@ -422,12 +578,32 @@ export class Player{
                 return;
             }
             const isAirborne = !!this.cameraController?.isAirborne?.();
-            const damage = Math.round(this.getDamageAmount() * (isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1));
+            const isHeadshot = isHeadshotPoint(target, hitPoint, HEADSHOT_HEIGHT_RATIO);
+            const damage = Math.round(
+                this.getDamageAmount()
+                * (isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1)
+                * (isHeadshot ? HEADSHOT_MULTIPLIER : 1),
+            );
             const killed = target.takeDamage(damage);
             if (!killed) {
                 applyNpcKnockback(target, this.cameraEntity.getPosition(), knockback);
             }
-            this.handleNpcHitFeedback(target, damage, killed, isAirborne, false);
+            this.handleNpcHitFeedback(target, damage, killed, isAirborne, false, {
+                isHeadshot,
+                hitPoint,
+            });
+            if (isMusket) {
+                this.triggerMusketBlast(target, damage, hitPoint, foes);
+            } else {
+                // Gun specials: vent barrel heat on headshots/kills + ricochet to a nearby foe.
+                if (killed) {
+                    this.equippedWeapon.coolHeat(DEFAULT_WEAPON_STATS.gun.killHeatVent);
+                    spawnFloatingCombatText('VENTED!', 'special');
+                } else if (isHeadshot) {
+                    this.equippedWeapon.coolHeat(DEFAULT_WEAPON_STATS.gun.headshotHeatVent);
+                }
+                this.triggerGunRicochet(target, damage, foes);
+            }
             return;
         }
 
@@ -465,10 +641,12 @@ export class Player{
             return;
         }
 
-        const damage = Math.round(this.getDamageAmount() * (isDashStrike ? DASH_STRIKE_MULTIPLIER : 1));
+        const baseDamage = Math.round(this.getDamageAmount() * (isDashStrike ? DASH_STRIKE_MULTIPLIER : 1));
         const playerPos = this.cameraEntity.getPosition();
 
         for (const foe of cleaveTargets) {
+            const isHeadshot = foe === target && isHeadshotPoint(foe, hitPoint, HEADSHOT_HEIGHT_RATIO);
+            const damage = isHeadshot ? Math.round(baseDamage * HEADSHOT_MULTIPLIER) : baseDamage;
             const killed = foe.takeDamage(damage);
             if (!killed) {
                 applyNpcKnockback(
@@ -477,7 +655,10 @@ export class Player{
                     isDashStrike ? DEFAULT_WEAPON_STATS.sword.dashKnockback : DEFAULT_WEAPON_STATS.sword.knockback,
                 );
             }
-            this.handleNpcHitFeedback(foe, damage, killed, isDashStrike, true);
+            this.handleNpcHitFeedback(foe, damage, killed, isDashStrike, true, {
+                isHeadshot,
+                hitPoint: isHeadshot ? hitPoint : undefined,
+            });
         }
     }
 

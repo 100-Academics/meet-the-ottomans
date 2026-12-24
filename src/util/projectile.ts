@@ -29,8 +29,8 @@ export interface ProjectileTarget {
   entity: Entity;
   /** NPC hitbox radius; defaults to 1.0 when omitted. */
   hitRadius?: number;
-  /** Called (once) when the projectile hits this target; close over damage. */
-  onHit?: () => void;
+  /** Called (once per target) when the projectile hits; receives world impact point. */
+  onHit?: (hitPoint: Vec3) => void;
 }
 
 export interface SpawnProjectileOptions {
@@ -42,6 +42,8 @@ export interface SpawnProjectileOptions {
   /** Units/sec^2 of downward acceleration. 0 = flat flight. */
   gravity?: number;
   targets: ProjectileTarget[];
+  /** Maximum distinct targets the projectile can strike before despawning (default 1; >1 pierces). */
+  maxHits?: number;
   /** Entities the occlusion raycast must ignore (e.g. the shooter). */
   ignoreEntities?: Entity[];
   /** Tracer render type: 'cylinder' for arrows, 'box' for bullets. */
@@ -159,6 +161,10 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
     raycastFirst?: (start: Vec3, end: Vec3) => { entity?: Entity | null; point?: Vec3 } | null;
   } | undefined;
 
+  const maxHits = Math.max(1, Math.floor(opts.maxHits ?? 1));
+  const hitEntities = new Set<Entity>();
+  let hitCount = 0;
+
   let travelled = 0;
   let finished = false;
   let intervalId: number | undefined;
@@ -214,49 +220,59 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
     if (rigidbodySystem && typeof rigidbodySystem.raycastFirst === 'function') {
       const hit = rigidbodySystem.raycastFirst(prevPos, newPos);
       if (hit?.entity) {
-        const hitPos = hit.point ?? newPos;
+        const hitPos = (hit.point ?? newPos).clone();
         const target = findTargetForHit(hit.entity, opts.targets);
-        if (target) {
+        if (target && !hitEntities.has(target.entity)) {
+          hitEntities.add(target.entity);
+          hitCount += 1;
           spawnImpactBurst(app, hitPos, {
             color: opts.impactColor ?? tracerColor,
             scale: isArrow ? 0.85 : 0.75,
             sparkCount: 6,
           });
-          target.onHit?.();
-          destroy();
-          return;
-        }
-        const ignored = (opts.ignoreEntities ?? []).some((e) => isEntityOrDescendantOf(hit.entity ?? null, e));
-        if (!ignored) {
-          spawnImpactBurst(app, hitPos, {
-            color: [0.95, 0.88, 0.72],
-            secondaryColor: [0.7, 0.65, 0.58],
-            scale: 0.55,
-            sparkCount: 4,
-            durationSeconds: 0.24,
-          });
-          destroy();
-          return;
+          target.onHit?.(hitPos);
+          if (hitCount >= maxHits) {
+            destroy();
+            return;
+          }
+        } else if (!target) {
+          const ignored = (opts.ignoreEntities ?? []).some((e) => isEntityOrDescendantOf(hit.entity ?? null, e));
+          if (!ignored) {
+            spawnImpactBurst(app, hitPos, {
+              color: [0.95, 0.88, 0.72],
+              secondaryColor: [0.7, 0.65, 0.58],
+              scale: 0.55,
+              sparkCount: 4,
+              durationSeconds: 0.24,
+            });
+            destroy();
+            return;
+          }
         }
       }
     }
 
     // Radius fallback (also used when no raycast hit the target's body).
     for (const target of opts.targets) {
-      if (!target.entity.parent) continue;
+      if (!target.entity.parent || hitEntities.has(target.entity)) continue;
       const targetPos = target.entity.getPosition();
       const dx = targetPos.x - newPos.x;
       const dy = targetPos.y - newPos.y;
       const dz = targetPos.z - newPos.z;
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) <= Math.max(1.0, target.hitRadius ?? 1.0)) {
-        spawnImpactBurst(app, newPos, {
+        const impactPos = newPos.clone();
+        hitEntities.add(target.entity);
+        hitCount += 1;
+        spawnImpactBurst(app, impactPos, {
           color: opts.impactColor ?? tracerColor,
           scale: isArrow ? 0.85 : 0.75,
           sparkCount: 6,
         });
-        target.onHit?.();
-        destroy();
-        return;
+        target.onHit?.(impactPos);
+        if (hitCount >= maxHits) {
+          destroy();
+          return;
+        }
       }
     }
 

@@ -6,32 +6,35 @@
  *   - Horizontal knockback impulse on hit NPCs
  *   - Player damage red vignette + directional attacker indicator
  */
-import { Color, Entity, StandardMaterial, Vec3 } from 'playcanvas';
+import { AppBase, Color, Entity, StandardMaterial, Vec3 } from 'playcanvas';
 import type { npc } from '../world/npc/npc';
-import { clearScreenVfxOverlays } from './vfx';
+import { isEndGameScreenUp } from './projectile';
+import { registerSceneCleanup } from './sceneCleanup';
+import { clearScreenVfxOverlays, spawnImpactBurst } from './vfx';
 
 let crosshairTimer: number | undefined;
 let vignetteTimer: number | undefined;
 let directionTimer: number | undefined;
+const activeBurnTimers = new WeakMap<npc, number>();
 
-/** Flash the battle crosshair gold (hit) or crimson (kill/bonus) for ~110ms. */
-export function flashCrosshairHit(isSpecial = false): void {
+/** Flash the battle crosshair gold (hit), crimson (kill/bonus), or bright cyan-gold (headshot). */
+export function flashCrosshairHit(isSpecial = false, isHeadshot = false): void {
   if (typeof document === 'undefined') return;
   const crosshair = document.getElementById('battle-crosshair');
   if (!crosshair) return;
 
-  crosshair.classList.remove('hit-flash', 'hit-kill');
+  crosshair.classList.remove('hit-flash', 'hit-kill', 'hit-headshot');
   // Force reflow so rapid hits restart the pulse cleanly.
   void crosshair.offsetWidth;
-  crosshair.classList.add(isSpecial ? 'hit-kill' : 'hit-flash');
+  crosshair.classList.add(isHeadshot ? 'hit-headshot' : isSpecial ? 'hit-kill' : 'hit-flash');
 
   if (crosshairTimer !== undefined) {
     window.clearTimeout(crosshairTimer);
   }
   crosshairTimer = window.setTimeout(() => {
-    crosshair.classList.remove('hit-flash', 'hit-kill');
+    crosshair.classList.remove('hit-flash', 'hit-kill', 'hit-headshot');
     crosshairTimer = undefined;
-  }, 115);
+  }, isHeadshot ? 160 : 115);
 }
 
 interface MaterialEmissiveState {
@@ -208,10 +211,10 @@ export function flashNpcHit(entity: Entity | null | undefined, durationMs = 110)
   }, durationMs);
 }
 
-/** Spawn a lightweight floating damage or heal indicator near screen center. */
+/** Spawn a lightweight floating damage, headshot, burn, special, or heal indicator near screen center. */
 export function spawnFloatingCombatText(
   text: string,
-  kind: 'damage' | 'bonus' | 'heal' = 'damage',
+  kind: 'damage' | 'bonus' | 'headshot' | 'burn' | 'special' | 'heal' = 'damage',
 ): void {
   if (typeof document === 'undefined' || !document.body) return;
 
@@ -336,4 +339,83 @@ export function clearCombatFeedbackOverlays(): void {
   document.getElementById('damage-vignette')?.remove();
   document.getElementById('damage-direction-indicator')?.remove();
   clearScreenVfxOverlays();
+}
+
+export interface NpcBurnOptions {
+  tickDamage: number;
+  ticks: number;
+  intervalMs: number;
+  onTick?: (target: npc, damage: number, killed: boolean) => void;
+}
+
+/**
+ * Ignite an NPC with a non-stacking damage-over-time burn effect (used by the
+ * Bow's charged Fire Pierce arrows). Re-applying refreshes the burn duration
+ * rather than stacking overlapping intervals. Cleans up on kill or scene exit.
+ */
+export function applyNpcBurn(
+  app: AppBase | undefined,
+  target: npc | null | undefined,
+  opts: NpcBurnOptions,
+): void {
+  if (!target || !target.isAlive() || typeof window === 'undefined') return;
+  const tickDamage = Math.max(1, Math.round(opts.tickDamage));
+  const totalTicks = Math.max(1, Math.floor(opts.ticks));
+  const intervalMs = Math.max(50, opts.intervalMs);
+
+  const prevTimer = activeBurnTimers.get(target);
+  if (prevTimer !== undefined) {
+    window.clearInterval(prevTimer);
+    activeBurnTimers.delete(target);
+  }
+
+  let remainingTicks = totalTicks;
+  let timerId = 0;
+
+  const stop = () => {
+    window.clearInterval(timerId);
+    if (activeBurnTimers.get(target) === timerId) {
+      activeBurnTimers.delete(target);
+    }
+  };
+
+  timerId = window.setInterval(() => {
+    if (!target.isAlive() || !target.getEntity()?.parent) {
+      stop();
+      return;
+    }
+    if (isEndGameScreenUp()) {
+      return;
+    }
+    remainingTicks -= 1;
+    const killed = target.takeDamage(tickDamage);
+    try {
+      if (app?.root) {
+        const pos = target.getEntity().getPosition();
+        spawnImpactBurst(app, new Vec3(pos.x, pos.y + 1.0, pos.z), {
+          color: [1.0, 0.48, 0.12],
+          secondaryColor: [1.0, 0.2, 0.05],
+          scale: killed ? 1.15 : 0.65,
+          sparkCount: killed ? 8 : 4,
+          durationSeconds: 0.28,
+        });
+      }
+    } catch {
+      // Headless-safe.
+    }
+    spawnFloatingCombatText(`-${tickDamage}`, 'burn');
+    opts.onTick?.(target, tickDamage, killed);
+    if (killed || remainingTicks <= 0) {
+      stop();
+    }
+  }, intervalMs);
+
+  activeBurnTimers.set(target, timerId);
+  if (app) {
+    try {
+      registerSceneCleanup(app, stop);
+    } catch {
+      // registerSceneCleanup is best-effort.
+    }
+  }
 }

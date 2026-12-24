@@ -9,6 +9,9 @@ export type WeaponSlot = 1 | 2 | 3 | 4;
 export const PLAYER_COMBAT_CONSTANTS = {
   maxHealth: 100,
   midairShotMultiplier: 1.25,
+  headshotMultiplier: 2.0,
+  /** Fraction of an NPC's vertical bounding box where headshot zone begins (0 = feet, 1 = crown). */
+  headshotHeightRatio: 0.74,
 } as const;
 
 /** Single source of truth for the player's default weapon loadout stats. */
@@ -22,6 +25,8 @@ export const DEFAULT_WEAPON_STATS = {
     killHealAmount: 15,
     knockback: 2.1,
     dashKnockback: 3.4,
+    specialLabel: 'Lifesteal',
+    specialDesc: '+15 HP on kill',
   },
   gun: {
     damage: 50,
@@ -33,6 +38,12 @@ export const DEFAULT_WEAPON_STATS = {
     overheatLockoutMs: 1200,
     cameraKick: 1.0,
     knockback: 0.9,
+    ricochetRange: 14,
+    ricochetDamageMultiplier: 0.45,
+    killHeatVent: 25,
+    headshotHeatVent: 12,
+    specialLabel: 'Ricochet',
+    specialDesc: 'Bounces + vents heat',
   },
   bow: {
     damage: 55,
@@ -46,6 +57,14 @@ export const DEFAULT_WEAPON_STATS = {
     minArrowSpeed: 28,
     maxArrowSpeed: 65,
     gravity: 30,
+    fireChargeThreshold: 0.85,
+    maxPierceTargets: 2,
+    pierceDamageMultiplier: 0.8,
+    burnTickDamage: 8,
+    burnTicks: 3,
+    burnIntervalMs: 800,
+    specialLabel: 'Fire Pierce',
+    specialDesc: '85%+ pierces & burns',
   },
   musket: {
     damage: 140,
@@ -57,9 +76,46 @@ export const DEFAULT_WEAPON_STATS = {
     heatDecayPerSec: 36,
     overheatLockoutMs: 0,
     cameraKick: 2.2,
-    knockback: 3.0,
+    knockback: 5.0,
+    blastRadius: 7.5,
+    blastDamageMultiplier: 0.45,
+    blastKnockback: 4.0,
+    specialLabel: 'Shrapnel Blast',
+    specialDesc: 'Splash dmg + knockback',
   },
 } as const;
+
+export interface WeaponSpecialInfo {
+  label: string;
+  description: string;
+}
+
+/** Return the HUD display label/description for a weapon's special effect. */
+export function getWeaponSpecialInfo(weaponName: string): WeaponSpecialInfo {
+  switch (weaponName) {
+    case 'Gun':
+      return {
+        label: DEFAULT_WEAPON_STATS.gun.specialLabel,
+        description: DEFAULT_WEAPON_STATS.gun.specialDesc,
+      };
+    case 'Bow':
+      return {
+        label: DEFAULT_WEAPON_STATS.bow.specialLabel,
+        description: DEFAULT_WEAPON_STATS.bow.specialDesc,
+      };
+    case 'Musket':
+      return {
+        label: DEFAULT_WEAPON_STATS.musket.specialLabel,
+        description: DEFAULT_WEAPON_STATS.musket.specialDesc,
+      };
+    case 'Sword':
+    default:
+      return {
+        label: DEFAULT_WEAPON_STATS.sword.specialLabel,
+        description: DEFAULT_WEAPON_STATS.sword.specialDesc,
+      };
+  }
+}
 
 export function createWeaponForSlot(slot: WeaponSlot): Weapon {
   if (slot === 1) {

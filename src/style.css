@@ -1290,6 +1290,25 @@ canvas#application-canvas {
   box-shadow: 0 0 10px rgba(255, 77, 79, 0.95);
 }
 
+#battle-crosshair.hit-headshot {
+  transform: translate(-50%, -50%) scale(2.0) rotate(45deg);
+  transition: transform 0.05s ease-out;
+}
+#battle-crosshair.hit-headshot::before,
+#battle-crosshair.hit-headshot::after {
+  background: #fff275;
+  box-shadow: 0 0 12px rgba(255, 242, 117, 1), 0 0 20px rgba(79, 209, 255, 0.85);
+}
+
+.hud-special {
+  font-size: 0.72rem;
+  color: #ffd166;
+  margin-top: -0.25rem;
+  margin-bottom: 0.1rem;
+  letter-spacing: 0.02em;
+  opacity: 0.92;
+}
+
 /* Dash pips & Gun heat meter in Battle HUD */
 .hud-dashes {
   display: inline-flex;
@@ -1486,6 +1505,24 @@ canvas#application-canvas {
 .floating-combat-text--bonus {
   color: #ffd166;
   font-size: 1.38rem;
+}
+
+.floating-combat-text--headshot {
+  color: #fff6a1;
+  font-size: 1.52rem;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 10px rgba(255, 210, 60, 0.9), 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.floating-combat-text--burn {
+  color: #ff8c3a;
+  font-size: 0.96rem;
+}
+
+.floating-combat-text--special {
+  color: #67e8f9;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
 }
 
 .floating-combat-text--heal {
