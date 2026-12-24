@@ -101,6 +101,7 @@ export async function battleOfPaviaScene(
 
   const playerSpawn = new Vec3(...(spawnPoint ?? [0, 8, 8]));
   const player = new Player(app, playerSpawn);
+  player.setWeaponEra(3, 1525);
   let respawnPosition = playerSpawn.clone();
   let respawnGroundY = 0;
   player.setDeathQuizContext(3, () => {

@@ -1483,6 +1483,89 @@ canvas#application-canvas {
   100% { transform: scale(1) translate(0, 0); }
 }
 
+#hud-scope-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+  opacity: 0;
+  transition: opacity 0.1s ease-out;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, transparent 27%, rgba(0, 0, 0, 0.94) 36%);
+}
+
+#hud-scope-overlay.active {
+  opacity: 1;
+}
+
+#hud-scope-overlay[data-scope-style="iron"] {
+  background: radial-gradient(circle at center, transparent 34%, rgba(0, 0, 0, 0.55) 75%);
+}
+
+#hud-scope-overlay .scope-ring {
+  position: relative;
+  width: min(64vmin, 520px);
+  height: min(64vmin, 520px);
+  border-radius: 50%;
+  border: 3px solid rgba(25, 25, 28, 0.95);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.88), inset 0 0 28px rgba(0, 0, 0, 0.75);
+}
+
+#hud-scope-overlay[data-scope-style="iron"] .scope-ring {
+  border-color: rgba(120, 92, 52, 0.5);
+  box-shadow: none;
+}
+
+#hud-scope-overlay[data-scope-style="brass"] .scope-ring {
+  border-color: rgba(196, 152, 74, 0.88);
+}
+
+#hud-scope-overlay .scope-line {
+  position: absolute;
+  background: rgba(20, 20, 20, 0.9);
+}
+
+#hud-scope-overlay[data-scope-style="tactical"] .scope-line {
+  background: rgba(220, 255, 225, 0.8);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+}
+
+#hud-scope-overlay .scope-line--h {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+}
+
+#hud-scope-overlay .scope-line--v {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  transform: translateX(-50%);
+}
+
+#hud-scope-overlay[data-scope-style="iron"] .scope-line--h,
+#hud-scope-overlay[data-scope-style="iron"] .scope-line--v {
+  opacity: 0.45;
+  background: rgba(255, 232, 180, 0.85);
+}
+
+#hud-scope-overlay .scope-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 82, 56, 0.95);
+  box-shadow: 0 0 6px rgba(255, 82, 56, 0.85);
+}
+
 /* Floating combat numbers */
 .floating-combat-text {
   position: fixed;

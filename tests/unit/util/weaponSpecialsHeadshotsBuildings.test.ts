@@ -5,6 +5,8 @@ import { Bow } from '@/player/weapon/bow';
 import { Gun } from '@/player/weapon/gun';
 import { Weapon, isHeadshotPoint } from '@/player/weapon/weapon';
 import { DEFAULT_WEAPON_STATS, getWeaponSpecialInfo } from '@/player/weapon/weaponLoadout';
+import { getWeaponEraVariant, WEAPON_ERA_VARIANTS, type WeaponEraId } from '@/player/weapon/weaponEras';
+import { getWeaponViewmodelSvg } from '@/player/weapon/weaponViewmodels';
 import { npc } from '@/world/npc/npc';
 import { createBattleHUD, removeBattleHUD, updateBattleHUD } from '@/util/battleHUD';
 import { applyNpcBurn, flashCrosshairHit, spawnFloatingCombatText } from '@/util/combatFeedback';
@@ -139,28 +141,136 @@ describe('Weapon specials', () => {
     expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Shrapnel');
   });
 
-  it.each([1, 2, 3, 4, 9, 0] as const)('shares alt-fire cooldown across swaps from slot %i', slot => {
-    const player = new Player(makeFakeApp(), new Vec3(0, 2, 0));
-    player.equipWeapon(slot);
-    player.attack(null, [], null, true);
-    expect(player.getAltCooldown()).toBeGreaterThan(3);
-    player.equipWeapon(slot === 2 ? 9 : 2);
-    const target = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 300);
-    player.attack(target, [target], null, true);
-    expect(target.getHealth()).toBe(300);
+  it('only grants alt fires to rapid-fire guns (Burst Fire) and long rifles (Scope)', () => {
+    const app = makeFakeApp();
+    const player = new Player(app, new Vec3(0, 2, 0));
+    createBattleHUD();
+
+    // Sword, Bow, Musket, Flintlock have no alt fire and never trigger fake effects or cooldowns.
+    for (const slot of [1, 3, 4, 9] as const) {
+      player.equipWeapon(slot);
+      expect(player.getAltFireLabel()).toBeNull();
+      const target = makeNpcWithBounds(10 + slot, new Vec3(0, 0, -10), 0, 2, 300);
+      const nearby = makeNpcWithBounds(20 + slot, new Vec3(10, 0, -10), 0, 2, 300);
+      player.attack(target, [target, nearby], new Vec3(0, 0.8, -10), true);
+      expect(target.getHealth()).toBe(300);
+      expect(nearby.getHealth()).toBe(300);
+      expect(player.getAltCooldown()).toBe(0);
+      updateBattleHUD(player);
+      expect(document.getElementById('hud-alt')?.style.display).toBe('none');
+    }
+
+    // Gun (slot 2) alt fire is a 3-round Burst Fire costing 3x heat on a 3s cooldown.
+    player.equipWeapon(2);
+    expect(player.getAltFireLabel()).toBe('Burst Fire');
+    const gun = player.getEquippedWeapon() as Gun;
+    const burstTarget = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 300);
+    app.root.addChild(burstTarget.getEntity());
+    player.attack(burstTarget, [burstTarget], new Vec3(0, 0.8, -10), true);
+    expect(burstTarget.getHealth()).toBe(300 - DEFAULT_WEAPON_STATS.gun.damage * 3);
+    expect(gun.getHeat()).toBeCloseTo(DEFAULT_WEAPON_STATS.gun.heatPerShot * 3, 1);
+    expect(player.getAltCooldown()).toBeGreaterThan(2);
+    updateBattleHUD(player);
+    expect(document.getElementById('hud-alt')?.textContent).toContain('Burst Fire');
+
+    // Gun alt cooldown does not block Long Rifle scoping.
+    player.equipWeapon(0);
+    expect(player.getAltFireLabel()).toBe('Scope');
+    expect(player.getAltCooldown()).toBe(0);
+    const cam = player.getCameraEntity() as any;
+    cam.camera = { fov: 90 };
+    player.setScoped(true);
+    expect(player.isScoped()).toBe(true);
+    expect(cam.camera.fov).toBeLessThan(90);
+    updateBattleHUD(player);
+    expect(document.getElementById('hud-scope-overlay')?.classList.contains('active')).toBe(true);
+    expect(document.getElementById('hud-alt')?.textContent).toContain('Hold RMB | Scope');
+
+    // Swapping off slot 0 cleanly exits scope and restores FOV.
+    player.equipWeapon(1);
+    expect(player.isScoped()).toBe(false);
+    expect(cam.camera.fov).toBe(90);
   });
 
-  it('removes the rifle headshot bonus and ricochets only on alt fire', () => {
+  it('gives Long Rifle doubled damage (170) with no ricochet on primary or alt fire', () => {
     const player = new Player(makeFakeApp(), new Vec3(0, 2, 0));
     player.equipWeapon(0);
-    const target = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 500);
+    const cam = player.getCameraEntity() as any;
+    cam.camera = { fov: 90 };
+    const target = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 600);
     const other = makeNpcWithBounds(2, new Vec3(5, 0, -10), 0, 2, 300);
+
+    // Headshot deals 170 * 2 = 340 and never ricochets.
     player.attack(target, [target, other], new Vec3(0, 1.8, -10));
-    expect(target.getHealth()).toBe(330);
+    expect(target.getHealth()).toBe(260);
     expect(other.getHealth()).toBe(300);
+
+    // Alt attack scopes instead of firing a ricochet shot.
     player.getEquippedWeapon().resetCooldown();
     player.attack(target, [target, other], new Vec3(0, 0.8, -10), true);
-    expect(other.getHealth()).toBe(257);
+    expect(player.isScoped()).toBe(true);
+    expect(target.getHealth()).toBe(260);
+    expect(other.getHealth()).toBe(300);
+  });
+
+  it('updates weapon names, designs, heat meter, and slot availability by battle timeline', () => {
+    const app = makeFakeApp();
+    const player = new Player(app, new Vec3(0, 2, 0));
+    createBattleHUD();
+
+    // Medieval (1241): no Flintlock or Long Rifle, bronze Hand Cannon instead of Musket.
+    player.setWeaponEra(1, 1241);
+    expect(player.isWeaponSlotAvailable(9)).toBe(false);
+    expect(player.isWeaponSlotAvailable(0)).toBe(false);
+    player.equipWeapon(4);
+    expect(player.getEquippedWeaponName()).toBe('Hand Cannon');
+    player.equipWeapon(9);
+    expect(player.getEquippedWeaponName()).toBe('Hand Cannon'); // blocked
+    updateBattleHUD(player);
+    expect(document.getElementById('hud-sidearm-hint')?.style.display).toBe('none');
+    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Shrapnel');
+
+    // Late medieval (1415): Longbow.
+    player.setWeaponEra(2, 1415);
+    player.equipWeapon(3);
+    expect(player.getEquippedWeaponName()).toBe('Longbow');
+
+    // Civil War / Percussion (1863): Revolver + Sharps Rifle + Lever Repeater + Coach Gun.
+    player.setWeaponEra(4, 1863);
+    expect(player.getWeaponSlotName(9)).toBe('Revolver');
+    expect(player.getWeaponSlotName(0)).toBe('Sharps Rifle');
+    expect(player.getWeaponSlotName(2)).toBe('Lever Repeater');
+    expect(player.getWeaponSlotName(4)).toBe('Coach Gun');
+
+    // Modern (2023): no flintlocks — Tactical Pistol, Sniper Rifle, Modern Carbine, Grenade Launcher.
+    player.setWeaponEra(7, 2023);
+    expect(player.isWeaponSlotAvailable(9)).toBe(true);
+    expect(player.isWeaponSlotAvailable(0)).toBe(true);
+    expect(player.getWeaponSlotName(9)).toBe('Tactical Pistol');
+    expect(player.getWeaponSlotName(0)).toBe('Sniper Rifle');
+    player.equipWeapon(2);
+    expect(player.getEquippedWeaponName()).toBe('Modern Carbine');
+    const carbine = player.getEquippedWeapon() as Gun;
+    carbine.shoot(app, new Vec3(0, 2, 0), new Vec3(0, 0, -1));
+    updateBattleHUD(player);
+    expect(document.getElementById('hud-sidearm-hint')?.textContent).toBe('[9] Tactical Pistol | [0] Sniper Rifle');
+    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Rapid Headshot');
+    expect(document.getElementById('hud-weapon-meter-wrap')?.style.display).toBe('flex');
+
+    // Upgraded weapon concepts have distinct SVG viewmodel designs.
+    expect(getWeaponViewmodelSvg('tacticalPistol')).not.toBe(getWeaponViewmodelSvg('flintlockPistol'));
+    expect(getWeaponViewmodelSvg('sniperRifle')).not.toBe(getWeaponViewmodelSvg('longRifle'));
+    expect(getWeaponViewmodelSvg('handCannon')).not.toBe(getWeaponViewmodelSvg('musket'));
+    expect(getWeaponViewmodelSvg('grenadeLauncherModern')).not.toBe(getWeaponViewmodelSvg('musket'));
+    expect(getWeaponViewmodelSvg('compoundBowModern')).not.toBe(getWeaponViewmodelSvg('recurveBow'));
+    expect(getWeaponViewmodelSvg('tacticalKnife')).not.toBe(getWeaponViewmodelSvg('kilij'));
+
+    for (const era of Object.keys(WEAPON_ERA_VARIANTS) as WeaponEraId[]) {
+      for (const slot of [1, 2, 3, 4, 9, 0] as const) {
+        const variant = getWeaponEraVariant(slot, era);
+        expect(getWeaponViewmodelSvg(variant.viewmodelId)).toContain('<svg');
+      }
+    }
   });
 
   it('Gun/SMG headshot grants instant next bullet, vents heat, and boosts ricochet', () => {

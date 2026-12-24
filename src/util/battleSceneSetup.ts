@@ -593,6 +593,11 @@ export function wireBattleAttackAndPause(
     if (!alternate && event.button !== 0) {
       return;
     }
+    if (alternate && typeof player.isScopeWeaponEquipped === "function" && player.isScopeWeaponEquipped() && typeof player.setScoped === "function") {
+      player.setScoped(true);
+      updateBattleHUD(player);
+      return;
+    }
     if (!alternate && typeof player.isBowEquipped === "function" && player.isBowEquipped() && typeof player.beginBowCharge === "function") {
       player.beginBowCharge();
       updateBattleHUD(player);
@@ -621,6 +626,11 @@ export function wireBattleAttackAndPause(
   });
 
   app.mouse?.on("mouseup", (event: { x: number; y: number; button: number }) => {
+    if (event.button === 2 && typeof player.isScoped === "function" && player.isScoped() && typeof player.setScoped === "function") {
+      player.setScoped(false);
+      updateBattleHUD(player);
+      return;
+    }
     if (event.button !== 0) {
       return;
     }
@@ -640,7 +650,11 @@ export function wireBattleAttackAndPause(
   // Live HUD sync so dash recharge pips, gun heat decay, and bow charge bar stay smooth.
   let hudTickAccum = 0;
   bindSceneListener(app, "update", (dt: number) => {
-    if (isGameplayPaused()) {
+    if (isGameplayPaused() || isDeathScreenVisible()) {
+      if (typeof player.isScoped === "function" && player.isScoped() && typeof player.setScoped === "function") {
+        player.setScoped(false);
+        updateBattleHUD(player);
+      }
       return;
     }
     hudTickAccum += dt;

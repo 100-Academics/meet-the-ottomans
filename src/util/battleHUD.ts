@@ -4,6 +4,7 @@ import type { Entity } from 'playcanvas';
 import { Player } from '../player/player';
 import { Gun } from '../player/weapon/gun';
 import { getWeaponSpecialInfo } from '../player/weapon/weaponLoadout';
+import { getWeaponViewmodelSvg } from '../player/weapon/weaponViewmodels';
 import type { npc } from '../world/npc/npc';
 import { clearCombatFeedbackOverlays } from './combatFeedback';
 import { flashScreenVfx } from './vfx';
@@ -17,7 +18,7 @@ type DebugState = ReturnType<Player['getDebugState']> & {
 
 let debugOverlayInitialized = false;
 let debugOverlayVisible = false;
-let lastViewmodelWeapon = '';
+let lastViewmodelKey = '';
 
 function ensureDebugOverlay(): HTMLElement {
   let overlay = document.getElementById('debug-overlay') as HTMLElement | null;
@@ -92,57 +93,6 @@ function ensureDebugToggleListener(): void {
   });
 }
 
-function getWeaponViewmodelSvg(weaponName: string): string {
-  switch (weaponName) {
-    case 'Flintlock':
-      return `<svg viewBox="0 0 160 110" aria-hidden="true">
-        <path d="M24 41 H112 Q137 47 129 90 L108 95 Q108 59 84 58 H24Z" fill="#834627" stroke="#321e16" stroke-width="3"/>
-        <path d="M67 54 Q77 85 99 55 M92 42 L103 23 L90 20" fill="none" stroke="#cb9947" stroke-width="5"/>
-        <rect x="13" y="32" width="82" height="12" rx="3" fill="#9ea5aa" stroke="#333"/>
-        <path d="M24 32 V49 M108 93 L132 87" stroke="#e2b75d" stroke-width="7"/>
-      </svg>`;
-    case 'Long Rifle':
-      return `<svg viewBox="0 0 190 105" aria-hidden="true">
-        <path d="M6 35 H130 V43 H6Z M20 35 V29 H24 V35 M104 35 V25 H111 V35" fill="#535f66" stroke="#1b2126" stroke-width="2"/>
-        <path d="M32 43 H137 L177 59 V81 L125 55 H72Z" fill="#83482c" stroke="#311e14" stroke-width="3"/>
-        <path d="M49 35 V49 M94 35 V54 M171 58 V80 M105 55 Q113 72 125 55" fill="none" stroke="#d6ac60" stroke-width="4"/>
-      </svg>`;
-    case 'Gun':
-      return `<svg viewBox="0 0 160 110" aria-hidden="true">
-        <rect x="38" y="34" width="96" height="18" rx="3" fill="#4b535e" stroke="#1e2228" stroke-width="3"/>
-        <rect x="20" y="38" width="22" height="10" rx="2" fill="#2e343c"/>
-        <polygon points="88,52 114,52 106,96 80,96" fill="#3a2c20" stroke="#1c150f" stroke-width="3"/>
-        <rect x="64" y="52" width="18" height="14" rx="2" fill="#343a42"/>
-      </svg>`;
-    case 'Musket':
-      return `<svg viewBox="0 0 180 110" aria-hidden="true">
-        <rect x="14" y="38" width="120" height="12" rx="2" fill="#6b727d" stroke="#22262c" stroke-width="2.5"/>
-        <polygon points="90,48 164,62 158,82 86,58" fill="#6e4524" stroke="#2b190b" stroke-width="3"/>
-        <rect x="108" y="32" width="10" height="12" rx="1" fill="#d4a759"/>
-      </svg>`;
-    case 'Bow':
-      return `<svg viewBox="0 0 140 160" aria-hidden="true">
-        <path d="M 88 12 Q 26 80 88 148" fill="none" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/>
-        <line x1="88" y1="14" x2="88" y2="146" stroke="#e8dcc4" stroke-width="2"/>
-        <line x1="34" y1="80" x2="112" y2="80" stroke="#d4b483" stroke-width="3.5"/>
-        <polygon points="24,80 38,73 38,87" fill="#c7d0d9"/>
-      </svg>`;
-    case 'Sword':
-    default:
-      return `<svg viewBox="0 0 140 160" aria-hidden="true">
-        <path d="M 108 14 Q 68 58 64 112 L 78 114 Q 84 66 118 22 Z" fill="#cfd8e3" stroke="#39414a" stroke-width="2.5"/>
-        <rect x="46" y="108" width="48" height="10" rx="4" fill="#d4a759" stroke="#5c4114" stroke-width="2"/>
-        <rect x="63" y="118" width="14" height="30" rx="3" fill="#5c3317" stroke="#2a1507" stroke-width="2"/>
-        <circle cx="70" cy="150" r="7" fill="#d4a759" stroke="#5c4114" stroke-width="2"/>
-      </svg>`;
-  }
-}
-
-const altLabels: Record<string, string> = {
-  Sword: 'Wide sweep', Gun: 'Power shot', Bow: 'Fire arrow',
-  Musket: 'Wide blast', Flintlock: 'Knockback shot', 'Long Rifle': 'Ricochet',
-};
-
 let activePlayer: Player | undefined;
 function handleTrainingKey(event: KeyboardEvent) {
   const player = activePlayer;
@@ -171,8 +121,8 @@ export function createBattleHUD() {
   hud.id = 'battle-hud';
   hud.innerHTML = `
     <div id="battle-hud-content">
-      <div class="hud-special" id="hud-alt"></div>
-      <div class="hud-special">[9] Flintlock | [0] Long Rifle</div>
+      <div class="hud-special" id="hud-alt" style="display:none"></div>
+      <div class="hud-special" id="hud-sidearm-hint">[9] Flintlock | [0] Long Rifle</div>
       <div id="hud-training" class="hud-special" style="white-space:pre-line"></div>
       <div class="hud-row">
         <span class="hud-label">Weapon:</span>
@@ -231,9 +181,17 @@ export function createBattleHUD() {
   if (!document.getElementById('hud-weapon-viewmodel')) {
     const vm = document.createElement('div');
     vm.id = 'hud-weapon-viewmodel';
-    vm.innerHTML = getWeaponViewmodelSvg('Sword');
-    lastViewmodelWeapon = 'Sword';
+    vm.innerHTML = getWeaponViewmodelSvg('sword');
+    lastViewmodelKey = 'sword';
     document.body.appendChild(vm);
+  }
+
+  if (!document.getElementById('hud-scope-overlay')) {
+    const scope = document.createElement('div');
+    scope.id = 'hud-scope-overlay';
+    scope.setAttribute('aria-hidden', 'true');
+    scope.innerHTML = `<div class="scope-ring"><span class="scope-line scope-line--h"></span><span class="scope-line scope-line--v"></span><span class="scope-dot"></span></div>`;
+    document.body.appendChild(scope);
   }
 }
 
@@ -253,7 +211,8 @@ export function removeBattleHUD() {
   document.getElementById('hud-bow-charge')?.remove();
   document.getElementById('hud-enemy-compass')?.remove();
   document.getElementById('hud-weapon-viewmodel')?.remove();
-  lastViewmodelWeapon = '';
+  document.getElementById('hud-scope-overlay')?.remove();
+  lastViewmodelKey = '';
   lastBowChargeFull = false;
   lastGunOverheated = false;
   clearCombatFeedbackOverlays();
@@ -277,26 +236,77 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
   const healthEl = document.getElementById('hud-health');
   const npcCountEl = document.getElementById('hud-npcs');
   const weaponName = player.getEquippedWeaponName();
+  const equipped = typeof (player as any).getEquippedWeapon === 'function' ? (player as any).getEquippedWeapon() : undefined;
+  const weaponArchetype = typeof equipped?.getArchetype === 'function' ? equipped.getArchetype() : weaponName;
+  const viewmodelKey = typeof equipped?.getViewmodelId === 'function' ? equipped.getViewmodelId() : weaponName;
 
   const alt = document.getElementById('hud-alt');
   if (alt) {
-    const left = Math.ceil(player.getAltCooldown?.() ?? 0);
-    alt.textContent = 'RMB | ' + altLabels[weaponName] + (left ? ' (' + left + 's)' : '');
+    const altLabel = typeof (player as any).getAltFireLabel === 'function' ? (player as any).getAltFireLabel() : null;
+    if (altLabel) {
+      const left = Math.ceil((player as any).getAltCooldown?.() ?? 0);
+      alt.style.display = '';
+      alt.textContent = altLabel === 'Scope'
+        ? `Hold RMB | Scope${(player as any).isScoped?.() ? ' (ACTIVE)' : ''}`
+        : `RMB | ${altLabel}${left ? ` (${left}s)` : ''}`;
+    } else {
+      alt.style.display = 'none';
+      alt.textContent = '';
+    }
   }
+
+  const sidearmHint = document.getElementById('hud-sidearm-hint');
+  if (sidearmHint) {
+    const canCheckSlot = typeof (player as any).isWeaponSlotAvailable === 'function';
+    const has9 = canCheckSlot ? (player as any).isWeaponSlotAvailable(9) : true;
+    const has0 = canCheckSlot ? (player as any).isWeaponSlotAvailable(0) : true;
+    const parts: string[] = [];
+    if (has9) {
+      const name9 = typeof (player as any).getWeaponSlotName === 'function' ? (player as any).getWeaponSlotName(9) : 'Flintlock';
+      parts.push(`[9] ${name9}`);
+    }
+    if (has0) {
+      const name0 = typeof (player as any).getWeaponSlotName === 'function' ? (player as any).getWeaponSlotName(0) : 'Long Rifle';
+      parts.push(`[0] ${name0}`);
+    }
+    if (parts.length > 0) {
+      sidearmHint.style.display = '';
+      sidearmHint.textContent = parts.join(' | ');
+    } else {
+      sidearmHint.style.display = 'none';
+      sidearmHint.textContent = '';
+    }
+  }
+
   if (weaponEl) {
     weaponEl.textContent = weaponName;
   }
 
   const specialEl = document.getElementById('hud-weapon-special');
   if (specialEl) {
-    const info = getWeaponSpecialInfo(weaponName);
+    const info = getWeaponSpecialInfo(weaponArchetype);
     specialEl.textContent = `${info.label} \u00b7 ${info.description}`;
   }
 
   const vm = document.getElementById('hud-weapon-viewmodel');
-  if (vm && lastViewmodelWeapon !== weaponName) {
-    vm.innerHTML = getWeaponViewmodelSvg(weaponName);
-    lastViewmodelWeapon = weaponName;
+  const isScoped = typeof (player as any).isScoped === 'function' && (player as any).isScoped();
+  if (vm) {
+    if (lastViewmodelKey !== viewmodelKey) {
+      vm.innerHTML = getWeaponViewmodelSvg(viewmodelKey);
+      lastViewmodelKey = viewmodelKey;
+    }
+    vm.style.opacity = isScoped ? '0' : '';
+  }
+
+  const scopeOverlay = document.getElementById('hud-scope-overlay');
+  if (scopeOverlay) {
+    scopeOverlay.classList.toggle('active', isScoped);
+    const scopeStyle = typeof (player as any).getScopeStyle === 'function' ? (player as any).getScopeStyle() : 'iron';
+    scopeOverlay.setAttribute('data-scope-style', scopeStyle);
+  }
+  const crosshairEl = document.getElementById('battle-crosshair');
+  if (crosshairEl) {
+    crosshairEl.style.opacity = isScoped ? '0' : '';
   }
 
   if (healthEl) {
@@ -345,9 +355,8 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
   const meterWrap = document.getElementById('hud-weapon-meter-wrap');
   const meterFill = document.getElementById('hud-weapon-meter-fill');
   const meterLabel = document.getElementById('hud-weapon-meter-label');
-  const equipped = typeof (player as any).getEquippedWeapon === 'function' ? (player as any).getEquippedWeapon() : undefined;
   if (meterWrap && meterFill && meterLabel) {
-    if (equipped instanceof Gun && equipped.getName() === 'Gun') {
+    if (equipped instanceof Gun && equipped.getHeatPerShot() > 0) {
       const heat = equipped.getHeat();
       const overheated = equipped.isOverheated();
       if (overheated && !lastGunOverheated) {

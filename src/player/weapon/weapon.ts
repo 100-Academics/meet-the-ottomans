@@ -42,6 +42,8 @@ export function isHeadshotPoint(
 export class Weapon {
 
     private name: string;
+    private readonly archetype: string;
+    private viewmodelId = '';
     private damage: number;
     private range: number;
     /** Minimum seconds between attacks. 0 = no fire-rate gate (Bow uses its draw time). */
@@ -52,6 +54,7 @@ export class Weapon {
                 damage: number,
                 range: number) {
         this.name = name;
+        this.archetype = name;
         this.damage = damage;
         this.range = range;
     }
@@ -78,6 +81,26 @@ export class Weapon {
     /** Reset the attack/reload cooldown so the next shot or swing can fire immediately (rewarded on headshots). */
     public resetCooldown(): void {
         this.lastAttackAtMs = -Infinity;
+    }
+
+    protected markAttackUsed(nowMs: number = Date.now()): void {
+        this.lastAttackAtMs = nowMs;
+    }
+
+    public getArchetype(): string {
+        return this.archetype;
+    }
+
+    public setDisplayName(name: string): void {
+        this.name = name;
+    }
+
+    public getViewmodelId(): string {
+        return this.viewmodelId || this.archetype;
+    }
+
+    public setViewmodelId(id: string): void {
+        this.viewmodelId = id;
     }
 
     public getName(): string {

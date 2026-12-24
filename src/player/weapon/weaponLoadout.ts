@@ -92,6 +92,20 @@ export const DEFAULT_WEAPON_STATS = {
     specialLabel: 'Shrapnel',
     specialDesc: 'Splash; HS: massive blast',
   },
+  flintlock: {
+    damage: 75,
+    range: 55,
+    ammo: 1,
+    name: 'Flintlock',
+    cooldownSeconds: 0.65,
+  },
+  longRifle: {
+    damage: 170,
+    range: 650,
+    ammo: 1,
+    name: 'Long Rifle',
+    cooldownSeconds: 1.6,
+  },
 } as const;
 
 export interface WeaponSpecialInfo {
@@ -105,7 +119,7 @@ export function getWeaponSpecialInfo(weaponName: string): WeaponSpecialInfo {
     case 'Flintlock':
       return { label: 'Quickdraw', description: 'Kill resets reload' };
     case 'Long Rifle':
-      return { label: 'Marksman', description: 'Long range, slow reload' };
+      return { label: 'Marksman', description: 'Long range, high damage, slow reload' };
     case 'Gun':
       return {
         label: DEFAULT_WEAPON_STATS.gun.specialLabel,
@@ -131,8 +145,24 @@ export function getWeaponSpecialInfo(weaponName: string): WeaponSpecialInfo {
 }
 
 export function createWeaponForSlot(slot: WeaponSlot | 9 | 0): Weapon {
-  if (slot === 9) return new Gun(75, 55, 1, 'Flintlock', 0.65);
-  if (slot === 0) return new Gun(85, 320, 1, 'Long Rifle', 1.6);
+  if (slot === 9) {
+    return new Gun(
+      DEFAULT_WEAPON_STATS.flintlock.damage,
+      DEFAULT_WEAPON_STATS.flintlock.range,
+      DEFAULT_WEAPON_STATS.flintlock.ammo,
+      DEFAULT_WEAPON_STATS.flintlock.name,
+      DEFAULT_WEAPON_STATS.flintlock.cooldownSeconds,
+    );
+  }
+  if (slot === 0) {
+    return new Gun(
+      DEFAULT_WEAPON_STATS.longRifle.damage,
+      DEFAULT_WEAPON_STATS.longRifle.range,
+      DEFAULT_WEAPON_STATS.longRifle.ammo,
+      DEFAULT_WEAPON_STATS.longRifle.name,
+      DEFAULT_WEAPON_STATS.longRifle.cooldownSeconds,
+    );
+  }
   if (slot === 1) {
     return new Sword(
       DEFAULT_WEAPON_STATS.sword.range,

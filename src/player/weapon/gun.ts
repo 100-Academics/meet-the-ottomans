@@ -19,6 +19,7 @@ export class Gun extends Weapon {
     private readonly heatPerShot: number;
     private readonly heatDecayPerSec: number;
     private readonly overheatLockoutMs: number;
+    private smokeScale: number;
 
     constructor(
         damage: number,
@@ -37,6 +38,17 @@ export class Gun extends Weapon {
         this.heatPerShot = heatTuning.heatPerShot ?? (name === "Gun" ? 18 : 0);
         this.heatDecayPerSec = heatTuning.heatDecayPerSec ?? 35;
         this.overheatLockoutMs = heatTuning.overheatLockoutMs ?? 1200;
+        this.smokeScale = name === "Musket" ? 1.0 : 0.6;
+    }
+
+    public setSmokeScale(scale: number): void {
+        if (Number.isFinite(scale)) {
+            this.smokeScale = Math.max(0.05, Math.min(2.0, scale));
+        }
+    }
+
+    public getSmokeScale(): number {
+        return this.smokeScale;
     }
 
     public getHeatPerShot(): number {
@@ -173,13 +185,66 @@ export class Gun extends Weapon {
             }
         }
 
-        const isMusket = this.getName() === "Musket";
+        const isMusket = this.getArchetype() === "Musket";
         if (isMusket) {
             playMusketShot();
         } else {
             playGunShot();
         }
 
+        this.spawnShotVfx(sceneApp, origin, direction, isMusket, 1);
+        return true;
+    }
+
+    /**
+     * Fire a tight multi-round burst (alt fire on slot-2 rapid-fire guns).
+     * Consumes heat for every round in the burst and may trigger overheat.
+     */
+    public shootBurst(rounds: number, app?: AppBase, origin?: Vec3, direction?: Vec3): boolean {
+        const sceneApp = app ?? (globalThis as { app?: AppBase }).app;
+        if (!sceneApp?.root || !Number.isFinite(rounds) || rounds < 1) {
+            return false;
+        }
+        const count = Math.floor(rounds);
+        const nowMs = Date.now();
+        this.decayHeat(nowMs);
+        if (nowMs < this.overheatedUntilMs) {
+            return false;
+        }
+
+        this.markAttackUsed(nowMs);
+        if (this.heatPerShot > 0) {
+            this.heat = Math.min(100, this.heat + this.heatPerShot * count);
+            if (this.heat >= 100) {
+                this.overheatedUntilMs = nowMs + this.overheatLockoutMs;
+                flashScreenVfx('overheat', 650);
+            }
+        }
+
+        const isMusket = this.getArchetype() === "Musket";
+        for (let i = 0; i < count; i++) {
+            if (i === 0) {
+                if (isMusket) playMusketShot();
+                else playGunShot();
+            } else if (typeof window !== 'undefined') {
+                window.setTimeout(() => {
+                    if (isMusket) playMusketShot();
+                    else playGunShot();
+                }, i * 65);
+            }
+        }
+
+        this.spawnShotVfx(sceneApp, origin, direction, isMusket, count);
+        return true;
+    }
+
+    private spawnShotVfx(
+        sceneApp: AppBase,
+        origin: Vec3 | undefined,
+        direction: Vec3 | undefined,
+        isMusket: boolean,
+        burstCount: number,
+    ): void {
         const shotOrigin = origin?.clone() ?? new Vec3(0, 0, 0);
         const shotDirection = direction?.clone() ?? new Vec3(0, 0, -1);
         if (shotDirection.lengthSq() <= 0.0001) {
@@ -213,9 +278,10 @@ export class Gun extends Weapon {
         const tracerMat = makeMat(tracerColor, isMusket ? 4.8 : 4.2, 0.95);
         const haloMat = makeMat(flashColor, 2.8, 0.42);
         const flashMat = makeMat(flashColor, 5.2, 0.95);
-        const smokeMat = makeMat([0.78, 0.74, 0.68], 0.55, isMusket ? 0.55 : 0.32, false, true);
+        const smokeOpacity = (isMusket ? 0.55 : 0.32) * Math.min(1.2, Math.max(0.25, this.smokeScale));
+        const smokeMat = makeMat([0.78, 0.74, 0.68], 0.55, smokeOpacity, false, true);
 
-        const tracerWidth = isMusket ? 0.11 : 0.065;
+        const tracerWidth = (isMusket ? 0.11 : 0.065) * (burstCount > 1 ? 1.35 : 1);
         const tracer = new Entity(`${this.getName()} shot tracer`);
         tracer.addComponent('render', { type: 'box', ...(tracerMat ? { material: tracerMat } : {}) } as any);
         tracer.setLocalScale(tracerWidth, tracerWidth, tracerLength);
@@ -228,7 +294,7 @@ export class Gun extends Weapon {
 
         // Muzzle flash star + core anchored near the barrel end of the tracer.
         const muzzleZ = tracerLength * 0.5 - 0.85;
-        const flashScale = isMusket ? 1.35 : 0.85;
+        const flashScale = (isMusket ? 1.35 : 0.85) * (burstCount > 1 ? 1.25 : 1);
         const flashCore = new Entity(`${this.getName()} muzzle core`);
         flashCore.addComponent('render', { type: 'sphere', ...(flashMat ? { material: flashMat } : {}) } as any);
         flashCore.setLocalPosition(0, 0, muzzleZ);
@@ -247,11 +313,11 @@ export class Gun extends Weapon {
         starV.setLocalScale(0.06 * flashScale, 0.75 * flashScale, 0.08 * flashScale);
         shotEntity.addChild(starV);
 
-        const puffCount = isMusket ? 3 : 1;
+        const puffCount = this.smokeScale >= 0.75 ? (isMusket ? 3 : 2) : 1;
         for (let i = 0; i < puffCount; i++) {
             const puff = new Entity(`${this.getName()} muzzle smoke ${i}`);
             puff.addComponent('render', { type: 'sphere', ...(smokeMat ? { material: smokeMat } : {}) } as any);
-            const ps = (isMusket ? 0.55 : 0.28) + i * 0.2;
+            const ps = ((isMusket ? 0.55 : 0.28) + i * 0.2) * Math.max(0.45, Math.min(1.2, this.smokeScale));
             puff.setLocalPosition((i - (puffCount - 1) * 0.5) * 0.35, 0.12 + i * 0.12, muzzleZ - i * 0.45);
             puff.setLocalScale(ps, ps, ps);
             shotEntity.addChild(puff);
@@ -269,7 +335,5 @@ export class Gun extends Weapon {
                 }
             }
         }, 150);
-
-        return true;
     }
 }

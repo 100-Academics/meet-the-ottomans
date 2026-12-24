@@ -69,6 +69,7 @@ export async function battleOfLegnicaScene(
   // Create the player with camera and first-person controls
   const playerSpawn = new Vec3(...(spawnPoint ?? [0, 8, 8]));
   const player = new Player(app, playerSpawn);
+  player.setWeaponEra(1, 1241);
   let respawnPosition = playerSpawn.clone();
   let respawnGroundY = 0;
   player.setDeathQuizContext(3, () => {

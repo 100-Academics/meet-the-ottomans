@@ -61,6 +61,7 @@ export async function operationArnonScene(
 
   const playerSpawn = new Vec3(...(spawnPoint ?? [0, 8, 8]));
   const player = new Player(app, playerSpawn);
+  player.setWeaponEra(7, 2023);
   let respawnPosition = playerSpawn.clone();
   let respawnGroundY = 0;
   player.setDeathQuizContext(7, () => {

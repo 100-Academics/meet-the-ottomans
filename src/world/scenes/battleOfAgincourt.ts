@@ -61,6 +61,7 @@ export async function battleOfAgincourtScene(
 
   const playerSpawn = new Vec3(...(spawnPoint ?? [0, 8, 8]));
   const player = new Player(app, playerSpawn);
+  player.setWeaponEra(2, 1415);
   let respawnPosition = playerSpawn.clone();
   let respawnGroundY = 0;
   player.setDeathQuizContext(3, () => {

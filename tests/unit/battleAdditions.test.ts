@@ -15,11 +15,12 @@ it('spends one point per five kills and caps each branch at two', () => {
   expect(skills.points).toBe(0);
 });
 
-it('limits rifle damage and sustained fire', () => {
+it('doubles long rifle damage while keeping its long range and slow reload', () => {
   const rifle = createWeaponForSlot(0);
-  expect(rifle.getDamage()).toBe(85);
-  expect(rifle.getMaxDps()).toBeLessThan(55);
-  expect(rifle.getRange()).toBe(320);
+  expect(rifle.getDamage()).toBe(170);
+  expect(rifle.getCooldownSeconds()).toBe(1.6);
+  expect(rifle.getMaxDps()).toBeCloseTo(170 / 1.6, 2);
+  expect(rifle.getRange()).toBe(650);
 });
 
 it('spawns riflemen throughout Arnon', () => {

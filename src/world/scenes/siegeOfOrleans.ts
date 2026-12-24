@@ -99,6 +99,7 @@ export async function siegeOfOrleansScene(
 
   const playerSpawn = new Vec3(...(spawnPoint ?? [0, 8, 8]));
   const player = new Player(app, playerSpawn);
+  player.setWeaponEra(2, 1429);
   let respawnPosition = playerSpawn.clone();
   let respawnGroundY = 0;
   player.setDeathQuizContext(2, () => {
