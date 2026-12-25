@@ -16,6 +16,7 @@ export interface BowHitDetails {
     isHeadshot: boolean;
     isChargedFire: boolean;
     hitIndex: number;
+    arrowSpeed: number;
 }
 
 export interface BowReleaseOptions {
@@ -27,6 +28,7 @@ export interface BowReleaseOptions {
     pierceDamageMultiplier?: number;
     headshotExtraPierceTargets?: number;
     headshotPierceDamageMultiplier?: number;
+    headshotSpeedBonus?: number;
     onHitNpc?: (hit: npc, damage: number, killed: boolean, details: BowHitDetails) => void;
 }
 
@@ -282,6 +284,7 @@ export class Bow extends Gun {
         const pierceMult = options.pierceDamageMultiplier ?? 0.7;
         const hsExtraPierce = Math.max(0, options.headshotExtraPierceTargets ?? 4);
         const hsPierceMult = options.headshotPierceDamageMultiplier ?? 0.9;
+        const hsSpeedBonus = Math.max(0, options.headshotSpeedBonus ?? 20);
         const headshotMult = options.headshotMultiplier ?? 2.0;
         const headshotRatio = options.headshotHeightRatio ?? 0.66;
         const baseMaxHits = isChargedFire ? 1 + maxPierceTargets : 1;
@@ -303,6 +306,7 @@ export class Bow extends Gun {
                         if (isHeadshot) {
                             headshotBoosted = true;
                             controls.setMinMaxHits(1 + hsExtraPierce);
+                            controls.addSpeed(hsSpeedBonus);
                         }
                         const activePierceMult = headshotBoosted ? hsPierceMult : pierceMult;
                         const pierceScale = currentHitIndex > 0 ? activePierceMult : 1;
@@ -316,6 +320,7 @@ export class Bow extends Gun {
                             isHeadshot,
                             isChargedFire: isChargedFire || headshotBoosted,
                             hitIndex: currentHitIndex,
+                            arrowSpeed: controls.getSpeed(),
                         });
                     }
                 },

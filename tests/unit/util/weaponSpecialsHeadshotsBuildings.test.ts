@@ -397,6 +397,88 @@ describe('Weapon specials', () => {
     expect(foes[5].getHealth()).toBe(400);
   });
 
+  it('Bow arrow gains projectile velocity per headshot and does not gain speed on body shots', () => {
+    const app = makeFakeApp();
+    const headFoes = [
+      makeNpcWithBounds(1, new Vec3(0, 0, -4), 0, 2, 400),
+      makeNpcWithBounds(2, new Vec3(0, 0, -8), 0, 2, 400),
+      makeNpcWithBounds(3, new Vec3(0, 0, -12), 0, 2, 400),
+    ];
+    for (const f of headFoes) app.root.addChild(f.getEntity());
+
+    const speeds: number[] = [];
+    const bow = new Bow(55, 200, 20, 250, {
+      maxChargeMs: 650,
+      minChargeMultiplier: 0.4,
+      maxChargeMultiplier: 1.9,
+      minArrowSpeed: 28,
+      maxArrowSpeed: 65,
+      gravity: 0,
+    });
+    expect(bow.startDraw(1000)).toBe(true);
+    expect(bow.releaseDraw(
+      app,
+      () => ({ origin: new Vec3(0, 1.7, 0), direction: new Vec3(0, 0, -1) }),
+      headFoes,
+      null,
+      1650, // full charge -> base speed 65
+      {
+        fireChargeThreshold: 0.85,
+        maxPierceTargets: 1,
+        pierceDamageMultiplier: 0.7,
+        headshotExtraPierceTargets: 4,
+        headshotPierceDamageMultiplier: 0.9,
+        headshotSpeedBonus: DEFAULT_WEAPON_STATS.bow.headshotSpeedBonus,
+        onHitNpc: (_hit, _dmg, _killed, details) => {
+          speeds.push(details.arrowSpeed);
+        },
+      },
+    )).toBe(true);
+
+    vi.advanceTimersByTime(600);
+    const bonus = DEFAULT_WEAPON_STATS.bow.headshotSpeedBonus;
+    expect(speeds.length).toBe(3);
+    expect(speeds[0]).toBeCloseTo(65 + bonus, 3);
+    expect(speeds[1]).toBeCloseTo(65 + bonus * 2, 3);
+    expect(speeds[2]).toBeCloseTo(65 + bonus * 3, 3);
+
+    // Body shot does not increase arrow speed.
+    const bodyFoes = [
+      makeNpcWithBounds(10, new Vec3(0, 0, -4), 0, 2, 400),
+      makeNpcWithBounds(11, new Vec3(0, 0, -8), 0, 2, 400),
+    ];
+    for (const f of bodyFoes) app.root.addChild(f.getEntity());
+    const bodySpeeds: number[] = [];
+    const bodyBow = new Bow(55, 200, 20, 250, {
+      maxChargeMs: 650,
+      minChargeMultiplier: 0.4,
+      maxChargeMultiplier: 1.9,
+      minArrowSpeed: 28,
+      maxArrowSpeed: 65,
+      gravity: 0,
+    });
+    expect(bodyBow.startDraw(2000)).toBe(true);
+    expect(bodyBow.releaseDraw(
+      app,
+      () => ({ origin: new Vec3(0, 0.8, 0), direction: new Vec3(0, 0, -1) }),
+      bodyFoes,
+      null,
+      2650,
+      {
+        fireChargeThreshold: 0.85,
+        maxPierceTargets: 1,
+        headshotSpeedBonus: bonus,
+        onHitNpc: (_hit, _dmg, _killed, details) => {
+          bodySpeeds.push(details.arrowSpeed);
+        },
+      },
+    )).toBe(true);
+    vi.advanceTimersByTime(600);
+    expect(bodySpeeds.length).toBe(2);
+    expect(bodySpeeds[0]).toBeCloseTo(65, 3);
+    expect(bodySpeeds[1]).toBeCloseTo(65, 3);
+  });
+
   it('applyNpcBurn deals timed ticks without stacking duplicate intervals', () => {
     const app = makeFakeApp();
     const target = makeNpcWithBounds(1, new Vec3(0, 0, -5), 0, 2, 100);

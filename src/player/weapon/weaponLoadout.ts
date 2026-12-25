@@ -64,6 +64,7 @@ export const DEFAULT_WEAPON_STATS = {
     pierceDamageMultiplier: 0.7,
     headshotExtraPierceTargets: 4,
     headshotPierceDamageMultiplier: 0.9,
+    headshotSpeedBonus: 20,
     burnTickDamage: 6,
     burnTicks: 2,
     headshotBurnTickDamage: 10,

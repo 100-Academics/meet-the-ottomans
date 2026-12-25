@@ -29,6 +29,10 @@ import { createVfxMaterial, spawnImpactBurst, spawnMuzzleFlash } from './vfx';
 export interface ProjectileHitControls {
   /** Expand the projectile's remaining hit budget mid-flight (e.g. headshot pierce). */
   setMinMaxHits: (minTotalHits: number) => void;
+  /** Increase the projectile's current speed along its flight direction (units/sec). */
+  addSpeed: (deltaSpeed: number) => void;
+  /** Read the projectile's current speed (units/sec). */
+  getSpeed: () => number;
 }
 
 export interface ProjectileTarget {
@@ -174,6 +178,14 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
         maxHits = Math.floor(minTotalHits);
       }
     },
+    addSpeed: (deltaSpeed: number) => {
+      if (!Number.isFinite(deltaSpeed) || deltaSpeed <= 0) return;
+      const currentSpeed = velocity.length();
+      if (currentSpeed > 0.0001) {
+        velocity.mulScalar((currentSpeed + deltaSpeed) / currentSpeed);
+      }
+    },
+    getSpeed: () => velocity.length(),
   };
   const hitEntities = new Set<Entity>();
   let hitCount = 0;
@@ -265,21 +277,31 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
       }
     }
 
-    // Vertical-cylinder radius fallback (also used when raycast misses the body mesh).
+    // Vertical-cylinder radius fallback using segment-to-point distance so
+    // accelerated piercing arrows do not tunnel past targets between ticks.
+    const segDx = newPos.x - prevPos.x;
+    const segDz = newPos.z - prevPos.z;
+    const segLenSq = segDx * segDx + segDz * segDz;
     for (const target of opts.targets) {
       if (!target.entity.parent || hitEntities.has(target.entity)) continue;
       const targetPos = target.entity.getPosition();
-      const dx = targetPos.x - newPos.x;
-      const dz = targetPos.z - newPos.z;
+      const t = segLenSq > 0.000001
+        ? Math.max(0, Math.min(1, ((targetPos.x - prevPos.x) * segDx + (targetPos.z - prevPos.z) * segDz) / segLenSq))
+        : 1;
+      const closestX = prevPos.x + segDx * t;
+      const closestY = prevPos.y + (newPos.y - prevPos.y) * t;
+      const closestZ = prevPos.z + segDz * t;
+      const dx = targetPos.x - closestX;
+      const dz = targetPos.z - closestZ;
       const radius = Math.max(1.0, target.hitRadius ?? 1.0);
       if (Math.hypot(dx, dz) > radius) continue;
 
       const metrics = measureEntityVerticalMetrics(target.entity, 2.0);
       const minY = targetPos.y - metrics.pivotToFeetY - 0.35;
       const maxY = targetPos.y - metrics.pivotToFeetY + metrics.height + 0.35;
-      if (newPos.y < minY || newPos.y > maxY) continue;
+      if (closestY < minY || closestY > maxY) continue;
 
-      const impactPos = newPos.clone();
+      const impactPos = new Vec3(closestX, closestY, closestZ);
       hitEntities.add(target.entity);
       hitCount += 1;
       spawnImpactBurst(app, impactPos, {

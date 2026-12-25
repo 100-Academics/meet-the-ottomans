@@ -107,7 +107,7 @@ export async function siegeOfViennaScene(
   updateBattleHUD(player);
 
   wireBattleInput(app, player, npcs, {
-    key2Weapon: 4,
+    key2Weapon: 2,
     updateKey: "__viennaNpcUpdate",
     initialTotal: VIENNA_NPC_SPAWN_POINTS.length + VIENNA_BOSS_SPAWN_POINT.length,
     combatLoopExtras: {

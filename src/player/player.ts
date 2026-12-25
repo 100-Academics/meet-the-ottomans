@@ -449,6 +449,7 @@ export class Player{
                 pierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.pierceDamageMultiplier,
                 headshotExtraPierceTargets: DEFAULT_WEAPON_STATS.bow.headshotExtraPierceTargets,
                 headshotPierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.headshotPierceDamageMultiplier,
+                headshotSpeedBonus: DEFAULT_WEAPON_STATS.bow.headshotSpeedBonus,
                 onHitNpc: (hit, dmg, killed, details) => {
                     this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false, {
                         isHeadshot: details.isHeadshot,
@@ -765,6 +766,7 @@ export class Player{
                     pierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.pierceDamageMultiplier,
                     headshotExtraPierceTargets: DEFAULT_WEAPON_STATS.bow.headshotExtraPierceTargets,
                     headshotPierceDamageMultiplier: DEFAULT_WEAPON_STATS.bow.headshotPierceDamageMultiplier,
+                    headshotSpeedBonus: DEFAULT_WEAPON_STATS.bow.headshotSpeedBonus,
                     onHitNpc: (hit, dmg, killed, details) => {
                         this.handleNpcHitFeedback(hit, dmg, killed, isAirborne, false, {
                             isHeadshot: details.isHeadshot,

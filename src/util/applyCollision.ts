@@ -1,6 +1,19 @@
 import { Entity, Vec3, type BoundingBox } from "playcanvas";
 
 const GENERATED_MESH_COLLIDER_TAG = "__generated-mesh-collider";
+/**
+ * Upper bound on total vertices for per-instance `btConvexHullShape` colliders.
+ * High-poly kinematic/dynamic NPC models (8k–190k verts × 55–80 NPCs) overflow
+ * ammojs3's fixed 64 MB WASM heap when built as convex hulls; use a lightweight
+ * world-aligned cylinder matching the model's bounds instead.
+ */
+const MAX_CONVEX_HULL_VERTICES = 2048;
+/**
+ * Decorative BlenderGIS foliage nodes (`leaves`, `tree`) account for 475,968 of
+ * 484,160 triangles (98.3%) on 14 battlefield GLBs and exhaust ammojs3's 64 MB
+ * WASM heap during trimesh BVH generation.
+ */
+const DECORATIVE_FOLIAGE_NAME_RE = /^(?:leaves|tree)(?:\.\d+)?$/i;
 
 export interface ApplyCollisionOptions {
   rigidbodyType?: "static" | "dynamic" | "kinematic";
@@ -222,6 +235,66 @@ function addSingleMeshCollider(parent: Entity, source: MeshColliderSource, conve
   }
 }
 
+function isDecorativeFoliageSource(entity: Entity, source: MeshColliderSource): boolean {
+  const sourceNode = source.node as { name?: unknown } | undefined;
+  const nodeName = typeof sourceNode?.name === "string" ? sourceNode.name : "";
+  return DECORATIVE_FOLIAGE_NAME_RE.test(entity.name || "") || DECORATIVE_FOLIAGE_NAME_RE.test(nodeName);
+}
+
+function getMeshVertexCount(mesh: unknown): number {
+  const meshLike = mesh as
+    | {
+        vertexBuffer?: { getNumVertices?: () => number; numVertices?: number };
+        positions?: { length?: number };
+      }
+    | null
+    | undefined;
+  if (!meshLike) {
+    return 0;
+  }
+  if (typeof meshLike.vertexBuffer?.getNumVertices === "function") {
+    return meshLike.vertexBuffer.getNumVertices();
+  }
+  if (typeof meshLike.vertexBuffer?.numVertices === "number") {
+    return meshLike.vertexBuffer.numVertices;
+  }
+  if (typeof meshLike.positions?.length === "number") {
+    return Math.floor(meshLike.positions.length / 3);
+  }
+  return 0;
+}
+
+function addWorldAlignedCylinderChildCollider(entity: Entity, includeDescendants: boolean): boolean {
+  const combinedBounds = getCombinedWorldBounds(entity, includeDescendants);
+  if (!combinedBounds) {
+    return false;
+  }
+
+  const halfExtents = combinedBounds.halfExtents.clone();
+  const radius = Math.max(halfExtents.x, halfExtents.z, 0.05);
+  const height = Math.max(halfExtents.y * 2, 0.1);
+
+  const colliderEntity = new Entity(`${entity.name || "mesh"}-cylinder-collider`);
+  colliderEntity.tags.add(GENERATED_MESH_COLLIDER_TAG);
+  entity.addChild(colliderEntity);
+  colliderEntity.setPosition(combinedBounds.center.clone());
+  colliderEntity.setEulerAngles(0, 0, 0);
+
+  try {
+    colliderEntity.addComponent("collision", {
+      type: "cylinder",
+      radius,
+      height,
+      axis: 1,
+    });
+    return true;
+  } catch (error) {
+    colliderEntity.destroy();
+    console.warn(`Failed to create cylinder collider for "${entity.name}"`, error);
+    return false;
+  }
+}
+
 export function applyMeshCollision(entity: Entity, options: ApplyCollisionOptions = {}): number {
   const includeDescendants = options.includeDescendants ?? true;
   const renderEntities = collectRenderableEntities(entity, includeDescendants);
@@ -246,10 +319,28 @@ export function applyMeshCollision(entity: Entity, options: ApplyCollisionOption
   ensureCompoundParentCollision(entity);
 
   const useConvexHull = options.convexHull ?? rigidbodyType !== "static";
+  if (useConvexHull) {
+    let totalVertices = 0;
+    for (const renderEntity of renderEntities) {
+      for (const meshSource of getMeshColliderSources(renderEntity)) {
+        totalVertices += getMeshVertexCount(meshSource.mesh);
+      }
+    }
+    if (totalVertices > MAX_CONVEX_HULL_VERTICES) {
+      if (addWorldAlignedCylinderChildCollider(entity, includeDescendants)) {
+        console.log(`[Collision] "${entity.name}" collision method in use: primitive-cylinder-child (${totalVertices} verts > ${MAX_CONVEX_HULL_VERTICES})`);
+        return 1;
+      }
+      console.warn(`[Collision] "${entity.name}" collision method in use: primitive-cylinder (high-poly hull fallback)`);
+      return applyPrimitiveFallbackCollision(entity, includeDescendants);
+    }
+  }
+
   const meshCollisionMethod = useConvexHull ? "mesh-convex-hull" : "mesh-trimesh";
   console.log(`[Collision] "${entity.name}" collision method candidate: ${meshCollisionMethod}`);
 
   let created = 0;
+  let skippedFoliage = 0;
   for (const renderEntity of renderEntities) {
     const meshSources = getMeshColliderSources(renderEntity);
     if (meshSources.length === 0) {
@@ -257,6 +348,10 @@ export function applyMeshCollision(entity: Entity, options: ApplyCollisionOption
     }
 
     for (const meshSource of meshSources) {
+      if (!useConvexHull && isDecorativeFoliageSource(renderEntity, meshSource)) {
+        skippedFoliage++;
+        continue;
+      }
       if (!addSingleMeshCollider(renderEntity, meshSource, useConvexHull)) {
         continue;
       }
@@ -265,6 +360,10 @@ export function applyMeshCollision(entity: Entity, options: ApplyCollisionOption
       const pos = renderEntity.getPosition();
       console.log(`[Collision] Created ${useConvexHull ? "convex-hull" : "trimesh"} collider on "${renderEntity.name}" at (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}, ${pos.z.toFixed(2)})`);
     }
+  }
+
+  if (skippedFoliage > 0) {
+    console.log(`[Collision] "${entity.name}" skipped ${skippedFoliage} decorative foliage mesh collider(s)`);
   }
 
   if (created === 0) {

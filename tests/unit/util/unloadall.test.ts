@@ -31,4 +31,23 @@ describe('unloadAll', () => {
     unloadAll(app);
     expect(root.children.length).toBe(0);
   });
+
+  it('destroys and clears cached Ammo btTriangleMesh entries', () => {
+    const root = new Entity('root');
+    const destroyed: unknown[] = [];
+    const prevAmmo = (globalThis as any).Ammo;
+    (globalThis as any).Ammo = { destroy: (handle: unknown) => destroyed.push(handle) };
+    const triA = { id: 'a' };
+    const triB = { id: 'b' };
+    const triMeshCache: Record<string, unknown> = { '1': triA, '2': triB };
+    const app: any = { root, systems: { collision: { _triMeshCache: triMeshCache } } };
+    try {
+      unloadAll(app);
+      expect(destroyed).toEqual([triA, triB]);
+      expect(Object.keys(triMeshCache)).toEqual([]);
+    } finally {
+      if (prevAmmo === undefined) delete (globalThis as any).Ammo;
+      else (globalThis as any).Ammo = prevAmmo;
+    }
+  });
 });

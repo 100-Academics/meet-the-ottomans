@@ -178,7 +178,7 @@ export async function battleOfPaviaScene(
       player.equipWeapon(1);
       updateBattleHUD(player);
     } else if (isKey2) {
-      player.equipWeapon(4);
+      player.equipWeapon(2);
       updateBattleHUD(player);
     } else if (isKey3) {
       player.equipWeapon(3);
