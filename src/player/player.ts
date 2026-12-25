@@ -44,7 +44,7 @@ import { flashScreenVfx, spawnBeamStrike, spawnDustRing, spawnImpactBurst, spawn
  *
  * Weapons are pre-constructed and swapped by number-key slot:
  *   1 = Melee (Sword/Saber/Knife — cleave + always heals +15 HP on kill),
- *   2 = Rapid-Fire (era-dependent, Period 4+ — heat + light ricochet; HS vents & resets; RMB: Burst Fire),
+ *   2 = Rapid-Fire (era-dependent, Period 4+ — hold-to-fire + heat + light ricochet; consecutive HS while holding build dmg & ROF chain with no venting; RMB: Burst Fire),
  *   3 = Bow (Recurve/Longbow/Compound — hold-to-charge arced arrow; HS pierces 4 extra foes + burn),
  *   4 = Heavy Hitscan (Hand Cannon/Musket/Shotgun/Launcher — splash blast; HS triggers massive blast),
  *   9 = Sidearm (Period 3+: Flintlock/Revolver/Pistol — kill resets reload),
@@ -81,6 +81,7 @@ export class Player{
  private scoped = false;
  private scopeFov = 48;
  private scopeStyle: ScopeOverlayStyle = 'iron';
+ private gunAutoFiring = false;
  private readonly slotAvailability: Record<AnyWeaponSlot, boolean> = {
      1: true,
      2: true,
@@ -236,6 +237,7 @@ export class Player{
         }
         this.hasDied = true;
         this.setScoped(false);
+        this.endGunAutoFire();
         console.log("You have failed to bring glory to the Ottoman Empire. Game Over.");
         const canvas = this.app.graphicsDevice.canvas as HTMLCanvasElement | undefined;
         const bossTaunt = Boss.getActivePlayerDeathTaunt();
@@ -387,10 +389,42 @@ export class Player{
         if (this.equippedWeapon instanceof Bow) {
             this.equippedWeapon.cancelDraw();
         }
+        this.endGunAutoFire();
         this.setScoped(false);
         this.equippedWeapon = this.getWeaponForSlot(slot);
         flashScreenVfx('weaponSwap', 180);
         console.log(`Equipped ${this.equippedWeapon.getName()}`);
+    }
+
+    public isAutoFireWeaponEquipped(): boolean {
+        return this.equippedWeapon === this.gunWeapon;
+    }
+
+    public isGunAutoFiring(): boolean {
+        return this.gunAutoFiring;
+    }
+
+    public canAutoFireNow(nowMs: number = Date.now()): boolean {
+        if (!this.isAlive() || !this.gunAutoFiring || !this.isAutoFireWeaponEquipped()) {
+            return false;
+        }
+        return (this.gunWeapon as Gun).canShoot(nowMs);
+    }
+
+    /** Begin holding fire on the slot-2 rapid-fire gun (starts a fresh headshot chain). */
+    public beginGunAutoFire(): boolean {
+        if (!this.isAlive() || !this.isAutoFireWeaponEquipped()) {
+            return false;
+        }
+        (this.gunWeapon as Gun).resetHeadshotChain();
+        this.gunAutoFiring = true;
+        return true;
+    }
+
+    /** Release fire on the slot-2 rapid-fire gun and break any active headshot chain. */
+    public endGunAutoFire(): void {
+        this.gunAutoFiring = false;
+        (this.gunWeapon as Gun).resetHeadshotChain();
     }
 
     public isBowEquipped(): boolean {
@@ -729,15 +763,6 @@ export class Player{
                 hitPoint,
                 specialTag: 'BURST!',
             });
-            if (isHeadshot) {
-                gun.coolHeat(DEFAULT_WEAPON_STATS.gun.headshotHeatVent);
-                gun.resetCooldown();
-                flashScreenVfx('chargeFull', 220);
-                spawnFloatingCombatText('INSTANT SHOT!', 'special');
-            } else if (killed) {
-                gun.coolHeat(DEFAULT_WEAPON_STATS.gun.killHeatVent);
-                spawnFloatingCombatText('VENTED!', 'special');
-            }
             this.triggerGunRicochet(target, impactOrigin, totalDamage, foes, isHeadshot);
             return;
         }
@@ -784,6 +809,12 @@ export class Player{
         }
 
         if (this.equippedWeapon instanceof Gun) {
+            const isSlot2Gun = this.equippedWeapon === this.gunWeapon;
+            // Snapshot chain multiplier before shoot() so a shot that triggers overheat
+            // still deals its earned damage while overheat immediately breaks the chain.
+            const chainMult = isSlot2Gun && this.gunAutoFiring
+                ? this.equippedWeapon.getHeadshotChainDamageMultiplier()
+                : 1;
             // Gun.shoot owns its fire-rate gate and heat lockout.
             const fired = this.equippedWeapon.shoot(this.app, this.cameraEntity.getPosition(), this.cameraEntity.forward);
             if (!fired) {
@@ -796,18 +827,26 @@ export class Player{
             this.cameraController?.triggerCameraKick?.(kick, 0);
 
             if (!target) {
+                if (isSlot2Gun) {
+                    this.equippedWeapon.resetHeadshotChain();
+                }
                 return;
             }
             if (target.getTeam() !== 'foe') {
+                if (isSlot2Gun) {
+                    this.equippedWeapon.resetHeadshotChain();
+                }
                 console.log('Attempted to deal damage to a friendly NPC. No damage applied.');
                 return;
             }
             const isAirborne = !!this.cameraController?.isAirborne?.();
             const isHeadshot = isHeadshotPoint(target, hitPoint, HEADSHOT_HEIGHT_RATIO);
+            const appliedChainMult = isSlot2Gun && !isHeadshot ? 1 : chainMult;
             const damage = Math.round(
                 this.getDamageAmount()
                 * (isAirborne ? MIDAIR_SHOT_MULTIPLIER : 1)
-                * (isHeadshot ? this.headshotMultiplier : 1),
+                * (isHeadshot ? this.headshotMultiplier : 1)
+                * appliedChainMult,
             );
             const impactOrigin = target.getEntity().getPosition().clone();
             const killed = target.takeDamage(damage);
@@ -823,16 +862,16 @@ export class Player{
             } else if (this.equippedWeapon === this.flintlock && killed) {
                 this.equippedWeapon.resetCooldown();
                 spawnFloatingCombatText('QUICKDRAW!', 'special');
-            } else if (this.equippedWeapon === this.gunWeapon) {
-                // Gun/SMG special: headshots grant an instant next bullet + heavy barrel heat vent + stronger ricochet.
-                if (isHeadshot) {
-                    this.equippedWeapon.coolHeat(DEFAULT_WEAPON_STATS.gun.headshotHeatVent);
-                    this.equippedWeapon.resetCooldown();
-                    flashScreenVfx('chargeFull', 220);
-                    spawnFloatingCombatText('INSTANT SHOT!', 'special');
-                } else if (killed) {
-                    this.equippedWeapon.coolHeat(DEFAULT_WEAPON_STATS.gun.killHeatVent);
-                    spawnFloatingCombatText('VENTED!', 'special');
+            } else if (isSlot2Gun) {
+                // Gun/SMG special: holding fire chains consecutive headshots for ramping
+                // damage and faster fire rate. No venting or instant reload — letting go,
+                // missing, hitting a body shot, or overheating breaks the chain.
+                if (isHeadshot && this.gunAutoFiring && !this.equippedWeapon.isOverheated()) {
+                    const chain = this.equippedWeapon.recordHeadshot();
+                    const nextMult = this.equippedWeapon.getHeadshotChainDamageMultiplier();
+                    spawnFloatingCombatText(`CHAIN x${chain}! ${nextMult.toFixed(2)}x`, 'special');
+                } else {
+                    this.equippedWeapon.resetHeadshotChain();
                 }
                 this.triggerGunRicochet(target, impactOrigin, damage, foes, isHeadshot);
             }

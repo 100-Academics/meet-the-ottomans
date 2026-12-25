@@ -9,6 +9,7 @@ import { getWeaponEraVariant, WEAPON_ERA_VARIANTS, type WeaponEraId } from '@/pl
 import { getWeaponViewmodelSvg } from '@/player/weapon/weaponViewmodels';
 import { npc } from '@/world/npc/npc';
 import { createBattleHUD, removeBattleHUD, updateBattleHUD } from '@/util/battleHUD';
+import { wireBattleAttackAndPause } from '@/util/battleSceneSetup';
 import { applyNpcBurn, flashCrosshairHit, spawnFloatingCombatText } from '@/util/combatFeedback';
 import {
   applyProceduralBuildingMaterials,
@@ -119,7 +120,7 @@ describe('Weapon specials', () => {
 
   it('exposes special metadata for all 4 weapons and displays it on the Battle HUD', () => {
     expect(getWeaponSpecialInfo('Sword').label).toBe('Lifesteal');
-    expect(getWeaponSpecialInfo('Gun').label).toBe('Rapid Headshot');
+    expect(getWeaponSpecialInfo('Gun').label).toBe('Headshot Chain');
     expect(getWeaponSpecialInfo('Bow').label).toBe('Piercing');
     expect(getWeaponSpecialInfo('Musket').label).toBe('Shrapnel');
 
@@ -131,7 +132,7 @@ describe('Weapon specials', () => {
 
     player.equipWeapon(2);
     updateBattleHUD(player);
-    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Rapid Headshot');
+    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Headshot Chain');
 
     player.equipWeapon(3);
     updateBattleHUD(player);
@@ -255,7 +256,7 @@ describe('Weapon specials', () => {
     carbine.shoot(app, new Vec3(0, 2, 0), new Vec3(0, 0, -1));
     updateBattleHUD(player);
     expect(document.getElementById('hud-sidearm-hint')?.textContent).toBe('[9] Tactical Pistol | [0] Sniper Rifle');
-    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Rapid Headshot');
+    expect(document.getElementById('hud-weapon-special')?.textContent).toContain('Headshot Chain');
     expect(document.getElementById('hud-weapon-meter-wrap')?.style.display).toBe('flex');
 
     // Upgraded weapon concepts have distinct SVG viewmodel designs.
@@ -274,11 +275,13 @@ describe('Weapon specials', () => {
     }
   });
 
-  it('Gun/SMG headshot grants instant next bullet, vents heat, and boosts ricochet', () => {
+  it('Gun/SMG deals low rapid damage, never vents heat or instant-reloads, and keeps ricochet', () => {
     const app = makeFakeApp();
     const player = new Player(app, new Vec3(0, 2, 0));
     player.equipWeapon(2);
     const gun = player.getEquippedWeapon() as Gun;
+    expect(gun.getDamage()).toBe(12);
+    expect(gun.getCooldownSeconds()).toBe(0.06);
 
     const primary = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 300);
     const nearby = makeNpcWithBounds(2, new Vec3(5, 0, -10), 0, 2, 200);
@@ -287,19 +290,155 @@ describe('Weapon specials', () => {
     app.root.addChild(nearby.getEntity());
     app.root.addChild(far.getEntity());
 
-    // Aimed headshot at y=1.8 -> 50 * 2 = 100 damage, vents 22 heat (-> 0), boosted ricochet 50% (50 dmg) to nearby, AND instant next bullet!
+    // Aimed headshot at y=1.8 -> 12 * 2 = 24 dmg, adds full heat (no vent!), boosted ricochet 50% (12 dmg) to nearby.
     player.attack(primary, [primary, nearby, far], new Vec3(0, 1.8, -10));
-    expect(primary.getHealth()).toBe(200);
-    expect(nearby.getHealth()).toBe(150);
+    expect(primary.getHealth()).toBe(276);
+    expect(nearby.getHealth()).toBe(188);
     expect(far.getHealth()).toBe(200);
-    expect(gun.getHeat()).toBe(0);
+    expect(gun.getHeat()).toBeCloseTo(DEFAULT_WEAPON_STATS.gun.heatPerShot, 3);
+    // Without holding fire, headshot does NOT start a chain or grant instant next bullet.
+    expect(gun.getHeadshotChain()).toBe(0);
+    player.attack(primary, [primary, nearby, far], new Vec3(0, 0.8, -10));
+    expect(primary.getHealth()).toBe(276);
 
-    // 0ms elapsed -> immediate follow-up body shot succeeds because headshot reset cooldown!
-    player.attack(primary, [primary, nearby, far], new Vec3(0, 0.8, -10));
-    expect(primary.getHealth()).toBe(150);
-    // Body shot does NOT reset cooldown -> immediate third shot is blocked.
-    player.attack(primary, [primary, nearby, far], new Vec3(0, 0.8, -10));
-    expect(primary.getHealth()).toBe(150);
+    // Waiting out cooldown and killing a foe on headshot still adds heat (no kill/headshot vent).
+    vi.advanceTimersByTime(60);
+    const weak = makeNpcWithBounds(4, new Vec3(0, 0, -10), 0, 2, 20);
+    app.root.addChild(weak.getEntity());
+    const heatBefore = gun.getHeat();
+    player.attack(weak, [weak], new Vec3(0, 1.8, -10));
+    expect(weak.isAlive()).toBe(false);
+    expect(gun.getHeat()).toBeGreaterThan(heatBefore);
+
+    // Burst fire (RMB) also never vents heat or resets cooldown.
+    vi.advanceTimersByTime(60);
+    const burstHeatBefore = gun.getHeat();
+    player.attack(primary, [primary], new Vec3(0, 1.8, -10), true);
+    expect(gun.getHeat()).toBeGreaterThan(burstHeatBefore);
+    player.attack(primary, [primary], new Vec3(0, 0.8, -10));
+    expect(primary.getHealth()).toBe(276 - DEFAULT_WEAPON_STATS.gun.damage * 2 * 3);
+  });
+
+  it('Gun/SMG hold-to-fire headshot chain ramps damage & fire rate, breaks on release/miss/body, and overheats', () => {
+    const app = makeFakeApp();
+    const player = new Player(app, new Vec3(0, 2, 0));
+    player.equipWeapon(2);
+    const gun = player.getEquippedWeapon() as Gun;
+    const target = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 5000);
+    app.root.addChild(target.getEntity());
+
+    // Begin holding fire -> chain starts at 0.
+    expect(player.beginGunAutoFire()).toBe(true);
+    // HS #1: 12 * 2 * 1.00 = 24 dmg, chain -> 1, cooldown shrinks below 60ms (~53.6ms).
+    player.attack(target, [target], new Vec3(0, 1.8, -10));
+    expect(target.getHealth()).toBe(4976);
+    expect(gun.getHeadshotChain()).toBe(1);
+    expect(gun.getEffectiveCooldownSeconds()).toBeLessThan(0.06);
+
+    // Advance 54ms (< base 60ms!) -> HS #2 fires because ROF sped up! 12 * 2 * 1.15 = 28 dmg, chain -> 2.
+    vi.advanceTimersByTime(54);
+    player.attack(target, [target], new Vec3(0, 1.8, -10));
+    expect(target.getHealth()).toBe(4976 - 28);
+    expect(gun.getHeadshotChain()).toBe(2);
+
+    // Body shot breaks the chain and deals base 1x body damage (12).
+    vi.advanceTimersByTime(60);
+    const hpBeforeBody = target.getHealth();
+    player.attack(target, [target], new Vec3(0, 0.8, -10));
+    expect(target.getHealth()).toBe(hpBeforeBody - 12);
+    expect(gun.getHeadshotChain()).toBe(0);
+    expect(gun.getEffectiveCooldownSeconds()).toBe(0.06);
+
+    // Rebuild chain, then miss -> breaks the chain.
+    vi.advanceTimersByTime(60);
+    player.attack(target, [target], new Vec3(0, 1.8, -10));
+    expect(gun.getHeadshotChain()).toBe(1);
+    vi.advanceTimersByTime(60);
+    player.attack(null, [target], null);
+    expect(gun.getHeadshotChain()).toBe(0);
+
+    // Rebuild chain, then release button -> breaks the chain.
+    vi.advanceTimersByTime(60);
+    player.attack(target, [target], new Vec3(0, 1.8, -10));
+    expect(gun.getHeadshotChain()).toBe(1);
+    player.endGunAutoFire();
+    expect(gun.getHeadshotChain()).toBe(0);
+    expect(player.isGunAutoFiring()).toBe(false);
+
+    // Pure 100% headshots while holding fire are GUARANTEED to overheat and break the chain!
+    vi.advanceTimersByTime(2000); // cool completely
+    expect(gun.getHeat()).toBe(0);
+    player.beginGunAutoFire();
+    let sawOverheat = false;
+    for (let i = 0; i < 40; i++) {
+      player.attack(target, [target], new Vec3(0, 1.8, -10));
+      if (gun.isOverheated()) {
+        sawOverheat = true;
+        break;
+      }
+      vi.advanceTimersByTime(Math.ceil(gun.getEffectiveCooldownSeconds() * 1000));
+    }
+    expect(sawOverheat).toBe(true);
+    expect(gun.getHeadshotChain()).toBe(0);
+    player.endGunAutoFire();
+  });
+
+  it('wireBattleAttackAndPause supports hold-to-fire for SMG and resets chain on mouseup', () => {
+    const handlers: Record<string, Array<(...args: any[]) => void>> = {};
+    const makeEmitter = () => ({
+      on: vi.fn((event: string, fn: (...args: any[]) => void) => {
+        (handlers[event] ??= []).push(fn);
+      }),
+      off: vi.fn(),
+      disableContextMenu: vi.fn(),
+      enableContextMenu: vi.fn(),
+    });
+    const app = {
+      root: new Entity('root'),
+      systems: {},
+      graphicsDevice: { canvas: { clientWidth: 1280, clientHeight: 720 } },
+      mouse: makeEmitter(),
+      keyboard: makeEmitter(),
+      on: vi.fn((event: string, fn: (...args: any[]) => void) => {
+        (handlers[`app:${event}`] ??= []).push(fn);
+      }),
+      off: vi.fn(),
+    } as any;
+
+    const player = new Player(app, new Vec3(0, 2, 0));
+    player.equipWeapon(2);
+    const target = makeNpcWithBounds(1, new Vec3(0, 0, -10), 0, 2, 500);
+    app.root.addChild(target.getEntity());
+    const camCtrl = {
+      getClickedNpcHitInRange: () => ({ npc: target, point: new Vec3(0, 1.8, -10), isHeadshot: true }),
+      getClickedNpcInRange: () => target,
+    };
+    vi.spyOn(player, 'getCameraController').mockReturnValue(camCtrl as any);
+
+    createBattleHUD();
+    wireBattleAttackAndPause(app, player, [target]);
+
+    // Press and hold left mouse -> fires shot 1 immediately.
+    handlers.mousedown.forEach((fn) => fn({ x: 640, y: 360, button: 0 }));
+    expect(player.isGunAutoFiring()).toBe(true);
+    expect(target.getHealth()).toBe(476); // 500 - 24
+    const gun = player.getEquippedWeapon() as Gun;
+    expect(gun.getHeadshotChain()).toBe(1);
+
+    // Hold through cooldown -> update loop automatically fires shot 2 with chain multiplier (28 dmg)!
+    vi.advanceTimersByTime(55);
+    handlers['app:update'].forEach((fn) => fn(0.055));
+    expect(target.getHealth()).toBe(448); // 476 - 28
+    expect(gun.getHeadshotChain()).toBe(2);
+    expect(document.getElementById('hud-weapon-meter-label')?.textContent).toContain('x1.30 (2)');
+
+    // Release mouse -> stops auto-fire and breaks chain.
+    handlers.mouseup.forEach((fn) => fn({ x: 640, y: 360, button: 0 }));
+    expect(player.isGunAutoFiring()).toBe(false);
+    expect(gun.getHeadshotChain()).toBe(0);
+    vi.advanceTimersByTime(200);
+    handlers['app:update'].forEach((fn) => fn(0.05));
+    expect(target.getHealth()).toBe(448);
   });
 
   it('Gun.coolHeat clears overheat lockout when heat drops below 100', () => {

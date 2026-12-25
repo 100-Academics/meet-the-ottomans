@@ -7,6 +7,9 @@ export interface GunHeatTuning {
     heatPerShot?: number;
     heatDecayPerSec?: number;
     overheatLockoutMs?: number;
+    headshotChainDamageStep?: number;
+    headshotChainFireRateStep?: number;
+    minCooldownSeconds?: number;
 }
 
 export class Gun extends Weapon {
@@ -19,6 +22,10 @@ export class Gun extends Weapon {
     private readonly heatPerShot: number;
     private readonly heatDecayPerSec: number;
     private readonly overheatLockoutMs: number;
+    private readonly headshotChainDamageStep: number;
+    private readonly headshotChainFireRateStep: number;
+    private readonly minCooldownSeconds: number;
+    private headshotChain = 0;
     private smokeScale: number;
 
     constructor(
@@ -38,6 +45,9 @@ export class Gun extends Weapon {
         this.heatPerShot = heatTuning.heatPerShot ?? (name === "Gun" ? 18 : 0);
         this.heatDecayPerSec = heatTuning.heatDecayPerSec ?? 35;
         this.overheatLockoutMs = heatTuning.overheatLockoutMs ?? 1200;
+        this.headshotChainDamageStep = Math.max(0, heatTuning.headshotChainDamageStep ?? 0);
+        this.headshotChainFireRateStep = Math.max(0, heatTuning.headshotChainFireRateStep ?? 0);
+        this.minCooldownSeconds = Math.max(0.01, heatTuning.minCooldownSeconds ?? 0.025);
         this.smokeScale = name === "Musket" ? 1.0 : 0.6;
     }
 
@@ -61,6 +71,48 @@ export class Gun extends Weapon {
 
     public getOverheatLockoutMs(): number {
         return this.overheatLockoutMs;
+    }
+
+    public hasHeadshotChain(): boolean {
+        return this.headshotChainDamageStep > 0 || this.headshotChainFireRateStep > 0;
+    }
+
+    public getHeadshotChain(): number {
+        return this.headshotChain;
+    }
+
+    public getHeadshotChainDamageMultiplier(): number {
+        return 1 + this.headshotChain * this.headshotChainDamageStep;
+    }
+
+    public getEffectiveCooldownSeconds(): number {
+        if (this.headshotChain <= 0 || this.headshotChainFireRateStep <= 0) {
+            return this.cooldownSeconds;
+        }
+        return Math.max(
+            this.minCooldownSeconds,
+            this.cooldownSeconds / (1 + this.headshotChain * this.headshotChainFireRateStep),
+        );
+    }
+
+    public recordHeadshot(): number {
+        if (!this.hasHeadshotChain()) {
+            return 0;
+        }
+        this.headshotChain += 1;
+        return this.headshotChain;
+    }
+
+    public resetHeadshotChain(): void {
+        this.headshotChain = 0;
+    }
+
+    public canShoot(nowMs: number = Date.now()): boolean {
+        this.decayHeat(nowMs);
+        if (nowMs < this.overheatedUntilMs) {
+            return false;
+        }
+        return this.isCooldownReady(nowMs, this.getEffectiveCooldownSeconds());
     }
 
     public getAmmo(): number {
@@ -172,8 +224,8 @@ export class Gun extends Weapon {
         if (nowMs < this.overheatedUntilMs) {
             return false;
         }
-        // Fire-rate gate: left-click spam no longer deletes bosses.
-        if (!this.tryConsumeAttack(nowMs)) {
+        // Fire-rate gate: uses headshot-chain sped-up cooldown when chaining.
+        if (!this.tryConsumeAttack(nowMs, this.getEffectiveCooldownSeconds())) {
             return false;
         }
 
@@ -181,6 +233,7 @@ export class Gun extends Weapon {
             this.heat = Math.min(100, this.heat + this.heatPerShot);
             if (this.heat >= 100) {
                 this.overheatedUntilMs = nowMs + this.overheatLockoutMs;
+                this.resetHeadshotChain();
                 flashScreenVfx('overheat', 650);
             }
         }
@@ -217,6 +270,7 @@ export class Gun extends Weapon {
             this.heat = Math.min(100, this.heat + this.heatPerShot * count);
             if (this.heat >= 100) {
                 this.overheatedUntilMs = nowMs + this.overheatLockoutMs;
+                this.resetHeadshotChain();
                 flashScreenVfx('overheat', 650);
             }
         }

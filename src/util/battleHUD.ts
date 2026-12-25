@@ -359,14 +359,20 @@ export function updateBattleHUD(player: Player, remainingNpcs?: number) {
     if (equipped instanceof Gun && equipped.getHeatPerShot() > 0) {
       const heat = equipped.getHeat();
       const overheated = equipped.isOverheated();
+      const chain = equipped.getHeadshotChain();
+      const chainMult = equipped.getHeadshotChainDamageMultiplier();
       if (overheated && !lastGunOverheated) {
         flashScreenVfx('overheat', 500);
       }
       lastGunOverheated = overheated;
-      meterWrap.style.display = heat > 1 || overheated ? 'flex' : 'none';
+      meterWrap.style.display = heat > 1 || overheated || chain > 0 ? 'flex' : 'none';
       meterFill.style.width = `${Math.min(100, Math.max(0, heat)).toFixed(0)}%`;
       meterFill.classList.toggle('overheated', overheated);
-      meterLabel.textContent = overheated ? 'OVERHEAT' : 'Heat';
+      meterLabel.textContent = overheated
+        ? 'OVERHEAT'
+        : chain > 0
+          ? `Heat \u00b7 x${chainMult.toFixed(2)} (${chain})`
+          : 'Heat';
     } else {
       meterWrap.style.display = 'none';
       lastGunOverheated = false;

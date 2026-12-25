@@ -585,24 +585,8 @@ export function wireBattleAttackAndPause(
 
   app.mouse?.disableContextMenu?.();
   registerSceneCleanup(app, () => app.mouse?.enableContextMenu?.());
-  app.mouse?.on("mousedown", (event: { x: number; y: number; button: number }) => {
-    if (isDeathScreenVisible() || isGameplayPaused()) {
-      return;
-    }
-    const alternate = event.button === 2;
-    if (!alternate && event.button !== 0) {
-      return;
-    }
-    if (alternate && typeof player.isScopeWeaponEquipped === "function" && player.isScopeWeaponEquipped() && typeof player.setScoped === "function") {
-      player.setScoped(true);
-      updateBattleHUD(player);
-      return;
-    }
-    if (!alternate && typeof player.isBowEquipped === "function" && player.isBowEquipped() && typeof player.beginBowCharge === "function") {
-      player.beginBowCharge();
-      updateBattleHUD(player);
-      return;
-    }
+
+  const fireWeapon = (alternate: boolean): void => {
     const { x: targetX, y: targetY } = getScreenCenter(app);
     const hitInfo = typeof cameraController?.getClickedNpcHitInRange === "function"
       ? cameraController.getClickedNpcHitInRange(targetX, targetY, npcs, player.getAttackRange())
@@ -623,6 +607,50 @@ export function wireBattleAttackAndPause(
         // ignore
       }
     }
+  };
+
+  const stopGunAutoFire = (): void => {
+    if (typeof player.isGunAutoFiring === "function" && player.isGunAutoFiring() && typeof player.endGunAutoFire === "function") {
+      player.endGunAutoFire();
+      updateBattleHUD(player);
+    }
+  };
+
+  if (typeof window !== "undefined") {
+    const onWindowMouseUp = (event: MouseEvent) => {
+      if (event.button === 0) stopGunAutoFire();
+    };
+    const onWindowBlur = () => stopGunAutoFire();
+    window.addEventListener("mouseup", onWindowMouseUp);
+    window.addEventListener("blur", onWindowBlur);
+    registerSceneCleanup(app, () => {
+      window.removeEventListener("mouseup", onWindowMouseUp);
+      window.removeEventListener("blur", onWindowBlur);
+    });
+  }
+
+  app.mouse?.on("mousedown", (event: { x: number; y: number; button: number }) => {
+    if (isDeathScreenVisible() || isGameplayPaused()) {
+      return;
+    }
+    const alternate = event.button === 2;
+    if (!alternate && event.button !== 0) {
+      return;
+    }
+    if (alternate && typeof player.isScopeWeaponEquipped === "function" && player.isScopeWeaponEquipped() && typeof player.setScoped === "function") {
+      player.setScoped(true);
+      updateBattleHUD(player);
+      return;
+    }
+    if (!alternate && typeof player.isBowEquipped === "function" && player.isBowEquipped() && typeof player.beginBowCharge === "function") {
+      player.beginBowCharge();
+      updateBattleHUD(player);
+      return;
+    }
+    if (!alternate && typeof player.isAutoFireWeaponEquipped === "function" && player.isAutoFireWeaponEquipped() && typeof player.beginGunAutoFire === "function") {
+      player.beginGunAutoFire();
+    }
+    fireWeapon(alternate);
   });
 
   app.mouse?.on("mouseup", (event: { x: number; y: number; button: number }) => {
@@ -634,6 +662,7 @@ export function wireBattleAttackAndPause(
     if (event.button !== 0) {
       return;
     }
+    stopGunAutoFire();
     if (typeof player.isBowCharging === "function" && player.isBowCharging() && typeof player.releaseBowCharge === "function") {
       if (isDeathScreenVisible() || isGameplayPaused()) {
         player.cancelBowCharge?.();
@@ -647,7 +676,8 @@ export function wireBattleAttackAndPause(
     }
   });
 
-  // Live HUD sync so dash recharge pips, gun heat decay, and bow charge bar stay smooth.
+  // Live HUD sync so dash recharge pips, gun heat decay, and bow charge bar stay smooth,
+  // plus hold-to-fire ticks for rapid-fire slot-2 weapons.
   let hudTickAccum = 0;
   bindSceneListener(app, "update", (dt: number) => {
     if (isGameplayPaused() || isDeathScreenVisible()) {
@@ -655,7 +685,15 @@ export function wireBattleAttackAndPause(
         player.setScoped(false);
         updateBattleHUD(player);
       }
+      stopGunAutoFire();
       return;
+    }
+    if (typeof player.isGunAutoFiring === "function" && player.isGunAutoFiring()) {
+      if (typeof player.isAutoFireWeaponEquipped === "function" && !player.isAutoFireWeaponEquipped()) {
+        stopGunAutoFire();
+      } else if (typeof player.canAutoFireNow !== "function" || player.canAutoFireNow()) {
+        fireWeapon(false);
+      }
     }
     hudTickAccum += dt;
     if (hudTickAccum >= 0.05) {

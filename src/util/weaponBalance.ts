@@ -65,7 +65,7 @@ export const PLAYER_WEAPON_TARGETS: Record<WeaponSlot, PlayerWeaponTargetBand> =
   2: {
     role: 'rapid-hitscan',
     sustainedDps: [120, 155],
-    alphaStrike: [40, 65],
+    alphaStrike: [10, 18],
     range: [500, 1200],
     isHitscan: true,
     availableInEarlyEras: false,

@@ -64,17 +64,29 @@ export class Weapon {
     }
 
     /**
-     * Fire-rate gate: returns true (and records the shot) only when at least
-     * `cooldownSeconds` have elapsed since the last consumed shot.
+     * Check whether the fire-rate cooldown has elapsed without consuming it.
      */
-    public tryConsumeAttack(nowMs: number = Date.now()): boolean {
-        if (this.cooldownSeconds <= 0) {
+    public isCooldownReady(nowMs: number = Date.now(), cooldownOverride?: number): boolean {
+        const cd = cooldownOverride ?? this.cooldownSeconds;
+        if (cd <= 0) {
             return true;
         }
-        if (nowMs - this.lastAttackAtMs < this.cooldownSeconds * 1000) {
+        return nowMs - this.lastAttackAtMs >= cd * 1000;
+    }
+
+    /**
+     * Fire-rate gate: returns true (and records the shot) only when at least
+     * `cooldownSeconds` (or `cooldownOverride`) have elapsed since the last
+     * consumed shot.
+     */
+    public tryConsumeAttack(nowMs: number = Date.now(), cooldownOverride?: number): boolean {
+        if (!this.isCooldownReady(nowMs, cooldownOverride)) {
             return false;
         }
-        this.lastAttackAtMs = nowMs;
+        const cd = cooldownOverride ?? this.cooldownSeconds;
+        if (cd > 0) {
+            this.lastAttackAtMs = nowMs;
+        }
         return true;
     }
 
