@@ -69,6 +69,7 @@ export function showCreditsScreen(options?: { onClose?: () => void }) {
   addSection('Special Thanks', ['Ms. Bond Lamberty']);
   addSection('Maps & Geography Data', ['Google Maps']);
   addSection('Developers', ['Jacen Cheskin', 'Daniel Miranda', 'Kelvin Zimmerman', 'Kidus Getachew']);
+  addSection('Game Tester', ['Daniel Miranda']);
   addSection('Bonus Thanks for continuing to work on the game', ['Jacen Cheskin', 'Daniel Miranda']);
 
   const disclaimer = document.createElement('p');

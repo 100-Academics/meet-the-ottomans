@@ -40,6 +40,7 @@ describe('credits screen', () => {
     expect(text).toContain('Maps & Geography Data');
     expect(text).toContain('Google Maps');
     expect(text).toContain('Developers');
+    expect(text).toContain('Game Tester');
     expect(text).toContain('Bonus Thanks for continuing to work on the game');
     expect(text).toContain('Jacen Cheskin');
     expect(text).toContain('Daniel Miranda');
@@ -47,9 +48,9 @@ describe('credits screen', () => {
     expect(text).toContain('Kelvin Zimmerman');
     expect(text).toContain('Kidus Getachew');
     expect(text).toContain('If game broken blame Kelvin Zimmerman');
-    // 1 special-thanks entry + 4 developer entries + 2 bonus-thanks entries = 7 TBDs
-    expect(el.querySelectorAll('.credits-entry').length).toBe(8);
-    expect(el.querySelectorAll('h2').length).toBe(4);
+    // 1 special-thanks + 1 maps + 4 developers + 1 game tester + 2 bonus-thanks = 9 entries
+    expect(el.querySelectorAll('.credits-entry').length).toBe(9);
+    expect(el.querySelectorAll('h2').length).toBe(5);
   });
 
   it('Back button removes the screen and calls onClose', () => {
