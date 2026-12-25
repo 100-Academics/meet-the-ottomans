@@ -46,6 +46,7 @@ describe('credits screen', () => {
     expect(text).toContain('Ms. Bond Lamberty');
     expect(text).toContain('Kelvin Zimmerman');
     expect(text).toContain('Kidus Getachew');
+    expect(text).toContain('If game broken blame Kelvin Zimmerman');
     // 1 special-thanks entry + 4 developer entries + 2 bonus-thanks entries = 7 TBDs
     expect(el.querySelectorAll('.credits-entry').length).toBe(8);
     expect(el.querySelectorAll('h2').length).toBe(4);

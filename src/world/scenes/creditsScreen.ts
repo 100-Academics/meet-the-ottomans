@@ -71,6 +71,12 @@ export function showCreditsScreen(options?: { onClose?: () => void }) {
   addSection('Developers', ['Jacen Cheskin', 'Daniel Miranda', 'Kelvin Zimmerman', 'Kidus Getachew']);
   addSection('Bonus Thanks for continuing to work on the game', ['Jacen Cheskin', 'Daniel Miranda']);
 
+  const disclaimer = document.createElement('p');
+  disclaimer.textContent = 'If game broken blame Kelvin Zimmerman';
+  disclaimer.style.color = '#ccc';
+  disclaimer.style.margin = '1.25rem 0 0 0';
+  card.appendChild(disclaimer);
+
   const btnRow = document.createElement('div');
   btnRow.className = 'btn-row';
   btnRow.style.justifyContent = 'center';
