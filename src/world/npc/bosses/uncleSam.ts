@@ -345,7 +345,7 @@ public override updateCombatAI(
 		const dx = targetPos.x - glowCenter.x;
 		const dz = targetPos.z - glowCenter.z;
 		const distance = Math.sqrt(dx * dx + dz * dz);
-		return distance <= radius;
+		return distance <= radius && this.isTargetInVerticalBand(target, glowCenter.y, 2.5);
 	}
 
 	private spawnGlowEffect(center: Vec3, radius: number, durationMs: number): Entity | null {

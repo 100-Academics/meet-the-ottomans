@@ -65,7 +65,7 @@ export class PolishHussar extends npc {
 			return;
 		}
 
-		if (currentTimeSeconds >= this.nextMeleeAtSeconds && distance <= this.meleeRange) {
+		if (currentTimeSeconds >= this.nextMeleeAtSeconds && distance <= this.meleeRange && this.isTargetInVerticalReach(playerEntity, 0.5)) {
 			this.performMelee(playerEntity, currentTimeSeconds, onPlayerAttack);
 			return;
 		}
@@ -101,7 +101,9 @@ export class PolishHussar extends npc {
 
 		this.moveToward(this.chargeDirection.x, this.chargeDirection.z, this.chargeSpeed, dt);
 
-		if (!this.chargeHasHit && this.getFlatDistanceTo(playerEntity) <= this.chargeHitRadius) {
+		if (!this.chargeHasHit
+			&& this.getFlatDistanceTo(playerEntity) <= this.chargeHitRadius
+			&& this.isTargetInVerticalReach(playerEntity, 0.5)) {
 			this.chargeHasHit = true;
 			if (onPlayerAttack) {
 				onPlayerAttack(this, this.chargeDamage);
@@ -118,7 +120,7 @@ export class PolishHussar extends npc {
 	private performMelee(target: Entity, now: number, onPlayerAttack?: (attacker: npc, damage: number) => void): void {
 		this.nextMeleeAtSeconds = now + this.meleeCooldownSeconds;
 		
-		if (this.getFlatDistanceTo(target) <= this.meleeRange) {
+		if (this.getFlatDistanceTo(target) <= this.meleeRange && this.isTargetInVerticalReach(target, 0.5)) {
 			if (onPlayerAttack) {
 				onPlayerAttack(this, this.meleeDamage);
 			}

@@ -254,7 +254,7 @@ export class Stalin extends Boss {
                         const sPos = soldier.getPosition();
                         const dx = currentTargetPos.x - sPos.x;
                         const dz = currentTargetPos.z - sPos.z;
-                        if (Math.sqrt(dx * dx + dz * dz) <= 3) {
+                        if (Math.sqrt(dx * dx + dz * dz) <= 3 && this.isTargetInVerticalBand(target, sPos.y, 2.5)) {
                             this.applyDamage(this.surgeDamage, onAttack);
                         }
                         this.destroyEffect(soldier);
@@ -333,7 +333,7 @@ export class Stalin extends Boss {
             }
 
             // Check if player is near the wall
-            if (this.getFlatDistanceTo(target) <= this.curtainRange) {
+            if (this.getFlatDistanceTo(target) <= this.curtainRange && this.isTargetInVerticalReach(target, 2.0)) {
                 this.applyDamage(this.curtainDamage, onAttack);
             }
         }

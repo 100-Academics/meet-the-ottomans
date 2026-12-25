@@ -187,7 +187,7 @@ export abstract class RangedTroop extends npc {
             }
 
             const distance = this.getDistanceToEntity(targetEntity);
-            if (distance <= this.meleeRange + 0.4) {
+            if (distance <= this.meleeRange + 0.4 && this.isTargetInVerticalReach(targetEntity)) {
                 onHit(damage);
             }
         }, this.meleeWindupSeconds * 1000);

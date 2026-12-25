@@ -296,9 +296,21 @@ export function spawnProjectile(app: AppBase, opts: SpawnProjectileOptions): { e
       const radius = Math.max(1.0, target.hitRadius ?? 1.0);
       if (Math.hypot(dx, dz) > radius) continue;
 
-      const metrics = measureEntityVerticalMetrics(target.entity, 2.0);
-      const minY = targetPos.y - metrics.pivotToFeetY - 0.35;
-      const maxY = targetPos.y - metrics.pivotToFeetY + metrics.height + 0.35;
+      const controller = (target.entity as any)?.script?.FirstPersonCamera
+        ?? (target.entity as any)?.script?.firstPersonCamera;
+      let minY: number;
+      let maxY: number;
+      if (controller) {
+        const playerHeight = Number.isFinite(controller.playerHeight) && controller.playerHeight > 0
+          ? controller.playerHeight
+          : 2.0;
+        minY = targetPos.y - playerHeight - 0.35;
+        maxY = targetPos.y + 0.35;
+      } else {
+        const metrics = measureEntityVerticalMetrics(target.entity, 2.0);
+        minY = targetPos.y - metrics.pivotToFeetY - 0.35;
+        maxY = targetPos.y - metrics.pivotToFeetY + metrics.height + 0.35;
+      }
       if (closestY < minY || closestY > maxY) continue;
 
       const impactPos = new Vec3(closestX, closestY, closestZ);

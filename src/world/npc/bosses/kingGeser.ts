@@ -397,7 +397,7 @@ export class KingGeser extends Boss {
             this.updateDashTrail(state.trail, state.direction);
         }
 
-        if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.dashHitRadius) {
+        if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.dashHitRadius && this.isTargetInVerticalReach(targetEntity, 0.5)) {
             state.hasHit = true;
             this.applyDamage(this.dashDamage, onAttack);
         }

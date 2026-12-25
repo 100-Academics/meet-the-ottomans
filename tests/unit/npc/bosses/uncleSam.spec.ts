@@ -87,4 +87,24 @@ describe('UncleSam ground slam (giant circle) does damage', () => {
   it('ground slam damage value is meaningful (> 0)', () => {
     expect((makeSam() as any).groundSlamDamage).toBeGreaterThan(0);
   });
+
+  it('does not damage a player who jumps high above the ground slam circle', () => {
+    const boss = makeSam();
+    const onPlayerAttack = vi.fn();
+    (boss as any).onPlayerAttack = onPlayerAttack;
+    (boss as any).resolveSceneApp = () => undefined;
+
+    const player = new Entity('player');
+    player.setPosition(0, 2, 0);
+    (player as any).script = { FirstPersonCamera: { playerHeight: 2 } };
+    (boss as any).startGroundSlam(player, 0);
+
+    // Jump overhead above the slam circle (eyeY 10 -> feet at 8).
+    player.setPosition(0, 10, 0);
+    const delay = (boss as any).groundSlamDamageDelaySeconds;
+    const window = (boss as any).groundSlamDamageWindowSeconds;
+    (boss as any).updateGroundSlam(0.016, player, delay + 0.1, undefined);
+    (boss as any).updateGroundSlam(0.016, player, delay + window + 0.01, undefined);
+    expect(onPlayerAttack).not.toHaveBeenCalled();
+  });
 });

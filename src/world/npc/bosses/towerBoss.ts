@@ -447,10 +447,10 @@ export class TowerBoss extends Boss {
             const dx = playerPos.x - myPosVec.x;
             const dz = playerPos.z - myPosVec.z;
             const distance = Math.sqrt(dx * dx + dz * dz);
-            if (distance <= this.getScaledRadius(hitRadius)) {
+            if (distance <= this.getScaledRadius(hitRadius) && this.isTargetInVerticalBand(playerEntity, myPosVec.y, 2.5)) {
                 // Apply damage during the ring's expansion
                 window.setTimeout(() => {
-                    if (this.isAlive()) {
+                    if (this.isAlive() && this.isTargetInVerticalBand(playerEntity, myPosVec.y, 2.5)) {
                         this.applyDamage(this.getScaledDamage(this.shockwaveDamage));
                     }
                 }, 400);
@@ -785,7 +785,7 @@ export class TowerBoss extends Boss {
                 const dx = targetPos.x - myPos.x;
                 const dz = targetPos.z - myPos.z;
                 const distance = Math.sqrt(dx * dx + dz * dz);
-                if (distance <= state.pulseRadius) {
+                if (distance <= state.pulseRadius && this.isTargetInVerticalBand(targetEntity, myPos.y, 2.5)) {
                     this.applyDamage(this.getScaledDamage(this.resonanceDamage), onAttack);
                 }
             }
@@ -1134,7 +1134,7 @@ export class TowerBoss extends Boss {
                 const playerPos = targetEntity.getPosition();
                 const dx = playerPos.x - burstPos.x;
                 const dz = playerPos.z - burstPos.z;
-                if (Math.sqrt(dx * dx + dz * dz) <= this.riftPulseRadius) {
+                if (Math.sqrt(dx * dx + dz * dz) <= this.riftPulseRadius && this.isTargetInVerticalBand(targetEntity, burstPos.y, 2.5)) {
                     this.applyDamage(this.getScaledDamage(this.riftDamage), onAttack);
                 }
             }

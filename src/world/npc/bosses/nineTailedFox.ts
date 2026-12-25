@@ -208,7 +208,7 @@ export class NineTailedFox extends Boss {
             const pos = this.getEntity().getPosition();
             state.orb.setPosition(pos.x, pos.y + 2.5, pos.z);
         }
-        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.foxFireRange) {
+        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.foxFireRange && this.isTargetInVerticalReach(target, 1.0)) {
             state.hasHit = true;
             this.applyDamage(this.foxFireDamage, onAttack);
             this.spawnRingEffect(this.getEntity().getPosition(), this.foxFireRange * 0.6, 500, this.foxFireMaterial, "fox-fire-ring", 0.5);
@@ -248,7 +248,7 @@ export class NineTailedFox extends Boss {
             state.hasHit = true;
             const myPos = this.getEntity().getPosition();
             this.spawnRingEffect(myPos, this.tailSwipeRange, 350, this.tailSwipeMaterial, "tail-swipe-arc", 0.6);
-            if (this.getFlatDistanceTo(target) <= this.tailSwipeRange) {
+            if (this.getFlatDistanceTo(target) <= this.tailSwipeRange && this.isTargetInVerticalReach(target, 0.5)) {
                 this.applyDamage(this.tailSwipeDamage, onAttack);
             }
         }
@@ -293,7 +293,7 @@ export class NineTailedFox extends Boss {
             };
             requestAnimationFrame(tick);
         }
-        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.spiritDashHitRadius) {
+        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.spiritDashHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
             state.hasHit = true;
             this.applyDamage(this.spiritDashDamage, onAttack);
         }
@@ -321,7 +321,7 @@ export class NineTailedFox extends Boss {
             const offset = new Vec3(Math.sin(now * 2) * 3, 0, Math.cos(now * 2) * 3);
             const myPos = this.getEntity().getPosition();
             state.clone.setPosition(myPos.x + offset.x, myPos.y + 1, myPos.z + offset.z);
-            if (this.getFlatDistanceTo(target) <= this.illusionDamage) {
+            if (this.getFlatDistanceTo(target) <= this.illusionDamage && this.isTargetInVerticalReach(target, 1.0)) {
                 // Deal passive damage while illusion is active
                 if (now >= this.nextIllusionAtSeconds - this.illusionDurationSeconds + 1.0) {
                     this.applyDamage(this.illusionDamage * 0.3, onAttack);

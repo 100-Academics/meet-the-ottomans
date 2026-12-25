@@ -260,7 +260,7 @@ export class Baybars extends Boss {
             }
         }
 
-        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.dashHitRadius) {
+        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.dashHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
             state.hasHit = true;
             this.applyDamage(this.dashDamage, onAttack);
         }
@@ -614,7 +614,7 @@ export class Baybars extends Boss {
             }
         }
 
-        if (!state.hasBlinded && this.getFlatDistanceTo(target) <= this.dustStormRange) {
+        if (!state.hasBlinded && this.getFlatDistanceTo(target) <= this.dustStormRange && this.isTargetInVerticalBand(target, this.getEntityFeetY(), 3.0)) {
             state.hasBlinded = true;
             this.applyDamage(this.dustStormDamage, onAttack);
             this.spawnRingEffect(bossPos, this.dustStormRange, this.dustStormDurationSeconds * 1000, this.dustStormMaterial, "baybars-dust-ring", 0.15);
@@ -862,7 +862,7 @@ export class Baybars extends Boss {
         const targetPos = target.getPosition();
         const dx = targetPos.x - pos.x;
         const dz = targetPos.z - pos.z;
-        if (Math.sqrt(dx * dx + dz * dz) <= this.spikeHitRadius) this.applyDamage(this.spikeDamage, onAttack);
+        if (Math.sqrt(dx * dx + dz * dz) <= this.spikeHitRadius && this.isTargetInVerticalBand(target, pos.y, 2.5)) this.applyDamage(this.spikeDamage, onAttack);
     }
 
     // ── Helpers ──

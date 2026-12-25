@@ -328,7 +328,7 @@ export class KingGeorgeIII extends Boss {
                     const targetPos = target.getPosition();
                     const dx = targetPos.x - redcoatPos.x;
                     const dz = targetPos.z - redcoatPos.z;
-                    if (Math.sqrt(dx * dx + dz * dz) <= this.strikeHitRadius) {
+                    if (Math.sqrt(dx * dx + dz * dz) <= this.strikeHitRadius && this.isTargetInVerticalBand(target, redcoatPos.y, 3.0)) {
                         this.applyDamage(this.strikeDamage, onAttack);
                         this.spawnRingEffect(redcoatPos, 5, 400, this.burstMaterial, "kinggeorge-strike-burst", 0.8);
                     }
@@ -385,7 +385,7 @@ export class KingGeorgeIII extends Boss {
         };
         requestAnimationFrame(tick);
 
-        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.dashHitRadius) {
+        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.dashHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
             state.hasHit = true;
             this.applyDamage(this.dashDamage, onAttack);
             this.spawnRingEffect(myPos, 6, 500, this.explosionMaterial, "kinggeorge-dash-impact", 0.95);

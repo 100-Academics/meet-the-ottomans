@@ -185,7 +185,7 @@ export class Caesar extends Boss {
 
 		this.moveToward(state.direction.x, state.direction.z, this.fireDashSpeed, dt);
 
-		if (!state.hasHit && this.getFlatDistanceTo(target) <= this.fireDashHitRadius) {
+		if (!state.hasHit && this.getFlatDistanceTo(target) <= this.fireDashHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
 			state.hasHit = true;
 			this.applyDamage(this.fireDashDamage, onAttack);
 		}
@@ -297,7 +297,7 @@ export class Caesar extends Boss {
 			const targetPos = target.getPosition();
 			const dx = targetPos.x - pos.x;
 			const dz = targetPos.z - pos.z;
-			if (Math.sqrt(dx * dx + dz * dz) <= this.buildHitRadius) {
+			if (Math.sqrt(dx * dx + dz * dz) <= this.buildHitRadius && this.isTargetInVerticalBand(target, pos.y, 5.0)) {
 				this.applyDamage(this.buildDamage, onAttack);
 			}
 		}

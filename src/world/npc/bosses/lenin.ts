@@ -242,7 +242,7 @@ export class Lenin extends Boss {
             };
             requestAnimationFrame(tick);
 
-            if (this.getFlatDistanceTo(target) <= this.hammerHitRadius) {
+            if (this.getFlatDistanceTo(target) <= this.hammerHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
                 this.applyDamage(this.hammerDamage, onAttack);
             }
 
@@ -269,7 +269,7 @@ export class Lenin extends Boss {
             };
             requestAnimationFrame(tick);
 
-            if (this.getFlatDistanceTo(target) <= this.sickleHitRadius) {
+            if (this.getFlatDistanceTo(target) <= this.sickleHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
                 this.applyDamage(this.sickleDamage, onAttack);
             }
         }
@@ -384,7 +384,7 @@ export class Lenin extends Boss {
                         const sPos = soldier.getPosition();
                         const dx = currentTargetPos.x - sPos.x;
                         const dz = currentTargetPos.z - sPos.z;
-                        if (Math.sqrt(dx * dx + dz * dz) <= 3) {
+                        if (Math.sqrt(dx * dx + dz * dz) <= 3 && this.isTargetInVerticalBand(target, sPos.y, 2.5)) {
                             this.applyDamage(this.redSoldierDamage, onAttack);
                         }
                         this.destroyEffect(soldier);

@@ -261,3 +261,82 @@ describe('hitbox distance math', () => {
     expect(b.getEntity().getPosition().x).toBe(0.5);
   });
 });
+
+describe('vertical reach checks when player jumps over enemies', () => {
+  const profile = {
+    attackDamage: 12,
+    attackRange: 2.5,
+    attackCooldown: 1,
+    detectionRange: 14,
+  };
+
+  function makePlayerCameraEntity(x: number, eyeY: number, z: number, playerHeight = 2) {
+    const player = new Entity('player-camera');
+    player.setPosition(x, eyeY, z);
+    (player as any).script = { FirstPersonCamera: { playerHeight } };
+    return player;
+  }
+
+  it('does not hit a grounded-enemy melee attack when player jumps overhead', () => {
+    const n = makeNpc(1, 'foe', 100, { x: 0, z: 0 });
+    const airbornePlayer = makePlayerCameraEntity(0.5, 5.5, 0, 2); // feet at 3.5, well above NPC maxY 2.0
+    const onAttack = vi.fn();
+
+    n.updateAI(0.016, airbornePlayer, 0, onAttack, profile);
+    expect(onAttack).not.toHaveBeenCalled();
+    expect(n.getAiState()).toBe('chase');
+  });
+
+  it('hits a player standing on the ground next to the enemy', () => {
+    const n = makeNpc(1, 'foe', 100, { x: 0, z: 0 });
+    const groundedPlayer = makePlayerCameraEntity(1, 2.0, 0, 2); // feet at 0.0
+    const onAttack = vi.fn();
+
+    n.updateAI(0.016, groundedPlayer, 0, onAttack, profile);
+    expect(onAttack).toHaveBeenCalledTimes(1);
+    expect(n.getAiState()).toBe('attack');
+  });
+
+  it('whiffs a windup attack if the player jumps overhead before windup finishes', () => {
+    const n = makeNpc(1, 'foe', 100, { x: 0, z: 0 });
+    const player = makePlayerCameraEntity(1, 2.0, 0, 2);
+    const onAttack = vi.fn();
+    const windupProfile = { ...profile, attackWindupSeconds: 0.4 };
+
+    n.updateAI(0.05, player, 1.0, onAttack, windupProfile);
+    expect(n.isWindingUp()).toBe(true);
+
+    // Jump straight over the enemy during the telegraph window.
+    player.setPosition(0, 8.0, 0); // feet at 6.0
+    for (let i = 1; i <= 8; i++) {
+      n.updateAI(0.05, player, 1.0 + i * 0.05, onAttack, windupProfile);
+    }
+    expect(n.isWindingUp()).toBe(false);
+    expect(onAttack).not.toHaveBeenCalled();
+  });
+
+  it('uses entity mesh AABB height when available', () => {
+    const entity = new Entity('tall-foe');
+    entity.setPosition(0, 0, 0);
+    (entity as any).render = {
+      meshInstances: [{
+        aabb: {
+          getMin: () => ({ x: -0.5, y: 0, z: -0.5 }),
+          getMax: () => ({ x: 0.5, y: 3.0, z: 0.5 }),
+        },
+      }],
+    };
+    const tallNpc = new TestNpc(2, 'foe', 100, entity);
+    const onAttack = vi.fn();
+
+    // Feet at 2.5 -> still within 3.0m tall enemy's body height.
+    const midPlayer = makePlayerCameraEntity(0.5, 4.5, 0, 2);
+    tallNpc.updateAI(0.016, midPlayer, 0, onAttack, profile);
+    expect(onAttack).toHaveBeenCalledTimes(1);
+
+    // Feet at 4.0 -> clears 3.0m + 0.25m reach above head.
+    const highPlayer = makePlayerCameraEntity(0.5, 6.0, 0, 2);
+    tallNpc.updateAI(0.016, highPlayer, 2.0, onAttack, profile);
+    expect(onAttack).toHaveBeenCalledTimes(1);
+  });
+});

@@ -121,4 +121,46 @@ describe('PolishHussar charge hit detection', () => {
     hussar.updateCombatAI(0.016, 0.016, [], undefined, playerEntity, onPlayerAttack);
     expect(onPlayerAttack).not.toHaveBeenCalled();
   });
+
+  it('does not deal charge or melee damage when player jumps overhead', () => {
+    const hussarEntity = new Entity('hussar');
+    hussarEntity.setPosition(0, 0, 0);
+    const hussar = new PolishHussar(3, hussarEntity);
+    const playerEntity = new Entity('player');
+    playerEntity.setPosition(1, 6, 0); // eyeY 6 -> feet at 4, clear above ground hussar
+    (playerEntity as any).script = { FirstPersonCamera: { playerHeight: 2 } };
+    const onPlayerAttack = vi.fn();
+
+    hussar.updateCombatAI(0.016, 0, [], undefined, playerEntity, onPlayerAttack);
+    hussar.updateCombatAI(0.016, 0.016, [], undefined, playerEntity, onPlayerAttack);
+    expect(onPlayerAttack).not.toHaveBeenCalled();
+
+    // After charge ends and melee cooldown is ready, still must not hit while overhead.
+    const afterCharge = TROOP_WEAPON_STATS.polishHussar.chargeDurationSeconds + 0.2;
+    hussar.updateCombatAI(0.016, afterCharge, [], undefined, playerEntity, onPlayerAttack);
+    expect(onPlayerAttack).not.toHaveBeenCalled();
+  });
+});
+
+describe('RangedTroop melee windup vertical check', () => {
+  it('whiffs delayed melee hit if player jumps overhead during windup', () => {
+    vi.useFakeTimers();
+    try {
+      const soldierEntity = new Entity('soldier');
+      soldierEntity.setPosition(0, 0, 0);
+      const soldier = new RussianSoldier(10, soldierEntity);
+      const playerEntity = new Entity('player');
+      playerEntity.setPosition(1, 2, 0); // feet at 0
+      (playerEntity as any).script = { FirstPersonCamera: { playerHeight: 2 } };
+      const onPlayerAttack = vi.fn();
+
+      soldier.updateCombatAI(0.016, 0, [], undefined, playerEntity, onPlayerAttack);
+      // Player jumps straight up before the 0.5s melee timeout fires.
+      playerEntity.setPosition(0.5, 7, 0); // feet at 5
+      vi.advanceTimersByTime(600);
+      expect(onPlayerAttack).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

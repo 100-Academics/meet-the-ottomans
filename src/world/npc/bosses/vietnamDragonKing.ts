@@ -228,7 +228,7 @@ export class VietnamDragonKing extends Boss {
             }
         }
 
-        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.waterBeamRange) {
+        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.waterBeamRange && this.isTargetInVerticalReach(target, 1.0)) {
             state.hasHit = true;
             this.applyDamage(this.waterBeamDamage, onAttack);
         }
@@ -255,7 +255,7 @@ export class VietnamDragonKing extends Boss {
         const state = this.dashState; if (!state) return;
         this.moveToward(state.direction.x, state.direction.z, this.dashSpeed, dt);
 
-        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.dashHitRadius) {
+        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.dashHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
             state.hasHit = true;
             this.applyDamage(this.dashDamage, onAttack);
         }

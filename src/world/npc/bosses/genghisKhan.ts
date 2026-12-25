@@ -410,7 +410,7 @@ export class GenghisKhan extends Boss {
             this.updateChargeTrail(state.trail, state.direction);
         }
 
-        if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.chargeHitRadius) {
+        if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.chargeHitRadius && this.isTargetInVerticalReach(targetEntity, 0.5)) {
             state.hasHit = true;
             this.applyDamage(this.chargeDamage, onAttack);
         }
@@ -834,7 +834,7 @@ export class GenghisKhan extends Boss {
                         return;
                     }
                     try {
-                        if (this.getFlatDistanceTo(targetEntity) <= this.pullReleaseDamageRange) {
+                        if (this.getFlatDistanceTo(targetEntity) <= this.pullReleaseDamageRange && this.isTargetInVerticalReach(targetEntity, 0.5)) {
                             this.applyDamage(damage);
                         }
                     } catch (e) {
@@ -974,7 +974,7 @@ export class GenghisKhan extends Boss {
 
             if (t >= 1) {
                 this.destroyEffect(arcEntity);
-                if (this.getFlatDistanceTo(targetEntity) <= this.meleeRange) {
+                if (this.getFlatDistanceTo(targetEntity) <= this.meleeRange && this.isTargetInVerticalReach(targetEntity, 0.5)) {
                     this.applyDamage(damage, onAttack);
                 }
                 return;

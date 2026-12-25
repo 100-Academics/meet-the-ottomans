@@ -451,7 +451,7 @@ export class GeorgeWashington extends Boss {
 
         this.moveToward(state.direction.x, state.direction.z, this.chargeSpeed, dt);
 
-        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.chargeHitRadius) {
+        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.chargeHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
             state.hasHit = true;
             this.applyDamage(this.chargeDamage, onAttack);
         }
@@ -581,7 +581,7 @@ export class GeorgeWashington extends Boss {
 
             const dx = targetPos.x - blastPos.x;
             const dz = targetPos.z - blastPos.z;
-            if (Math.sqrt(dx * dx + dz * dz) <= this.valleyForgeHitRadius) {
+            if (Math.sqrt(dx * dx + dz * dz) <= this.valleyForgeHitRadius && this.isTargetInVerticalBand(target, blastPos.y, 2.5)) {
                 this.applyDamage(this.valleyForgeDamage, onAttack);
             }
         }

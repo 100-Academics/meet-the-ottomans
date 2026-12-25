@@ -261,7 +261,7 @@ export class CainAndAbel extends Boss {
             };
             requestAnimationFrame(tick);
 
-            if (this.getFlatDistanceTo(target) <= this.cleaveRange) {
+            if (this.getFlatDistanceTo(target) <= this.cleaveRange && this.isTargetInVerticalReach(target, 0.5)) {
                 this.applyDamage(this.cleaveDamage, onAttack);
             }
         }
@@ -301,7 +301,7 @@ export class CainAndAbel extends Boss {
                 // Shockwave ring
                 const myPos = this.getEntity().getPosition();
                 this.spawnRingEffect(myPos, this.jumpShockwaveRadius, 500, this.shockwaveMaterial, "cain-shockwave", 0.8);
-                if (!state.hasJumpHit && this.getFlatDistanceTo(target) <= this.jumpShockwaveRadius) {
+                if (!state.hasJumpHit && this.getFlatDistanceTo(target) <= this.jumpShockwaveRadius && this.isTargetInVerticalBand(target, this.getEntityFeetY(), 2.5)) {
                     state.hasJumpHit = true;
                     this.applyDamage(this.jumpDamage, onAttack);
                 }
@@ -330,7 +330,7 @@ export class CainAndAbel extends Boss {
             };
             requestAnimationFrame(tick);
 
-            if (!state.hasDashHit && this.getFlatDistanceTo(target) <= this.shadowDashHitRadius) {
+            if (!state.hasDashHit && this.getFlatDistanceTo(target) <= this.shadowDashHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
                 state.hasDashHit = true;
                 this.applyDamage(this.shadowDashDamage, onAttack);
             }

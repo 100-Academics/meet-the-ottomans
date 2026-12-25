@@ -18,6 +18,7 @@ import {
   resolveBuildingPaletteKey,
 } from '@/util/buildingMaterials';
 import { playHeadshot, setSfxMuted } from '@/util/soundEffects';
+import { spawnProjectile } from '@/util/projectile';
 
 function makeFakeApp() {
   return {
@@ -477,6 +478,40 @@ describe('Weapon specials', () => {
     expect(bodySpeeds.length).toBe(2);
     expect(bodySpeeds[0]).toBeCloseTo(65, 3);
     expect(bodySpeeds[1]).toBeCloseTo(65, 3);
+  });
+
+  it('spawnProjectile uses FirstPersonCamera downward bounds instead of above-head box', () => {
+    const app = makeFakeApp();
+    const playerEntity = new Entity('player-camera');
+    playerEntity.setPosition(0, 2.0, -4); // eyeY = 2.0, feetY = 0.0
+    (playerEntity as any).script = { FirstPersonCamera: { playerHeight: 2.0 } };
+    app.root.addChild(playerEntity);
+
+    const onHitHigh = vi.fn();
+    spawnProjectile(app, {
+      name: 'bullet-high',
+      origin: new Vec3(0, 3.5, 0), // 1.5m above player's head
+      direction: new Vec3(0, 0, -1),
+      speed: 40,
+      maxRange: 10,
+      gravity: 0,
+      targets: [{ entity: playerEntity, hitRadius: 1.2, onHit: onHitHigh }],
+    });
+
+    const onHitBody = vi.fn();
+    spawnProjectile(app, {
+      name: 'bullet-body',
+      origin: new Vec3(0, 1.0, 0), // torso height (between feet 0 and eye 2)
+      direction: new Vec3(0, 0, -1),
+      speed: 40,
+      maxRange: 10,
+      gravity: 0,
+      targets: [{ entity: playerEntity, hitRadius: 1.2, onHit: onHitBody }],
+    });
+
+    vi.advanceTimersByTime(300);
+    expect(onHitHigh).not.toHaveBeenCalled();
+    expect(onHitBody).toHaveBeenCalledTimes(1);
   });
 
   it('applyNpcBurn deals timed ticks without stacking duplicate intervals', () => {

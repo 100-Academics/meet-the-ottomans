@@ -486,7 +486,7 @@ export class Napoleon extends Boss {
       this.spawnCavalryPatch();
     }
 
-    if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.cavalryHitRadius) {
+    if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.cavalryHitRadius && this.isTargetInVerticalReach(targetEntity, 0.5)) {
       state.hasHit = true;
       this.applyDamage(this.cavalryDamage, onAttack);
     }
@@ -593,7 +593,7 @@ export class Napoleon extends Boss {
         const dx = playerPos.x - patchPos.x;
         const dz = playerPos.z - patchPos.z;
         const dist = Math.sqrt(dx * dx + dz * dz);
-        if (dist <= this.cavalryPatchHitRadius) {
+        if (dist <= this.cavalryPatchHitRadius && this.isTargetInVerticalBand(targetEntity, patchPos.y, 2.5)) {
           const damageInterval = this.cavalryPatchDamageIntervalSeconds;
           if (!patch.hasDamaged || (age >= damageInterval && age % damageInterval < 0.1)) {
             patch.hasDamaged = true;

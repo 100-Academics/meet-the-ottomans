@@ -233,7 +233,7 @@ export class WingedHussarBoss extends Boss {
 		const state = this.hoardChargeState;
 		if (!state) return;
 
-		if (!state.hasHit && this.getFlatDistanceTo(target) <= 12) {
+		if (!state.hasHit && this.getFlatDistanceTo(target) <= 12 && this.isTargetInVerticalReach(target, 0.5)) {
 			state.hasHit = true;
 			this.applyDamage(this.hoardChargeDamage, onAttack);
 		}

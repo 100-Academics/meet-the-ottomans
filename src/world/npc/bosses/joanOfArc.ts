@@ -404,7 +404,7 @@ export class JoanOfArc extends Boss {
         }
 
         // Direct hit check while dashing.
-        if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.fireDashHitRadius) {
+        if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.fireDashHitRadius && this.isTargetInVerticalReach(targetEntity, 0.5)) {
             state.hasHit = true;
             this.applyDamage(this.fireDashDamage, onAttack);
         }
@@ -530,7 +530,7 @@ export class JoanOfArc extends Boss {
                 const dx = playerPos.x - patchPos.x;
                 const dz = playerPos.z - patchPos.z;
                 const dist = Math.sqrt(dx * dx + dz * dz);
-                if (dist <= this.firePatchHitRadius) {
+                if (dist <= this.firePatchHitRadius && this.isTargetInVerticalBand(targetEntity, patchPos.y, 2.5)) {
                     // Apply damage at intervals so the player isn't one-shot.
                     const damageInterval = this.firePatchDamageIntervalSeconds;
                     if (!patch.hasDamaged || (age >= damageInterval && age % damageInterval < 0.1)) {

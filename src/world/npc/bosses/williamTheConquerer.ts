@@ -362,7 +362,7 @@ export class WilliamTheConquerer extends Boss {
       this.updateChargeTrail(state.trail, state.direction);
     }
 
-    if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.chargeHitRadius) {
+    if (!state.hasHit && this.getFlatDistanceTo(targetEntity) <= this.chargeHitRadius && this.isTargetInVerticalReach(targetEntity, 0.5)) {
       state.hasHit = true;
       this.applyDamage(this.chargeDamage, onAttack);
     }
@@ -432,7 +432,7 @@ export class WilliamTheConquerer extends Boss {
 
     if (!state.hasHit && nowSeconds >= state.impactTimeSeconds) {
     	state.hasHit = true;
-    	if (this.getFlatDistanceTo(targetEntity) <= this.shieldBashRadius) {
+    	if (this.getFlatDistanceTo(targetEntity) <= this.shieldBashRadius && this.isTargetInVerticalReach(targetEntity, 0.5)) {
         this.applyDamage(this.shieldBashDamage, onAttack);
       }
       this.spawnRingEffect(

@@ -545,6 +545,7 @@ export class npc {
         const dx = targetPos.x - myPos.x;
         const dz = targetPos.z - myPos.z;
         const distance = Math.sqrt((dx * dx) + (dz * dz));
+        const inVerticalReach = this.isTargetInVerticalReach(targetEntity);
 
         // AI state machine: idle (too far), chase (close enough to detect), attack (within attack range).
         if (distance > profile.detectionRange) {
@@ -568,8 +569,8 @@ export class npc {
             if (this.windupRemaining <= 1e-6) {
                 this.clearAttackWindupVisual();
                 this.lastAttackTime = currentTimeSeconds;
-                // Target can dodge out of melee reach during the telegraph window.
-                if (distance <= profile.attackRange * 1.35 && onAttack) {
+                // Target can dodge horizontally or jump clear during the telegraph window.
+                if (distance <= profile.attackRange * 1.35 && inVerticalReach && onAttack) {
                     this.triggerAttackStrike();
                     onAttack(this);
                 }
@@ -577,7 +578,7 @@ export class npc {
             return;
         }
 
-        if (distance > profile.attackRange) {
+        if (distance > profile.attackRange || !inVerticalReach) {
             this.aiState = "chase";
             this.moveToward(dx, dz, this.aiConfig.chaseMoveSpeed, clampedDeltaTime);
             return;
@@ -779,6 +780,66 @@ export class npc {
         const dx = otherPos.x - myPos.x;
         const dz = otherPos.z - myPos.z;
         return Math.sqrt((dx * dx) + (dz * dz));
+    }
+
+    /** World Y of this NPC's feet using mesh bounds (falls back to pivot Y in headless tests). */
+    protected getEntityFeetY(): number {
+        const metrics = measureEntityVerticalMetrics(this.entity, 2.0);
+        return this.entity.getPosition().y - metrics.pivotToFeetY;
+    }
+
+    private getTargetVerticalBounds(targetEntity: Entity): { minY: number; maxY: number } {
+        const targetPos = targetEntity.getPosition();
+        const controller = (targetEntity as any)?.script?.FirstPersonCamera
+            ?? (targetEntity as any)?.script?.firstPersonCamera;
+        if (controller) {
+            const playerHeight = Number.isFinite(controller.playerHeight) && controller.playerHeight > 0
+                ? controller.playerHeight
+                : 2.0;
+            return {
+                minY: targetPos.y - playerHeight,
+                maxY: targetPos.y + 0.2,
+            };
+        }
+        const metrics = measureEntityVerticalMetrics(targetEntity, 2.0);
+        const minY = targetPos.y - metrics.pivotToFeetY;
+        return {
+            minY,
+            maxY: minY + metrics.height,
+        };
+    }
+
+    /**
+     * Check vertical overlap between this NPC's body and targetEntity so
+     * grounded enemies cannot hit players jumping cleanly overhead.
+     */
+    protected isTargetInVerticalReach(
+        targetEntity: Entity,
+        extraReachAbove = 0.25,
+        extraReachBelow = 0.5,
+    ): boolean {
+        const myPos = this.entity.getPosition();
+        const selfMetrics = measureEntityVerticalMetrics(this.entity, 2.0);
+        const selfMinY = myPos.y - selfMetrics.pivotToFeetY;
+        const selfMaxY = selfMinY + selfMetrics.height;
+        const targetBounds = this.getTargetVerticalBounds(targetEntity);
+        return targetBounds.minY <= selfMaxY + extraReachAbove
+            && targetBounds.maxY >= selfMinY - extraReachBelow;
+    }
+
+    /**
+     * Check whether targetEntity overlaps a vertical band `[baseY - belowTolerance, baseY + height]`.
+     * Useful for ground-level shockwaves, spikes, fire patches, and slams.
+     */
+    protected isTargetInVerticalBand(
+        targetEntity: Entity,
+        baseY: number,
+        height: number,
+        belowTolerance = 0.5,
+    ): boolean {
+        const targetBounds = this.getTargetVerticalBounds(targetEntity);
+        return targetBounds.minY <= baseY + height
+            && targetBounds.maxY >= baseY - belowTolerance;
     }
 
     protected getEntityFacing(entity: Entity): Vec3 {

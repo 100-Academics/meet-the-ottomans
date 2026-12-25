@@ -228,7 +228,7 @@ export class Moses extends Boss {
             const pos = this.getEntity().getPosition();
             state.cloud.setPosition(pos.x, pos.y + 2, pos.z);
         }
-        if (!state.hasSpread && this.getFlatDistanceTo(target) <= this.plagueRange) {
+        if (!state.hasSpread && this.getFlatDistanceTo(target) <= this.plagueRange && this.isTargetInVerticalReach(target, 1.0)) {
             state.hasSpread = true;
             this.applyDamage(this.plagueDamage, onAttack);
             this.spawnRingEffect(this.getEntity().getPosition(), this.plagueRange, this.plagueDurationSeconds * 1000, this.plagueMaterial, "moses-plague-ring", 0.35);
@@ -278,7 +278,7 @@ export class Moses extends Boss {
     	}
         if (!state.hasCrashed && now >= state.endTimeSeconds - 0.2) {
             state.hasCrashed = true;
-            if (this.getFlatDistanceTo(target) <= this.partingWaveHitRadius) {
+            if (this.getFlatDistanceTo(target) <= this.partingWaveHitRadius && this.isTargetInVerticalReach(target, 3.0)) {
                 this.applyDamage(this.partingWaveDamage, onAttack);
             }
             this.spawnRingEffect(this.getEntity().getPosition(), this.partingWaveHitRadius * 1.5, 600, this.waterMaterial, "moses-wave-crash", 0.5);
@@ -343,7 +343,7 @@ export class Moses extends Boss {
             const pos = this.getEntity().getPosition();
             state.trail.setPosition(pos.x, pos.y - 0.5, pos.z);
         }
-        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.staffStrikeHitRadius) {
+        if (!state.hasHit && this.getFlatDistanceTo(target) <= this.staffStrikeHitRadius && this.isTargetInVerticalReach(target, 0.5)) {
             state.hasHit = true;
             this.applyDamage(this.staffStrikeDamage, onAttack);
         }
